@@ -1594,7 +1594,7 @@ const THINKER_HINTS = {
 };
 
 const QUIZ_WHIZ_EXPLANATIONS = {
-  'screen-exp1': "Impressions count every single ad delivery on screen. If 1 person sees an ad 3 times, that counts as 3 impressions!",
+  'screen-exp1': "Impressions are the number of times your ad was delivered (shown) on screen, regardless of whether it was clicked or not.",
   'screen-exp2': "Reach measures distinct human beings. Whether someone sees your ad once or ten times, they count as 1 in Reach.",
   'screen-exp3': "Frequency is the average views per person: Impressions ÷ Reach. Higher frequency builds brand recall but monitor ad fatigue!",
   'screen-exp4': "Clicks (all) is all-inclusive! It counts post likes, comments, shares, profile visits, and link clicks together.",
@@ -1631,6 +1631,214 @@ const QUIZ_WHIZ_EXPLANATIONS = {
   'screen-l3-b-exp7': "Reverse calculation: CPC = 500 × 0.05 = ₹25. CPM = 25 × 0.02 × 1,000 = ₹500 CPM."
 };
 
+// Initial Teacher Prompts shown before learner submits answer
+const TEACHER_QUESTION_PROMPTS = {
+  'Q1': "Take a close look! Remember: we count every ad delivery on screen. Select the option that best defines Impressions.",
+  'Q2': "Focus on distinct human beings! How many individual people saw your ad at least once?",
+  'Q3': "This is an average! Think about the ratio between total ad deliveries and the unique people who saw them.",
+  'Q4': "Take care here—this metric includes every single interaction on the ad post, not just link taps!",
+  'Q5': "Look for destination clicks! Which metric only tracks clicks that take users away to your website or app?",
+  'Q6': "Notice the word 'Unique'! Does one person clicking three times count as one or three?",
+  'Q7': "A click doesn't guarantee the page opened. What counts when the page and pixel fully load?",
+  'Q8': "The ultimate business result! What metric tracks a completed lead, signup, or purchase?",
+  'Q9': "Click-Through Rate! What percentage of total impressions turned into clicks?",
+  'Q10': "Cost Per Click! How do you divide your total ad spend by the clicks generated?",
+  'Q11': "'Mille' is Latin for 1,000. How do you calculate the cost for every 1,000 ad deliveries?",
+  'L2_Q1': "Time for math! CTR = (Clicks ÷ Impressions) × 100. Divide 500 clicks by 10,000 impressions!",
+  'L2_Q2': "Conversion Rate! CVR = (Conversions ÷ Clicks) × 100. What is 100 out of 2,000 clicks?",
+  'L2_Q3': "CPM calculation: Spend ÷ (Impressions ÷ 1,000). Let's calculate the price per thousand!",
+  'L2_Q4': "Cost Per Click: Divide your ₹5,000 spend by 1,000 clicks. Clean division!",
+  'L2_Q5': "Cost Per Acquisition: Divide your ₹6,000 spend by 120 conversions.",
+  'L2_Q6': "Average Frequency = Total Impressions ÷ Reach. Divide 30,000 by 10,000!",
+  'L2_Q7': "Rearrange the formula: Reach = Impressions ÷ Frequency. What is 40,000 divided by 4?",
+  'L2_Q8': "Impressions = Reach × Frequency. Multiply 15,000 people by 3 views each.",
+  'L2_Q9': "Spend = (CPM × Impressions) ÷ 1,000. Calculate ₹50 for 80 thousand impressions.",
+  'L2_Q10': "Conversions = Clicks × CVR. Find 4% of 2,500 total clicks!",
+  'L3_A_Q1': "Spend ÷ CPM gives thousands of impressions. Multiply by 1,000 for total deliveries.",
+  'L3_A_Q2': "Unit economics shortcut: CPA = CPC ÷ CVR. With 8% conversion rate, divide ₹50 by 0.08.",
+  'L3_A_Q3': "Watch out for distractors! CTR doesn't change CPA when CPC and CVR are already given.",
+  'L3_A_Q4': "Don't let CTR distract you! To find CPA, simply divide CPC by CVR: ₹80 ÷ 0.10.",
+  'L3_A_Q5': "Two-step calculation: First find Clicks (Spend ÷ CPC), then apply the 10% conversion rate.",
+  'L3_A_Q6': "Two steps: Clicks = ₹12,000 ÷ ₹60. Then Conversions = Clicks × 5%.",
+  'L3_A_Q7': "Max allowable bid: Max CPC = Target CPA × Conversion Rate. Multiply ₹3,000 by 9%.",
+  'L3_B_Q1': "Rearrange CVR: Clicks = Conversions ÷ CVR. With 100 conversions at 10%, how many clicks?",
+  'L3_B_Q2': "Step 1: Impressions = (₹10,000 ÷ ₹250) × 1,000. Step 2: Clicks = Impressions × 2%.",
+  'L3_B_Q3': "First find CPC = CPM ÷ (1,000 × CTR). Then divide CPC by the 5% conversion rate for CPA.",
+  'L3_B_Q4': "Calculate CPC: ₹600 ÷ (1,000 × 0.015) = ₹40. Then find CPA = CPC ÷ 0.05.",
+  'L3_B_Q5': "Step 1: CPC = ₹500 ÷ 40 = ₹12.50. Step 2: CPA = ₹12.50 ÷ 0.02.",
+  'L3_B_Q6': "Reverse math: CPC = CPA × CVR = ₹500 × 0.04 = ₹20. Then CPM = CPC × CTR × 1,000.",
+  'L3_B_Q7': "Calculate CPC: ₹500 × 5% = ₹25. Now calculate CPM: ₹25 × 2% × 1,000."
+};
+
+// Core conceptual definitions explained when student answers correctly or incorrectly
+const TEACHER_EXPLANATION_SUMMARIES = {
+  'Q1': "Impressions are the number of times your ad was delivered (shown) on screen, regardless of whether it was clicked or not.",
+  'Q2': "Reach measures the total number of unique people who saw your ad at least once.",
+  'Q3': "Frequency measures the average number of times each unique person saw your ad: Impressions ÷ Reach.",
+  'Q4': "Clicks (all) counts every single interaction on your ad, including post likes, comments, shares, profile visits, and link clicks.",
+  'Q5': "Link Clicks specifically measure clicks on links that direct users off-platform to designated web destinations.",
+  'Q6': "Unique Clicks (all) deduplicates individual users, counting the number of unique people who interacted.",
+  'Q7': "Landing Page Views require the page and tracking pixel to load completely after an ad link click.",
+  'Q8': "Conversions measure customer actions defined as valuable, such as purchases, lead forms, or registrations.",
+  'Q9': "Click-Through Rate (CTR) measures the percentage of impressions that resulted in a click: (Clicks ÷ Impressions) × 100.",
+  'Q10': "Cost Per Click (CPC) reflects the average amount paid for each click: Total Spend ÷ Total Clicks.",
+  'Q11': "Cost Per Mille (CPM) measures the cost per 1,000 ad deliveries: (Total Spend ÷ Total Impressions) × 1,000.",
+  'L2_Q1': "CTR = (500 clicks ÷ 10,000 impressions) × 100 = 5.0%.",
+  'L2_Q2': "Conversion Rate = (100 conversions ÷ 2,000 clicks) × 100 = 5.0%.",
+  'L2_Q3': "CPM = (₹2,000 spend ÷ 50,000 impressions) × 1,000 = ₹40 CPM.",
+  'L2_Q4': "CPC = ₹5,000 spend ÷ 1,000 clicks = ₹5.00 per click.",
+  'L2_Q5': "CPA = ₹6,000 spend ÷ 120 conversions = ₹50.00 cost per acquisition.",
+  'L2_Q6': "Average Frequency = 30,000 impressions ÷ 10,000 reach = 3.0 views per person.",
+  'L2_Q7': "Reach = 40,000 impressions ÷ 4 average frequency = 10,000 unique people reached.",
+  'L2_Q8': "Impressions = 15,000 reach × 3 average frequency = 45,000 total ad views.",
+  'L2_Q9': "Ad Spend = (₹50 CPM × 80,000 impressions) ÷ 1,000 = ₹4,000 total spend.",
+  'L2_Q10': "Conversions = 2,500 clicks × 4% conversion rate = 100 conversions.",
+  'L3_A_Q1': "Total Impressions = (₹15,000 spend ÷ ₹300 CPM) × 1,000 = 50,000 impressions.",
+  'L3_A_Q2': "CPA = CPC ÷ CVR = ₹50 ÷ 0.08 = ₹625 CPA.",
+  'L3_A_Q3': "Ignore CTR distractor! CPA = CPC ÷ CVR = ₹60 ÷ 0.20 = ₹300 CPA.",
+  'L3_A_Q4': "Ignore CTR distractor! CPA = CPC ÷ CVR = ₹80 ÷ 0.10 = ₹800 CPA.",
+  'L3_A_Q5': "Clicks = 20,000 ÷ 100 = 200 clicks. Conversions = 200 × 10% = 20 conversions.",
+  'L3_A_Q6': "Clicks = 12,000 ÷ 60 = 200 clicks. Conversions = 200 × 5% = 10 conversions.",
+  'L3_A_Q7': "Max Bid CPC = Target CPA × CVR = ₹3,000 × 9% = ₹270 maximum bid.",
+  'L3_B_Q1': "Clicks = Conversions ÷ CVR = 100 ÷ 10% = 1,000 clicks.",
+  'L3_B_Q2': "Impressions = (10,000 ÷ 250) × 1,000 = 40,000. Clicks = 40,000 × 2% = 800 clicks.",
+  'L3_B_Q3': "CPC = 200 ÷ 20 = ₹10. CPA = ₹10 ÷ 0.05 = ₹200 CPA.",
+  'L3_B_Q4': "CPC = 600 ÷ 15 = ₹40. CPA = ₹40 ÷ 0.05 = ₹800 CPA.",
+  'L3_B_Q5': "CPC = 500 ÷ 40 = ₹12.50. CPA = ₹12.50 ÷ 0.02 = ₹625 CPA.",
+  'L3_B_Q6': "CPC = 500 × 0.04 = ₹20. CPM = 20 × 0.02 × 1,000 = ₹400 CPM.",
+  'L3_B_Q7': "CPC = 500 × 0.05 = ₹25. CPM = 25 × 0.02 × 1,000 = ₹500 CPM."
+};
+
+// ============================================================
+// 5D. TEACHER MASCOT COMPANION DOM BUILDER & CONTROLLER
+// ============================================================
+function createMascotStageElement(side, pillData, text) {
+  const stage = document.createElement('aside');
+  stage.className = 'quiz-mascot-stage';
+  stage.setAttribute('data-current-side', side);
+
+  const tailSvg = side === 'left'
+    ? `<svg class="speech-tail-svg" width="40" height="26" viewBox="0 0 40 26" fill="none">
+         <path d="M4 0 L0 24 L28 0" fill="#FFFFFF" stroke="#F1AE13" stroke-width="3" stroke-linejoin="round"/>
+         <line x1="3" y1="0" x2="29" y2="0" stroke="#FFFFFF" stroke-width="4"/>
+       </svg>`
+    : `<svg class="speech-tail-svg" width="40" height="26" viewBox="0 0 40 26" fill="none">
+         <path d="M12 0 L40 24 L36 0" fill="#FFFFFF" stroke="#F1AE13" stroke-width="3" stroke-linejoin="round"/>
+         <line x1="11" y1="0" x2="37" y2="0" stroke="#FFFFFF" stroke-width="4"/>
+       </svg>`;
+
+  stage.innerHTML = `
+    <div class="quiz-mascot-bubble-wrap">
+      <div class="mascot-sparkle-top" aria-hidden="true">
+        <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
+          <path d="M7 9 L15 17" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+          <path d="M21 4 L21 16" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+          <path d="M35 9 L27 17" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="mascot-speech-bubble">
+        <div class="mascot-speech-pill pill-${pillData?.status || 'coach'}">
+          <span class="pill-icon">${pillData?.icon || '💡'}</span>
+          <span class="pill-text">${pillData?.label || 'Explanation'}</span>
+        </div>
+        <p class="mascot-speech-text">${text || ''}</p>
+      </div>
+      <div class="speech-tail-wrap">
+        ${tailSvg}
+      </div>
+    </div>
+    <div class="quiz-mascot-character-wrap">
+      <div class="mascot-rays-side" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+          <path d="M5 8 L14 13" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+          <path d="M4 20 L15 19" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+          <path d="M8 30 L16 23" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <img src="assets/mascots/teacher-${side}.png" alt="LearnWise Teacher Mascot" class="quiz-mascot-avatar" />
+      <button type="button" class="btn-flip-mascot-side" title="Switch mascot position">⇄ Flip side</button>
+    </div>
+  `;
+
+  // Flip position button
+  const flipBtn = stage.querySelector('.btn-flip-mascot-side');
+  if (flipBtn) {
+    flipBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const parentScreen = stage.closest('.screen');
+      if (!parentScreen) return;
+      const currentSide = stage.getAttribute('data-current-side') || 'left';
+      const newSide = currentSide === 'left' ? 'right' : 'left';
+      setMascotSide(parentScreen, stage, newSide);
+    });
+  }
+
+  return stage;
+}
+
+function setMascotSide(parentScreen, stage, side) {
+  if (!parentScreen || !stage) return;
+  parentScreen.classList.remove('mascot-side-left', 'mascot-side-right');
+  parentScreen.classList.add(`mascot-side-${side}`);
+  stage.setAttribute('data-current-side', side);
+
+  const avatar = stage.querySelector('.quiz-mascot-avatar');
+  if (avatar) avatar.src = `assets/mascots/teacher-${side}.png`;
+
+  const tailWrap = stage.querySelector('.speech-tail-wrap');
+  if (tailWrap) {
+    tailWrap.innerHTML = side === 'left'
+      ? `<svg class="speech-tail-svg" width="40" height="26" viewBox="0 0 40 26" fill="none">
+           <path d="M4 0 L0 24 L28 0" fill="#FFFFFF" stroke="#F1AE13" stroke-width="3" stroke-linejoin="round"/>
+           <line x1="3" y1="0" x2="29" y2="0" stroke="#FFFFFF" stroke-width="4"/>
+         </svg>`
+      : `<svg class="speech-tail-svg" width="40" height="26" viewBox="0 0 40 26" fill="none">
+           <path d="M12 0 L40 24 L36 0" fill="#FFFFFF" stroke="#F1AE13" stroke-width="3" stroke-linejoin="round"/>
+           <line x1="11" y1="0" x2="37" y2="0" stroke="#FFFFFF" stroke-width="4"/>
+         </svg>`;
+  }
+}
+
+function ensureMascotStage(screenEl, side, pillData) {
+  if (!screenEl) return;
+  screenEl.classList.remove('mascot-side-left', 'mascot-side-right');
+  screenEl.classList.add(`mascot-side-${side}`);
+
+  let stage = screenEl.querySelector('.quiz-mascot-stage');
+  if (!stage) {
+    stage = createMascotStageElement(side, pillData, pillData.message);
+    screenEl.insertBefore(stage, screenEl.firstChild);
+  } else {
+    setMascotSide(screenEl, stage, side);
+    updateTeacherMascot(screenEl, pillData);
+  }
+}
+
+function updateTeacherMascot(screenEl, opts) {
+  if (!screenEl) return;
+  const stage = screenEl.querySelector('.quiz-mascot-stage');
+  if (!stage) return;
+
+  const pill = stage.querySelector('.mascot-speech-pill');
+  const pillIcon = stage.querySelector('.pill-icon');
+  const pillText = stage.querySelector('.pill-text');
+  const speechText = stage.querySelector('.mascot-speech-text');
+  const bubble = stage.querySelector('.mascot-speech-bubble');
+
+  if (pill && opts.status) {
+    pill.className = `mascot-speech-pill pill-${opts.status}`;
+  }
+  if (pillIcon && opts.pillIcon) pillIcon.textContent = opts.pillIcon;
+  if (pillText && opts.pillText) pillText.textContent = opts.pillText;
+  if (speechText && opts.message) speechText.textContent = opts.message;
+
+  if (bubble) {
+    bubble.classList.remove('speech-bubble-pop');
+    void bubble.offsetWidth;
+    bubble.classList.add('speech-bubble-pop');
+  }
+}
+
 function handleQuestionTimeout(q) {
   if (!q) return;
   const qScreen = document.getElementById(q.screenId);
@@ -1638,8 +1846,7 @@ function handleQuestionTimeout(q) {
 
   const optContainer = qScreen.querySelector('.options-container');
   const submitBtn = qScreen.querySelector('.btn-submit');
-  const feedbackBox = qScreen.querySelector('.feedback-box');
-  if (!optContainer || !submitBtn || !feedbackBox) return;
+  if (!optContainer || !submitBtn) return;
 
   if (AppState.answers[q.id]) return;
 
@@ -1653,59 +1860,35 @@ function handleQuestionTimeout(q) {
   const correctBtn = optContainer.querySelector(`[data-opt="${q.correct}"]`);
 
   const earnedXP = isCorrect ? calculateQuestionXP(q) : 0;
+  const summaryExplanation = TEACHER_EXPLANATION_SUMMARIES[q.id] || '';
 
   if (isCorrect) {
     if (chosenBtn) chosenBtn.classList.add('correct');
-    feedbackBox.classList.remove('hidden', 'is-incorrect');
-    feedbackBox.classList.add('is-correct');
-    feedbackBox.innerHTML = `
-      <div class="mascot-feedback-badge">
-        <img src="assets/mascots/achiever.png" alt="The Achiever" class="mascot-feedback-avatar" />
-        <div class="mascot-feedback-text-group">
-          <span class="mascot-feedback-role">The Achiever · Celebration Mascot</span>
-          <span class="feedback-text">Time's up! Your selected option was correct! 🎉 Brilliant under pressure!</span>
-        </div>
-      </div>
-    `;
+    updateTeacherMascot(qScreen, {
+      pillIcon: '🎉',
+      pillText: 'Spot On!',
+      status: 'correct',
+      message: `Time's up! Your selected option was correct! 🎉 ${summaryExplanation}`
+    });
     awardXP(earnedXP, 'Correct Answer');
     updateCombo(true);
     SoundFX.correct();
   } else {
     if (chosenBtn) chosenBtn.classList.add('incorrect');
     if (correctBtn) correctBtn.classList.add('correct');
-    feedbackBox.classList.remove('hidden', 'is-correct');
-    feedbackBox.classList.add('is-incorrect');
 
     AppState.questionIncorrectCount[q.id] = (AppState.questionIncorrectCount[q.id] || 0) + 1;
-    const attempts = AppState.questionIncorrectCount[q.id];
 
-    let mascotImg = 'assets/mascots/buddy.png';
-    let mascotRole = 'The Buddy · Learner Companion';
-    let mascotMsg = '';
+    const timeoutNote = chosenOpt
+      ? `Time's up! Option ${chosenOpt} wasn't right. ${summaryExplanation} The correct answer is Option ${q.correct}.`
+      : `Time's up! No option was selected. ${summaryExplanation} The correct answer is Option ${q.correct}.`;
 
-    const errDetails = chosenOpt
-      ? `Option ${chosenOpt} is incorrect. Correct answer was ${q.correct}.`
-      : `No option selected. Correct answer was ${q.correct}.`;
-
-    if (attempts === 1) {
-      mascotImg = 'assets/mascots/buddy.png';
-      mascotRole = 'The Buddy · Learner Companion';
-      mascotMsg = `Time's up! ${errDetails} Don't worry, let's learn this together in the explanation!`;
-    } else {
-      mascotImg = 'assets/mascots/challenger.png';
-      mascotRole = 'The Challenger · Friendly Competitor';
-      mascotMsg = `Time expired! ${errDetails} Shake it off and focus on the core formula!`;
-    }
-
-    feedbackBox.innerHTML = `
-      <div class="mascot-feedback-badge">
-        <img src="${mascotImg}" alt="${mascotRole}" class="mascot-feedback-avatar" />
-        <div class="mascot-feedback-text-group">
-          <span class="mascot-feedback-role">${mascotRole}</span>
-          <span class="feedback-text">${mascotMsg}</span>
-        </div>
-      </div>
-    `;
+    updateTeacherMascot(qScreen, {
+      pillIcon: '⏰',
+      pillText: "Time's Up!",
+      status: 'incorrect',
+      message: timeoutNote
+    });
 
     updateCombo(false);
     SoundFX.streakBreak();
@@ -1744,63 +1927,53 @@ function handleQuestionTimeout(q) {
 // ============================================================
 function setupQuestionScreens() {
   // Wire up every question across all sequential levels
-  getAllQuestions().forEach(q => {
+  getAllQuestions().forEach((q, idx) => {
     const qScreen = document.getElementById(q.screenId);
     if (!qScreen) return;
 
+    // Position: Odd index questions on Left, Even on Right
+    const side = (idx % 2 === 0) ? 'left' : 'right';
+    ensureMascotStage(qScreen, side, {
+      icon: '💡',
+      label: 'Question Focus',
+      status: 'coach',
+      message: TEACHER_QUESTION_PROMPTS[q.id] || 'Read the question carefully and select the best answer.'
+    });
+
     const optContainer = qScreen.querySelector('.options-container');
     const submitBtn = qScreen.querySelector('.btn-submit');
-    const feedbackBox = qScreen.querySelector('.feedback-box');
-
     if (!optContainer || !submitBtn) return;
 
-    // Inject The Thinker Hint Button & Drawer
+    // Hint Button in Question Header: updates teacher mascot speech bubble
     const headerMeta = qScreen.querySelector('.quiz-header-meta') || qScreen.querySelector('.quiz-header');
     if (headerMeta && !qScreen.querySelector('.btn-thinker-hint')) {
       const hintBtn = document.createElement('button');
       hintBtn.type = 'button';
       hintBtn.className = 'btn-thinker-hint';
       hintBtn.setAttribute('data-qid', q.id);
-      hintBtn.setAttribute('title', 'Need a problem-solving hint from The Thinker?');
-      hintBtn.innerHTML = `<span>💡</span><span>Hint</span>`;
+      hintBtn.setAttribute('title', 'Need a problem-solving hint from the teacher?');
+      hintBtn.innerHTML = `<span>⚡</span><span>Hint</span>`;
       headerMeta.appendChild(hintBtn);
 
-      if (!qScreen.querySelector('.thinker-hint-box')) {
-        const hintBox = document.createElement('div');
-        hintBox.className = 'thinker-hint-box hidden';
-        hintBox.id = `thinker-hint-${q.id}`;
-        hintBox.innerHTML = `
-          <img src="assets/mascots/thinker.png" alt="The Thinker" class="thinker-avatar" />
-          <div class="thinker-hint-content">
-            <div class="thinker-header-row">
-              <span class="thinker-title">The Thinker's Clue</span>
-            </div>
-            <p class="thinker-text">${THINKER_HINTS[q.id] || 'Think carefully through the core formula and definitions.'}</p>
-          </div>
-        `;
-        optContainer.parentNode.insertBefore(hintBox, optContainer);
-      }
-
       hintBtn.addEventListener('click', () => {
-        const hintBox = document.getElementById(`thinker-hint-${q.id}`);
-        if (hintBox) {
-          const isHidden = hintBox.classList.contains('hidden');
-          hintBox.classList.toggle('hidden');
-          if (isHidden) {
-            SoundFX.play(ctx => {
-              const osc = ctx.createOscillator();
-              const gain = ctx.createGain();
-              osc.connect(gain);
-              gain.connect(ctx.destination);
-              osc.frequency.setValueAtTime(520, ctx.currentTime);
-              osc.frequency.exponentialRampToValueAtTime(780, ctx.currentTime + 0.12);
-              gain.gain.setValueAtTime(0.06, ctx.currentTime);
-              gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
-              osc.start();
-              osc.stop(ctx.currentTime + 0.12);
-            });
-          }
-        }
+        updateTeacherMascot(qScreen, {
+          pillIcon: '💡',
+          pillText: "Thinker's Clue",
+          status: 'hint',
+          message: THINKER_HINTS[q.id] || 'Think carefully through the core formula and definitions.'
+        });
+        SoundFX.play(ctx => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.frequency.setValueAtTime(520, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(780, ctx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.12);
+        });
       });
     }
 
@@ -1845,28 +2018,16 @@ function setupQuestionScreens() {
       const chosenBtn = optContainer.querySelector(`[data-opt="${chosenOpt}"]`);
       const correctBtn = optContainer.querySelector(`[data-opt="${q.correct}"]`);
       const earnedXP = isCorrect ? calculateQuestionXP(q) : 0;
+      const summaryExplanation = TEACHER_EXPLANATION_SUMMARIES[q.id] || '';
 
       if (isCorrect) {
         if (chosenBtn) chosenBtn.classList.add('correct');
-        feedbackBox.classList.remove('hidden', 'is-incorrect');
-        feedbackBox.classList.add('is-correct');
-
-        const achieverQuotes = [
-          "Brilliant! Spot on with this metric! 🏆",
-          "Outstanding accuracy! Keep this streak blazing! 🔥",
-          "Phenomenal work! You've completely mastered this concept! ⭐",
-          "Magnificent! That's how a marketing pro calculates! 🚀"
-        ];
-        const randMsg = achieverQuotes[Math.floor(Math.random() * achieverQuotes.length)];
-        feedbackBox.innerHTML = `
-          <div class="mascot-feedback-badge">
-            <img src="assets/mascots/achiever.png" alt="The Achiever" class="mascot-feedback-avatar" />
-            <div class="mascot-feedback-text-group">
-              <span class="mascot-feedback-role">The Achiever · Celebration Mascot</span>
-              <span class="feedback-text">${randMsg}</span>
-            </div>
-          </div>
-        `;
+        updateTeacherMascot(qScreen, {
+          pillIcon: '🎉',
+          pillText: 'Spot On!',
+          status: 'correct',
+          message: `Brilliant! That's completely correct. ${summaryExplanation}`
+        });
 
         awardXP(earnedXP, 'Correct Answer');
         updateCombo(true);
@@ -1874,39 +2035,14 @@ function setupQuestionScreens() {
       } else {
         if (chosenBtn) chosenBtn.classList.add('incorrect');
         if (correctBtn) correctBtn.classList.add('correct');
-        feedbackBox.classList.remove('hidden', 'is-correct');
-        feedbackBox.classList.add('is-incorrect');
 
         AppState.questionIncorrectCount[q.id] = (AppState.questionIncorrectCount[q.id] || 0) + 1;
-        const attempts = AppState.questionIncorrectCount[q.id];
-
-        let mascotImg = 'assets/mascots/buddy.png';
-        let mascotRole = 'The Buddy · Learner Companion';
-        let mascotMsg = '';
-
-        if (attempts === 1) {
-          mascotImg = 'assets/mascots/buddy.png';
-          mascotRole = 'The Buddy · Learner Companion';
-          mascotMsg = `Not quite! Don't worry, let's review the explanation card together and nail the next one!`;
-        } else if (attempts === 2) {
-          mascotImg = 'assets/mascots/challenger.png';
-          mascotRole = 'The Challenger · Friendly Competitor';
-          mascotMsg = `Two attempts already? Come on, you've got this! Focus on the key definition.`;
-        } else {
-          mascotImg = 'assets/mascots/challenger.png';
-          mascotRole = 'The Challenger · Friendly Competitor';
-          mascotMsg = `Tough challenge, but don't give up! Study The Quiz Whiz's explanation carefully to master it.`;
-        }
-
-        feedbackBox.innerHTML = `
-          <div class="mascot-feedback-badge">
-            <img src="${mascotImg}" alt="${mascotRole}" class="mascot-feedback-avatar" />
-            <div class="mascot-feedback-text-group">
-              <span class="mascot-feedback-role">${mascotRole}</span>
-              <span class="feedback-text">${mascotMsg}</span>
-            </div>
-          </div>
-        `;
+        updateTeacherMascot(qScreen, {
+          pillIcon: '💪',
+          pillText: 'Keep Going!',
+          status: 'incorrect',
+          message: `Not quite! Option ${chosenOpt} wasn't right. ${summaryExplanation} The correct answer is Option ${q.correct}.`
+        });
 
         updateCombo(false);
         SoundFX.incorrect();
@@ -2409,37 +2545,23 @@ function setupExplanationPractice() {
 }
 
 // ============================================================
-// 6C. THE QUIZ WHIZ EXPLANATION CARDS (INJECTED CONTEXTUALLY)
+// 6C. THE TEACHER MASCOT EXPLANATION STAGE (SIDE-BY-SIDE COMPANION)
 // ============================================================
 function setupQuizWhizInExplanations() {
-  document.querySelectorAll('.explanation-screen').forEach(screen => {
-    if (screen.querySelector('.mascot-whiz-card')) return;
+  document.querySelectorAll('.explanation-screen').forEach((screen, idx) => {
     const expText = QUIZ_WHIZ_EXPLANATIONS[screen.id];
     if (!expText) return;
+    const side = (idx % 2 === 0) ? 'left' : 'right';
+    ensureMascotStage(screen, side, {
+      icon: '💡',
+      label: 'Explanation',
+      status: 'explanation',
+      message: expText
+    });
 
-    const card = document.createElement('div');
-    card.className = 'mascot-whiz-card';
-    card.innerHTML = `
-      <img src="assets/mascots/quiz-whiz.png" alt="The Quiz Whiz" class="mascot-img-whiz" />
-      <div class="mascot-whiz-content">
-        <span class="mascot-whiz-title">The Quiz Whiz · Concept Explainer</span>
-        <p class="mascot-whiz-text">${expText}</p>
-      </div>
-    `;
-
-    const cardContainer = screen.querySelector('.exp-card-container');
-    const practicePanel = screen.querySelector('.exp-practice-panel');
-    const expBody = screen.querySelector('.exp-body');
-
-    if (cardContainer) {
-      if (practicePanel) {
-        cardContainer.insertBefore(card, practicePanel);
-      } else if (expBody) {
-        expBody.appendChild(card);
-      } else {
-        cardContainer.appendChild(card);
-      }
-    }
+    // Remove any leftover inner-card elements
+    const oldInnerCard = screen.querySelector('.mascot-whiz-card');
+    if (oldInnerCard) oldInnerCard.remove();
   });
 }
 
@@ -3087,7 +3209,7 @@ function setupRetakeButton() {
     });
     document.querySelectorAll('.quiz-timer-badge').forEach(b => b.classList.remove('timer-urgent'));
 
-    getAllQuestions().forEach(q => {
+    getAllQuestions().forEach((q, idx) => {
       const qScreen = document.getElementById(q.screenId);
       if (!qScreen) return;
       const optButtons = qScreen.querySelectorAll('.option-btn');
@@ -3100,14 +3222,15 @@ function setupRetakeButton() {
         submitBtn.textContent = 'Submit Answer →';
         submitBtn.classList.remove('pulse-active');
       }
-      const feedbackBox = qScreen.querySelector('.feedback-box');
-      if (feedbackBox) {
-        feedbackBox.className = 'feedback-box hidden';
-      }
-      const hintBox = qScreen.querySelector('.thinker-hint-box');
-      if (hintBox) {
-        hintBox.classList.add('hidden');
-      }
+
+      // Reset mascot stage speech bubble back to initial Question Focus
+      const side = (idx % 2 === 0) ? 'left' : 'right';
+      ensureMascotStage(qScreen, side, {
+        icon: '💡',
+        label: 'Question Focus',
+        status: 'coach',
+        message: TEACHER_QUESTION_PROMPTS[q.id] || 'Read the question carefully and select the best answer.'
+      });
     });
 
     // Reset User Journey Puzzle
