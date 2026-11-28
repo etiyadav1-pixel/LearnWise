@@ -3263,4 +3263,596 @@ button {
   }
 }
 
+/* ============================================================
+   LEARNWISE MASCOT CREW SYSTEM (6 CANONICAL OWL CHARACTERS)
+   Brand Colors: Navy #243E60 · Yellow #F1AE13 · Slate #F6F9FC · White #FFFFFF
+   Characters: The Buddy, The Quiz Whiz, The Thinker,
+               The Challenger, The Achiever, The Analyst
+   ============================================================ */
+
+/* 1. Cover Screen Buddy Mascot */
+.cover-cta-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.btn-cover-crew-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #FFFFFF;
+  color: var(--navy);
+  border: 1.5px solid #E2E8F0;
+  border-radius: var(--radius-full);
+  padding: 0.55rem 1.1rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+}
+
+.btn-cover-crew-pill:hover {
+  background: var(--yellow-light);
+  border-color: var(--yellow);
+  color: var(--navy-dark);
+  transform: translateY(-2px);
+}
+
+.cover-buddy-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 1.25rem auto 0.5rem auto;
+  max-width: 480px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid #E2E8F0;
+  border-radius: 18px;
+  padding: 0.85rem 1.25rem;
+  box-shadow: 0 4px 16px rgba(36, 62, 96, 0.08);
+  animation: floatMascot 4s ease-in-out infinite;
+}
+
+@keyframes floatMascot {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.mascot-img-buddy {
+  width: 72px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(36, 62, 96, 0.12));
+  flex-shrink: 0;
+}
+
+.buddy-bubble {
+  text-align: left;
+}
+
+.buddy-role-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--navy);
+  background: var(--yellow-light);
+  border: 1px solid var(--yellow);
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+  margin-bottom: 0.25rem;
+}
+
+.buddy-quote {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-main);
+  line-height: 1.35;
+}
+
+/* 2. Intro Screen Buddy Banner & Header Crew Button */
+.dash-header-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.btn-dash-crew {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--yellow-light);
+  color: var(--navy-dark);
+  border: 1.5px solid var(--yellow);
+  border-radius: var(--radius-full);
+  padding: 0.4rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.btn-dash-crew:hover {
+  background: var(--yellow);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.intro-buddy-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  background: #FFFFFF;
+  border: 1.5px solid #E2E8F0;
+  border-left: 4px solid var(--yellow);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  margin: 0.85rem 0 1rem 0;
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+}
+
+.intro-buddy-img {
+  width: 54px;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(36, 62, 96, 0.1));
+}
+
+.intro-buddy-bubble p {
+  font-size: 0.86rem;
+  color: var(--text-main);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* 3. The Thinker — Question Hint Button & Drawer */
+.btn-thinker-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #FFFFFF;
+  color: var(--navy);
+  border: 1.5px solid #CBD5E1;
+  border-radius: var(--radius-full);
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+  margin-left: auto;
+}
+
+.btn-thinker-hint:hover {
+  background: #EFF6FF;
+  border-color: #3B82F6;
+  color: #1E40AF;
+  transform: translateY(-1px);
+}
+
+.thinker-hint-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  background: #F8FAFC;
+  border: 1.5px solid #93C5FD;
+  border-left: 4px solid #3B82F6;
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  margin: 0.75rem 0 0.5rem 0;
+  animation: fadeInHint 0.25s ease-out;
+  text-align: left;
+}
+
+@keyframes fadeInHint {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.thinker-hint-avatar {
+  width: 52px;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(36, 62, 96, 0.15));
+}
+
+.thinker-hint-body {
+  flex: 1;
+}
+
+.thinker-hint-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+}
+
+.thinker-hint-role {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #1D4ED8;
+  letter-spacing: 0.04em;
+}
+
+.btn-close-hint {
+  background: transparent;
+  border: none;
+  font-size: 0.85rem;
+  color: #94A3B8;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+}
+
+.btn-close-hint:hover {
+  color: #1E293B;
+  background: #E2E8F0;
+}
+
+.thinker-hint-text {
+  font-size: 0.88rem;
+  color: #1E293B;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* 4. Feedback Mascot Badges (The Buddy, The Challenger, The Achiever) */
+.mascot-feedback-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  text-align: left;
+}
+
+.mascot-feedback-avatar {
+  width: 54px;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(36, 62, 96, 0.15));
+}
+
+.mascot-feedback-text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.mascot-feedback-role {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--navy);
+}
+
+.is-correct .mascot-feedback-role {
+  color: #065F46;
+}
+
+.is-incorrect .mascot-feedback-role {
+  color: #991B1B;
+}
+
+/* 5. The Quiz Whiz — Explanations Card */
+.mascot-whiz-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: #FFFFFF;
+  border: 1.5px solid #F1AE13;
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1.25rem;
+  margin: 1rem 0;
+  box-shadow: 0 4px 14px rgba(241, 174, 19, 0.12);
+  text-align: left;
+}
+
+.mascot-img-whiz {
+  width: 68px;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 8px rgba(36, 62, 96, 0.15));
+}
+
+.mascot-whiz-title {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #92400E;
+  background: #FEF3C7;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-full);
+  margin-bottom: 0.35rem;
+  letter-spacing: 0.04em;
+}
+
+.mascot-whiz-desc {
+  font-size: 0.9rem;
+  color: var(--text-main);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* 6. The Achiever — Level Complete Celebrations */
+.level-mascot-hero {
+  margin: 0.5rem auto 1rem auto;
+  display: flex;
+  justify-content: center;
+}
+
+.mascot-img-achiever {
+  width: 120px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 16px rgba(241, 174, 19, 0.25));
+  animation: celebratePop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes celebratePop {
+  0% { transform: scale(0.6) rotate(-8deg); opacity: 0; }
+  70% { transform: scale(1.08) rotate(3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* 7. The Analyst — Performance Coach Card on Report */
+.analyst-coach-card {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  background: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  border-left: 5px solid var(--navy);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  margin: 1.5rem 0;
+  box-shadow: 0 4px 18px rgba(36, 62, 96, 0.09);
+  text-align: left;
+}
+
+.analyst-avatar-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.mascot-img-analyst {
+  width: 105px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(36, 62, 96, 0.16));
+}
+
+.analyst-coach-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--navy);
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.analyst-speech-side {
+  flex: 1;
+}
+
+.analyst-bubble-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.analyst-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.analyst-badge-live {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #065F46;
+  background: #D1FAE5;
+  border: 1px solid #10B981;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+  letter-spacing: 0.04em;
+}
+
+.analyst-dialogue {
+  font-size: 0.94rem;
+  color: var(--text-main);
+  line-height: 1.45;
+  font-weight: 500;
+  margin-bottom: 0.75rem;
+}
+
+.analyst-recommendation-box {
+  background: #F8FAFC;
+  border: 1px dashed #94A3B8;
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.85rem;
+  font-size: 0.84rem;
+}
+
+.analyst-rec-label {
+  font-weight: 700;
+  color: var(--navy);
+  margin-right: 0.35rem;
+}
+
+.analyst-rec-text {
+  color: #334155;
+  font-weight: 600;
+}
+
+/* 8. Meet the LearnWise Crew Modal */
+.crew-box {
+  max-width: 900px;
+  width: 94%;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem;
+}
+
+.crew-box-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  border-bottom: 1px solid #E2E8F0;
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  text-align: left;
+}
+
+.crew-header-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.crew-header-title-group h2 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.crew-header-title-group p {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.crew-scroll-body {
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+
+.crew-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.15rem;
+  margin-bottom: 1rem;
+}
+
+.crew-card {
+  background: #F8FAFC;
+  border: 1.5px solid #E2E8F0;
+  border-radius: var(--radius-md);
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: var(--transition);
+}
+
+.crew-card:hover {
+  background: #FFFFFF;
+  border-color: var(--yellow);
+  box-shadow: 0 6px 18px rgba(36, 62, 96, 0.08);
+  transform: translateY(-3px);
+}
+
+.crew-card-img-wrap {
+  width: 100%;
+  height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+
+.crew-card-img {
+  max-height: 100px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 8px rgba(36, 62, 96, 0.12));
+}
+
+.crew-title-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.4rem;
+}
+
+.crew-role-badge {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.crew-subrole {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #B45309;
+}
+
+.crew-desc {
+  font-size: 0.82rem;
+  color: #475569;
+  line-height: 1.4;
+  margin-bottom: 0.75rem;
+}
+
+.crew-quote {
+  font-family: var(--font-doodle);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--navy);
+  background: #FFFFFF;
+  border: 1px dashed var(--yellow);
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.6rem;
+  margin-top: auto;
+  line-height: 1.25;
+}
+
+.crew-box-footer {
+  border-top: 1px solid #E2E8F0;
+  padding-top: 1rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .analyst-coach-card {
+    flex-direction: column;
+    text-align: center;
+  }
+  .analyst-bubble-title-row {
+    justify-content: center;
+  }
+  .crew-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 

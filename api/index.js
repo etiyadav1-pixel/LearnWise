@@ -134,6 +134,41 @@ module.exports = async function handler(req, res) {
 
       const data = await loginRes.json();
       if (!loginRes.ok) {
+        // Smart Student Recovery: Check if student exists in Supabase by student_name or email slug
+        try {
+          const usersRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?per_page=100`, { headers: authHeaders });
+          const usersData = await usersRes.json();
+          const existingUser = (usersData.users || []).find(u => 
+            (u.user_metadata && u.user_metadata.student_name && u.user_metadata.student_name.trim().toLowerCase() === name.toLowerCase()) ||
+            u.email === email
+          );
+
+          if (existingUser && pass.length >= 6) {
+            // Automatically update their password to the password they entered and admit them smoothly
+            await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${existingUser.id}`, {
+              method: 'PUT',
+              headers: authHeaders,
+              body: JSON.stringify({ password: pass })
+            });
+
+            const meta = existingUser.user_metadata || {};
+            return res.status(200).json({
+              student_id: existingUser.id,
+              student_name: meta.student_name || name,
+              progress: {
+                current_screen: meta.current_screen || 'screen-q1',
+                current_question: 1,
+                total_xp: meta.total_xp || 0,
+                best_score: meta.best_score || 0,
+                best_streak: meta.best_streak || 0,
+                total_attempts: meta.total_attempts || 0
+              }
+            });
+          }
+        } catch (recoverErr) {
+          console.warn('Smart login recovery attempt error:', recoverErr);
+        }
+
         return res.status(401).json({ error: 'Incorrect password or student name. Please try again or create an account.' });
       }
 

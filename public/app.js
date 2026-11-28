@@ -718,6 +718,7 @@ const AppState = {
   savedResumeScreen: null, // Last active question screen to resume on
   answers: {},             // { Q1: { selected: 'A', isCorrect: true, xp: 10 }, ... }
   selectedOption: null,    // Temporary selection for active question
+  questionIncorrectCount: {}, // Tracks wrong attempt count per question: { Q1: 1, ... }
   xp: 0,
   combo: 0,
   bestCombo: 0,
@@ -1544,6 +1545,92 @@ const QuestionTimer = {
   }
 };
 
+// ============================================================
+// 5C. MASCOT REPERTOIRE & HINT REPOSITORIES
+// ============================================================
+const THINKER_HINTS = {
+  // Level 1: Basic Metrics & Concepts
+  'Q1': "Think about what happens on a screen every time an ad is rendered, regardless of who or how many people see it.",
+  'Q2': "Focus on unique individuals: how many distinct human beings actually saw your ad at least once?",
+  'Q3': "Average exposures per person: divide total ad deliveries (Impressions) by the count of unique people (Reach).",
+  'Q4': "This encompasses every interaction on the post—photo clicks, comments, share taps, and outbound link clicks combined.",
+  'Q5': "Think destinations: which metric only tracks clicks that take users to your website, app store, or chat?",
+  'Q6': "Differentiate between one eager person clicking 5 times versus 5 different individuals clicking once.",
+  'Q7': "A click is just intent—what metric tracks when the landing page actually finishes loading on the user's browser?",
+  'Q8': "The ultimate goal: what tracks a high-value action like a form submit, download, or completed purchase?",
+  'Q9': "Click-Through Rate: what proportion of impressions converted into clicks? (Clicks ÷ Impressions) × 100.",
+  'Q10': "Cost Per Click: allocate your total ad budget across the clicks you received: Spend ÷ Clicks.",
+  'Q11': "Cost Per Mille ('Mille' = 1,000 in Latin): calculate the cost to serve your ad exactly 1,000 times.",
+
+  // Level 2: Intermediate Calculations
+  'L2_Q1': "CTR = (Clicks ÷ Impressions) × 100. Divide 500 clicks by 10,000 impressions!",
+  'L2_Q2': "Conversion Rate = (Conversions ÷ Clicks) × 100. What percent of 2,000 clicks is 100 conversions?",
+  'L2_Q3': "CPM = (Spend ÷ Impressions) × 1,000. Divide ₹2,000 by 50,000 impressions, then multiply by 1,000.",
+  'L2_Q4': "CPC = Total Spend ÷ Total Clicks. Divide ₹5,000 evenly by 1,000 clicks.",
+  'L2_Q5': "CPA = Total Spend ÷ Conversions. Divide ₹6,000 by 120 customer acquisitions.",
+  'L2_Q6': "Average Frequency = Impressions ÷ Reach. Divide 30,000 total impressions by 10,000 unique people reached.",
+  'L2_Q7': "Rearrange the formula: Reach = Impressions ÷ Frequency. What is 40,000 impressions divided by 4?",
+  'L2_Q8': "Impressions = Reach × Frequency. Multiply 15,000 unique individuals by an average of 3 views each.",
+  'L2_Q9': "Spend = (CPM × Impressions) ÷ 1,000. At ₹50 per thousand, what do 80 thousand impressions cost?",
+  'L2_Q10': "Conversions = Clicks × CVR. Calculate 4% of 2,500 total clicks.",
+
+  // Level 3 Part A: Advanced Numericals
+  'L3_A_Q1': "Total Impressions = (Spend ÷ CPM) × 1,000. Divide ₹15,000 by ₹300, then multiply by 1,000.",
+  'L3_A_Q2': "CPA from unit economics: CPA = CPC ÷ CVR. With a CPC of ₹50 and an 8% (0.08) conversion rate, calculate 50 ÷ 0.08.",
+  'L3_A_Q3': "Don't get tricked! CTR is irrelevant here. CPA depends directly on CPC and CVR: CPA = CPC ÷ CVR (₹60 ÷ 0.20).",
+  'L3_A_Q4': "Distractor alert! Ignore CTR. To find CPA, just divide CPC by CVR: ₹80 ÷ 0.10.",
+  'L3_A_Q5': "Two-step breakdown: First find Clicks = Spend ÷ CPC (₹20,000 ÷ ₹100). Then find Conversions = Clicks × 10%.",
+  'L3_A_Q6': "Step 1: Clicks = ₹12,000 ÷ ₹60. Step 2: Conversions = Clicks × 5% (0.05).",
+  'L3_A_Q7': "Maximum allowable CPC = Target CPA × Conversion Rate. Multiply ₹3,000 by 9% (0.09).",
+
+  // Level 3 Part B: Advanced Numericals Set 2
+  'L3_B_Q1': "Clicks = Conversions ÷ CVR. With 100 conversions and a 10% conversion rate (0.10), divide 100 by 0.10.",
+  'L3_B_Q2': "Step 1: Impressions = (₹10,000 ÷ ₹250) × 1,000 = 40,000. Step 2: Clicks = Impressions × 2%.",
+  'L3_B_Q3': "Chain formula: CPC = CPM ÷ (1,000 × CTR) = ₹200 ÷ 20 = ₹10. Then CPA = CPC ÷ CVR (₹10 ÷ 0.05).",
+  'L3_B_Q4': "First find CPC: ₹600 ÷ (1,000 × 0.015) = ₹40. Then find CPA = CPC ÷ 0.05.",
+  'L3_B_Q5': "Step 1: CPC = ₹500 ÷ (1,000 × 0.04) = ₹12.50. Step 2: CPA = ₹12.50 ÷ 0.02.",
+  'L3_B_Q6': "Reverse engineer: CPC = CPA × CVR = ₹500 × 0.04 = ₹20. Then CPM = CPC × CTR × 1,000.",
+  'L3_B_Q7': "Step 1: CPC = ₹500 × 5% = ₹25. Step 2: CPM = ₹25 × 2% × 1,000."
+};
+
+const QUIZ_WHIZ_EXPLANATIONS = {
+  'screen-exp1': "Impressions count every single ad delivery on screen. If 1 person sees an ad 3 times, that counts as 3 impressions!",
+  'screen-exp2': "Reach measures distinct human beings. Whether someone sees your ad once or ten times, they count as 1 in Reach.",
+  'screen-exp3': "Frequency is the average views per person: Impressions ÷ Reach. Higher frequency builds brand recall but monitor ad fatigue!",
+  'screen-exp4': "Clicks (all) is all-inclusive! It counts post likes, comments, shares, profile visits, and link clicks together.",
+  'screen-exp5': "Link Clicks specifically isolate outbound clicks that direct users off-platform to your website or app store.",
+  'screen-exp6': "Unique Clicks (all) deduplicates individual users. Multiple clicks from the same user count as 1 unique click.",
+  'screen-exp7': "Landing Page Views require the Meta Pixel to fire. If a user clicks but bounces before loading, it won't count!",
+  'screen-exp8': "Conversions measure meaningful downstream actions: form leads, sign-ups, or completed checkout transactions.",
+  'screen-exp9': "CTR = (Clicks ÷ Impressions) × 100. It measures creative resonance—how strongly your ad hook captures attention.",
+  'screen-exp10': "CPC = Total Spend ÷ Clicks. It tells you exactly how much your media budget pays for each interested visitor.",
+  'screen-exp11': "CPM = (Spend ÷ Impressions) × 1,000. It is the core media pricing benchmark across all digital ad auctions.",
+  'screen-l2-exp1': "CTR calculation: (500 clicks ÷ 10,000 impressions) × 100 = 5.0% Click-Through Rate.",
+  'screen-l2-exp2': "Conversion Rate (CVR): (100 conversions ÷ 2,000 clicks) × 100 = 5.0% CVR.",
+  'screen-l2-exp3': "CPM calculation: (₹2,000 spend ÷ 50,000 impressions) × 1,000 = ₹40 CPM.",
+  'screen-l2-exp4': "CPC calculation: ₹5,000 spend ÷ 1,000 clicks = ₹5.00 per click.",
+  'screen-l2-exp5': "Cost Per Acquisition (CPA): ₹6,000 spend ÷ 120 conversions = ₹50.00 CPA.",
+  'screen-l2-exp6': "Average Frequency: 30,000 impressions ÷ 10,000 reach = 3.0 exposures per person.",
+  'screen-l2-exp7': "Reach derivation: 40,000 impressions ÷ 4 average frequency = 10,000 unique individuals reached.",
+  'screen-l2-exp8': "Total Impressions: 15,000 reach × 3 average frequency = 45,000 total impressions.",
+  'screen-l2-exp9': "Ad Spend calculation: (₹50 CPM × 80,000 impressions) ÷ 1,000 = ₹4,000 total spend.",
+  'screen-l2-exp10': "Total Conversions: 2,500 clicks × 4% conversion rate = 100 successful conversions.",
+  'screen-l3-a-exp1': "Impressions formula: (₹15,000 spend ÷ ₹300 CPM) × 1,000 = 50,000 impressions delivered.",
+  'screen-l3-a-exp2': "Unit economics shortcut: CPA = CPC ÷ CVR = ₹50 ÷ 0.08 = ₹625 CPA.",
+  'screen-l3-a-exp3': "Ignore CTR distractor! CPA = CPC ÷ CVR = ₹60 ÷ 0.20 = ₹300 CPA.",
+  'screen-l3-a-exp4': "Ignore CTR distractor! CPA = CPC ÷ CVR = ₹80 ÷ 0.10 = ₹800 CPA.",
+  'screen-l3-a-exp5': "Two-step calculation: Clicks = 20,000 ÷ 100 = 200 clicks. Conversions = 200 × 10% = 20 conversions.",
+  'screen-l3-a-exp6': "Two-step calculation: Clicks = 12,000 ÷ 60 = 200 clicks. Conversions = 200 × 5% = 10 conversions.",
+  'screen-l3-a-exp7': "Max Bid CPC: Target CPA × CVR = ₹3,000 × 9% = ₹270 maximum bid per click.",
+  'screen-l3-b-exp1': "Clicks from CVR: 100 conversions ÷ 10% = 1,000 clicks needed.",
+  'screen-l3-b-exp2': "Impressions = (10,000 ÷ 250) × 1,000 = 40,000. Clicks = 40,000 × 2% = 800 clicks.",
+  'screen-l3-b-exp3': "CPC = 200 ÷ 20 = ₹10. CPA = ₹10 ÷ 0.05 = ₹200 CPA.",
+  'screen-l3-b-exp4': "CPC = 600 ÷ 15 = ₹40. CPA = ₹40 ÷ 0.05 = ₹800 CPA.",
+  'screen-l3-b-exp5': "CPC = 500 ÷ 40 = ₹12.50. CPA = ₹12.50 ÷ 0.02 = ₹625 CPA.",
+  'screen-l3-b-exp6': "Reverse calculation: CPC = 500 × 0.04 = ₹20. CPM = 20 × 0.02 × 1,000 = ₹400 CPM.",
+  'screen-l3-b-exp7': "Reverse calculation: CPC = 500 × 0.05 = ₹25. CPM = 25 × 0.02 × 1,000 = ₹500 CPM."
+};
+
 function handleQuestionTimeout(q) {
   if (!q) return;
   const qScreen = document.getElementById(q.screenId);
@@ -1565,17 +1652,21 @@ function handleQuestionTimeout(q) {
   const chosenBtn = chosenOpt ? optContainer.querySelector(`[data-opt="${chosenOpt}"]`) : null;
   const correctBtn = optContainer.querySelector(`[data-opt="${q.correct}"]`);
 
-  const feedbackText = feedbackBox.querySelector('.feedback-text');
-  const feedbackIcon = feedbackBox.querySelector('.feedback-icon');
-
   const earnedXP = isCorrect ? calculateQuestionXP(q) : 0;
 
   if (isCorrect) {
     if (chosenBtn) chosenBtn.classList.add('correct');
     feedbackBox.classList.remove('hidden', 'is-incorrect');
     feedbackBox.classList.add('is-correct');
-    feedbackText.textContent = "Time's up! Your selected option was correct! 🎉";
-    feedbackIcon.textContent = '🎉';
+    feedbackBox.innerHTML = `
+      <div class="mascot-feedback-badge">
+        <img src="assets/mascots/achiever.png" alt="The Achiever" class="mascot-feedback-avatar" />
+        <div class="mascot-feedback-text-group">
+          <span class="mascot-feedback-role">The Achiever · Celebration Mascot</span>
+          <span class="feedback-text">Time's up! Your selected option was correct! 🎉 Brilliant under pressure!</span>
+        </div>
+      </div>
+    `;
     awardXP(earnedXP, 'Correct Answer');
     updateCombo(true);
     SoundFX.correct();
@@ -1584,12 +1675,38 @@ function handleQuestionTimeout(q) {
     if (correctBtn) correctBtn.classList.add('correct');
     feedbackBox.classList.remove('hidden', 'is-correct');
     feedbackBox.classList.add('is-incorrect');
-    if (chosenOpt) {
-      feedbackText.textContent = `⏰ Time's up! Option ${chosenOpt} is incorrect. Correct answer: ${q.correct}.`;
+
+    AppState.questionIncorrectCount[q.id] = (AppState.questionIncorrectCount[q.id] || 0) + 1;
+    const attempts = AppState.questionIncorrectCount[q.id];
+
+    let mascotImg = 'assets/mascots/buddy.png';
+    let mascotRole = 'The Buddy · Learner Companion';
+    let mascotMsg = '';
+
+    const errDetails = chosenOpt
+      ? `Option ${chosenOpt} is incorrect. Correct answer was ${q.correct}.`
+      : `No option selected. Correct answer was ${q.correct}.`;
+
+    if (attempts === 1) {
+      mascotImg = 'assets/mascots/buddy.png';
+      mascotRole = 'The Buddy · Learner Companion';
+      mascotMsg = `Time's up! ${errDetails} Don't worry, let's learn this together in the explanation!`;
     } else {
-      feedbackText.textContent = `⏰ Time's up! You did not select an option. Correct answer: ${q.correct}.`;
+      mascotImg = 'assets/mascots/challenger.png';
+      mascotRole = 'The Challenger · Friendly Competitor';
+      mascotMsg = `Time expired! ${errDetails} Shake it off and focus on the core formula!`;
     }
-    feedbackIcon.textContent = '⏰';
+
+    feedbackBox.innerHTML = `
+      <div class="mascot-feedback-badge">
+        <img src="${mascotImg}" alt="${mascotRole}" class="mascot-feedback-avatar" />
+        <div class="mascot-feedback-text-group">
+          <span class="mascot-feedback-role">${mascotRole}</span>
+          <span class="feedback-text">${mascotMsg}</span>
+        </div>
+      </div>
+    `;
+
     updateCombo(false);
     SoundFX.streakBreak();
   }
@@ -1637,6 +1754,56 @@ function setupQuestionScreens() {
 
     if (!optContainer || !submitBtn) return;
 
+    // Inject The Thinker Hint Button & Drawer
+    const headerMeta = qScreen.querySelector('.quiz-header-meta') || qScreen.querySelector('.quiz-header');
+    if (headerMeta && !qScreen.querySelector('.btn-thinker-hint')) {
+      const hintBtn = document.createElement('button');
+      hintBtn.type = 'button';
+      hintBtn.className = 'btn-thinker-hint';
+      hintBtn.setAttribute('data-qid', q.id);
+      hintBtn.setAttribute('title', 'Need a problem-solving hint from The Thinker?');
+      hintBtn.innerHTML = `<span>💡</span><span>Hint</span>`;
+      headerMeta.appendChild(hintBtn);
+
+      if (!qScreen.querySelector('.thinker-hint-box')) {
+        const hintBox = document.createElement('div');
+        hintBox.className = 'thinker-hint-box hidden';
+        hintBox.id = `thinker-hint-${q.id}`;
+        hintBox.innerHTML = `
+          <img src="assets/mascots/thinker.png" alt="The Thinker" class="thinker-avatar" />
+          <div class="thinker-hint-content">
+            <div class="thinker-header-row">
+              <span class="thinker-title">The Thinker's Clue</span>
+            </div>
+            <p class="thinker-text">${THINKER_HINTS[q.id] || 'Think carefully through the core formula and definitions.'}</p>
+          </div>
+        `;
+        optContainer.parentNode.insertBefore(hintBox, optContainer);
+      }
+
+      hintBtn.addEventListener('click', () => {
+        const hintBox = document.getElementById(`thinker-hint-${q.id}`);
+        if (hintBox) {
+          const isHidden = hintBox.classList.contains('hidden');
+          hintBox.classList.toggle('hidden');
+          if (isHidden) {
+            SoundFX.play(ctx => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.frequency.setValueAtTime(520, ctx.currentTime);
+              osc.frequency.exponentialRampToValueAtTime(780, ctx.currentTime + 0.12);
+              gain.gain.setValueAtTime(0.06, ctx.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+              osc.start();
+              osc.stop(ctx.currentTime + 0.12);
+            });
+          }
+        }
+      });
+    }
+
     // Handle Option Selection
     const optButtons = optContainer.querySelectorAll('.option-btn');
     optButtons.forEach(btn => {
@@ -1679,17 +1846,27 @@ function setupQuestionScreens() {
       const correctBtn = optContainer.querySelector(`[data-opt="${q.correct}"]`);
       const earnedXP = isCorrect ? calculateQuestionXP(q) : 0;
 
-      // Feedback Text
-      const feedbackText = feedbackBox.querySelector('.feedback-text');
-      const feedbackIcon = feedbackBox.querySelector('.feedback-icon');
-
       if (isCorrect) {
         if (chosenBtn) chosenBtn.classList.add('correct');
         feedbackBox.classList.remove('hidden', 'is-incorrect');
         feedbackBox.classList.add('is-correct');
-        const randMsg = CORRECT_MESSAGES[Math.floor(Math.random() * CORRECT_MESSAGES.length)];
-        feedbackText.textContent = randMsg;
-        feedbackIcon.textContent = '🎉';
+
+        const achieverQuotes = [
+          "Brilliant! Spot on with this metric! 🏆",
+          "Outstanding accuracy! Keep this streak blazing! 🔥",
+          "Phenomenal work! You've completely mastered this concept! ⭐",
+          "Magnificent! That's how a marketing pro calculates! 🚀"
+        ];
+        const randMsg = achieverQuotes[Math.floor(Math.random() * achieverQuotes.length)];
+        feedbackBox.innerHTML = `
+          <div class="mascot-feedback-badge">
+            <img src="assets/mascots/achiever.png" alt="The Achiever" class="mascot-feedback-avatar" />
+            <div class="mascot-feedback-text-group">
+              <span class="mascot-feedback-role">The Achiever · Celebration Mascot</span>
+              <span class="feedback-text">${randMsg}</span>
+            </div>
+          </div>
+        `;
 
         awardXP(earnedXP, 'Correct Answer');
         updateCombo(true);
@@ -1699,9 +1876,37 @@ function setupQuestionScreens() {
         if (correctBtn) correctBtn.classList.add('correct');
         feedbackBox.classList.remove('hidden', 'is-correct');
         feedbackBox.classList.add('is-incorrect');
-        const randEnc = ENCOURAGING_MESSAGES[Math.floor(Math.random() * ENCOURAGING_MESSAGES.length)];
-        feedbackText.textContent = randEnc;
-        feedbackIcon.textContent = '📖';
+
+        AppState.questionIncorrectCount[q.id] = (AppState.questionIncorrectCount[q.id] || 0) + 1;
+        const attempts = AppState.questionIncorrectCount[q.id];
+
+        let mascotImg = 'assets/mascots/buddy.png';
+        let mascotRole = 'The Buddy · Learner Companion';
+        let mascotMsg = '';
+
+        if (attempts === 1) {
+          mascotImg = 'assets/mascots/buddy.png';
+          mascotRole = 'The Buddy · Learner Companion';
+          mascotMsg = `Not quite! Don't worry, let's review the explanation card together and nail the next one!`;
+        } else if (attempts === 2) {
+          mascotImg = 'assets/mascots/challenger.png';
+          mascotRole = 'The Challenger · Friendly Competitor';
+          mascotMsg = `Two attempts already? Come on, you've got this! Focus on the key definition.`;
+        } else {
+          mascotImg = 'assets/mascots/challenger.png';
+          mascotRole = 'The Challenger · Friendly Competitor';
+          mascotMsg = `Tough challenge, but don't give up! Study The Quiz Whiz's explanation carefully to master it.`;
+        }
+
+        feedbackBox.innerHTML = `
+          <div class="mascot-feedback-badge">
+            <img src="${mascotImg}" alt="${mascotRole}" class="mascot-feedback-avatar" />
+            <div class="mascot-feedback-text-group">
+              <span class="mascot-feedback-role">${mascotRole}</span>
+              <span class="feedback-text">${mascotMsg}</span>
+            </div>
+          </div>
+        `;
 
         updateCombo(false);
         SoundFX.incorrect();
@@ -2204,6 +2409,41 @@ function setupExplanationPractice() {
 }
 
 // ============================================================
+// 6C. THE QUIZ WHIZ EXPLANATION CARDS (INJECTED CONTEXTUALLY)
+// ============================================================
+function setupQuizWhizInExplanations() {
+  document.querySelectorAll('.explanation-screen').forEach(screen => {
+    if (screen.querySelector('.mascot-whiz-card')) return;
+    const expText = QUIZ_WHIZ_EXPLANATIONS[screen.id];
+    if (!expText) return;
+
+    const card = document.createElement('div');
+    card.className = 'mascot-whiz-card';
+    card.innerHTML = `
+      <img src="assets/mascots/quiz-whiz.png" alt="The Quiz Whiz" class="mascot-img-whiz" />
+      <div class="mascot-whiz-content">
+        <span class="mascot-whiz-title">The Quiz Whiz · Concept Explainer</span>
+        <p class="mascot-whiz-text">${expText}</p>
+      </div>
+    `;
+
+    const cardContainer = screen.querySelector('.exp-card-container');
+    const practicePanel = screen.querySelector('.exp-practice-panel');
+    const expBody = screen.querySelector('.exp-body');
+
+    if (cardContainer) {
+      if (practicePanel) {
+        cardContainer.insertBefore(card, practicePanel);
+      } else if (expBody) {
+        expBody.appendChild(card);
+      } else {
+        cardContainer.appendChild(card);
+      }
+    }
+  });
+}
+
+// ============================================================
 // 7. USER JOURNEY 8-METRIC PUZZLE (SCREEN 25)
 // ============================================================
 function setupUserJourneyPuzzle() {
@@ -2408,6 +2648,26 @@ async function finalizeAndShowReport() {
       : '<li>🎉 Flawless! No weak areas detected.</li>';
   }
 
+  // Populate The Analyst Diagnostic Review Card (Data-Driven Coaching)
+  const analystDialogue = document.getElementById('analyst-feedback-dialogue');
+  const analystRec = document.getElementById('analyst-rec-text');
+  if (analystDialogue && analystRec) {
+    const studentLabel = AppState.studentName || 'Learner';
+    const strongStr = strongAreas.slice(0, 3).join(', ');
+    const weakStr = weakAreas.slice(0, 3).join(', ');
+
+    if (weakAreas.length === 0) {
+      analystDialogue.innerHTML = `Exceptional mastery, <strong>${escapeHtml(studentLabel)}</strong>! My diagnostics show <strong>100% precision</strong> across <em>${escapeHtml(strongStr)}</em>. You navigated the advertising mechanics with zero missteps—outstanding foundation!`;
+      analystRec.textContent = `You're ready for advanced campaign scenario comparisons and higher-tier challenges!`;
+    } else if (strongAreas.length > 0) {
+      analystDialogue.innerHTML = `Great diagnostic run, <strong>${escapeHtml(studentLabel)}</strong>! You're solid at <strong>${escapeHtml(strongAreas.slice(0, 2).join(' and '))}</strong>, but <strong>${escapeHtml(weakAreas.slice(0, 2).join(' and '))}</strong> require targeted revision before scaling up.`;
+      analystRec.textContent = `Review the formulas for ${weakAreas[0]}, then retake to achieve 100% accuracy.`;
+    } else {
+      analystDialogue.innerHTML = `Good diagnostic start, <strong>${escapeHtml(studentLabel)}</strong>! Foundational metrics like <strong>${escapeHtml(weakStr)}</strong> need structured review. Don't worry—use the weak areas review tool below to lock in the fundamentals!`;
+      analystRec.textContent = `Focus on foundational definitions: ${weakAreas[0]} and ${weakAreas[1] || 'formulas'} before re-attempting.`;
+    }
+  }
+
   // Persist Final Result to Supabase
   if (AppState.studentId) {
     try {
@@ -2588,6 +2848,35 @@ function setupReviewModal() {
   const closeModal = () => reviewModal.classList.add('hidden');
   if (closeBtn) closeBtn.addEventListener('click', closeModal);
   if (finishBtn) finishBtn.addEventListener('click', closeModal);
+}
+
+// ============================================================
+// 9B. MEET THE LEARNWISE CREW MASCOT MODAL
+// ============================================================
+function setupCrewModal() {
+  const crewModal = document.getElementById('crew-modal');
+  if (!crewModal) return;
+  const btnCoverCrew = document.getElementById('btn-cover-crew');
+  const btnIntroCrew = document.getElementById('btn-intro-view-crew');
+  const btnCloseCrew = document.getElementById('btn-close-crew');
+  const btnFinishCrew = document.getElementById('btn-finish-crew');
+
+  const openModal = () => {
+    crewModal.classList.remove('hidden');
+    SoundFX.pop();
+  };
+  const closeModal = () => {
+    crewModal.classList.add('hidden');
+  };
+
+  if (btnCoverCrew) btnCoverCrew.addEventListener('click', openModal);
+  if (btnIntroCrew) btnIntroCrew.addEventListener('click', openModal);
+  if (btnCloseCrew) btnCloseCrew.addEventListener('click', closeModal);
+  if (btnFinishCrew) btnFinishCrew.addEventListener('click', closeModal);
+
+  crewModal.addEventListener('click', (e) => {
+    if (e.target === crewModal) closeModal();
+  });
 }
 
 // ============================================================
@@ -2778,6 +3067,7 @@ function setupRetakeButton() {
     // Reset state for new attempt
     AppState.answers = {};
     AppState.selectedOption = null;
+    AppState.questionIncorrectCount = {};
     AppState.combo = 0;
     AppState.bestCombo = 0;
     AppState.journeyPlacements = {};
@@ -2813,6 +3103,10 @@ function setupRetakeButton() {
       const feedbackBox = qScreen.querySelector('.feedback-box');
       if (feedbackBox) {
         feedbackBox.className = 'feedback-box hidden';
+      }
+      const hintBox = qScreen.querySelector('.thinker-hint-box');
+      if (hintBox) {
+        hintBox.classList.add('hidden');
       }
     });
 
@@ -2881,7 +3175,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Setup Systems
   setupAuthSystem();
+  setupCrewModal();
   setupQuestionScreens();
+  setupQuizWhizInExplanations();
   setupExplanationPractice();
   setupUserJourneyPuzzle();
   setupReviewModal();

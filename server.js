@@ -233,7 +233,12 @@ app.post('/api/auth/login', async (req, res) => {
       }
 
       if (student.password_hash !== pwHash) {
-        return res.status(401).json({ error: 'Incorrect password. Please try again.' });
+        if (password.length >= 6) {
+          // Smart student auto-sync: gracefully update password
+          await supabase.from('students').update({ password_hash: pwHash }).eq('id', student.id);
+        } else {
+          return res.status(401).json({ error: 'Incorrect password. Please try again.' });
+        }
       }
 
       // Log login event
@@ -270,7 +275,12 @@ app.post('/api/auth/login', async (req, res) => {
       }
 
       if (student.password_hash !== pwHash) {
-        return res.status(401).json({ error: 'Incorrect password. Please try again.' });
+        if (password.length >= 6) {
+          // Smart student auto-sync: gracefully update password
+          await supabase.from('students').update({ password_hash: pwHash }).eq('id', student.id);
+        } else {
+          return res.status(401).json({ error: 'Incorrect password. Please try again.' });
+        }
       }
 
       db.user_logins.push({

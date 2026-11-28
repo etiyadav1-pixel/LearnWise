@@ -149,6 +149,18 @@
               <span>Learn Mode</span>
               <span class="btn-arrow">→</span>
             </button>
+            <button id="btn-cover-crew" type="button" class="btn-cover-crew-pill">
+              <span>🦉 Meet the Mascot Crew</span>
+            </button>
+          </div>
+
+          <!-- Mascot Companion Card: The Buddy -->
+          <div class="cover-buddy-card">
+            <img src="assets/mascots/buddy.png" alt="The Buddy - LearnWise Mascot" class="mascot-img-buddy" />
+            <div class="buddy-bubble">
+              <span class="buddy-role-tag">The Buddy · Your Guide</span>
+              <p class="buddy-quote">"Ready? Let's see what you've learned!"</p>
+            </div>
           </div>
 
           <!-- Decorative Notepad Checklist -->
@@ -229,6 +241,15 @@
               Test your understanding of the most important Meta Ads metrics with quick, practical questions and scenario challenges.
             </p>
 
+            <!-- The Buddy Welcome Message on Intro -->
+            <div class="intro-buddy-banner">
+              <img src="assets/mascots/buddy.png" alt="The Buddy" class="intro-buddy-img" />
+              <div class="intro-buddy-bubble">
+                <span class="buddy-role-tag">The Buddy · Your Guide</span>
+                <p id="intro-buddy-text">"Welcome! Step through the sequential levels, master key formulas, and earn badges."</p>
+              </div>
+            </div>
+
             <div class="intro-checklist-preview">
               <div class="check-chip"><span>✓</span> Impressions</div>
               <div class="check-chip"><span>✓</span> Reach & Frequency</div>
@@ -256,9 +277,14 @@
                 <p class="dash-subtitle">Score ≥ 75% on each level to unlock the next level</p>
               </div>
             </div>
-            <button id="btn-intro-view-leaderboard" class="btn-dash-leaderboard" title="View Combined Student Rankings">
-              <span>🏆 Combined Leaderboard</span>
-            </button>
+            <div class="dash-header-btn-row">
+              <button id="btn-intro-view-crew" class="btn-dash-crew" title="Meet the Mascot Crew">
+                <span>🦉 Meet Crew</span>
+              </button>
+              <button id="btn-intro-view-leaderboard" class="btn-dash-leaderboard" title="View Combined Student Rankings">
+                <span>🏆 Combined Leaderboard</span>
+              </button>
+            </div>
           </div>
 
           <div id="dashboard-levels-grid" class="dashboard-levels-grid">
@@ -1579,7 +1605,9 @@
     <section id="screen-level-1-complete" class="screen level-complete-screen">
       <div class="level-complete-canvas">
         <div class="level-complete-header">
-          <div class="level-celebrate-burst">🎉</div>
+          <div class="level-mascot-hero">
+            <img src="assets/mascots/achiever.png" alt="The Achiever - LearnWise Cheerleader" class="mascot-img-achiever" />
+          </div>
           <span class="level-complete-badge">Level 1 · Fundamentals Cleared</span>
           <h1 class="level-complete-title">Level 1 Cleared! 🎉</h1>
           <p class="level-complete-msg">Level 1 cleared! Level 2 unlocked.</p>
@@ -2397,7 +2425,9 @@
     <section id="screen-level-2-complete" class="screen level-complete-screen">
       <div class="level-complete-canvas">
         <div class="level-complete-header">
-          <div class="level-celebrate-burst">🚀</div>
+          <div class="level-mascot-hero">
+            <img src="assets/mascots/achiever.png" alt="The Achiever - LearnWise Cheerleader" class="mascot-img-achiever" />
+          </div>
           <span class="level-complete-badge">Level 2 · Numericals Cleared</span>
           <h1 class="level-complete-title">Level 2 Cleared! 🚀</h1>
           <p class="level-complete-msg">Level 2 cleared! Level 3 unlocked.</p>
@@ -2963,7 +2993,9 @@
     <section id="screen-level-3-part-a-complete" class="screen level-complete-screen">
       <div class="level-complete-canvas">
         <div class="level-complete-header">
-          <div class="level-celebrate-burst">🎯</div>
+          <div class="level-mascot-hero">
+            <img src="assets/mascots/achiever.png" alt="The Achiever - LearnWise Cheerleader" class="mascot-img-achiever" />
+          </div>
           <span class="level-complete-badge">Level 3 · Part A Cleared</span>
           <h1 class="level-complete-title">Part A (Set 1) Cleared! 🎯</h1>
           <p class="level-complete-msg">Level 3 (Part A) cleared! Part B (Set 2) unlocked.</p>
@@ -3529,7 +3561,9 @@
     <section id="screen-level-3-complete" class="screen level-complete-screen">
       <div class="level-complete-canvas">
         <div class="level-complete-header">
-          <div class="level-celebrate-burst">🏆</div>
+          <div class="level-mascot-hero">
+            <img src="assets/mascots/achiever.png" alt="The Achiever - LearnWise Cheerleader" class="mascot-img-achiever" />
+          </div>
           <span class="level-complete-badge">Level 3 · Advanced Numericals Cleared</span>
           <h1 class="level-complete-title">Level 3 Cleared! 🏆</h1>
           <p class="level-complete-msg">Level 3 cleared! Level 4 unlocked.</p>
@@ -3673,6 +3707,29 @@
           </div>
         </div>
 
+        <!-- The Analyst Mascot Diagnostic Review Card -->
+        <div class="analyst-coach-card" id="analyst-coach-card">
+          <div class="analyst-avatar-side">
+            <img src="assets/mascots/analyst.png" alt="The Analyst - Performance Coach" class="mascot-img-analyst" />
+            <span class="analyst-coach-pill">The Analyst · Performance Coach</span>
+          </div>
+          <div class="analyst-speech-side">
+            <div class="analyst-speech-bubble">
+              <div class="analyst-bubble-title-row">
+                <span class="analyst-title">Data-Driven Performance Review</span>
+                <span class="analyst-badge-live">Personalized Insights</span>
+              </div>
+              <p id="analyst-feedback-dialogue" class="analyst-dialogue">
+                "Analyzing your quiz metrics across all levels..."
+              </p>
+              <div class="analyst-recommendation-box" id="analyst-recommendation-box">
+                <span class="analyst-rec-label">Recommended Next Step:</span>
+                <span id="analyst-rec-text" class="analyst-rec-text">Complete review of weak metrics.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Strong & Weak Topic Areas -->
         <div class="diagnostics-split-row">
           <div class="diag-column diag-strong">
@@ -3811,6 +3868,122 @@
 
       <div class="review-box-footer">
         <button id="btn-finish-review" class="btn-primary-kraft">Got it! Back to Results</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       MODAL 3: MEET THE LEARNWISE CREW MASCOT ROSTER
+       ======================================================== -->
+  <div id="crew-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box crew-box">
+      <div class="crew-box-header">
+        <div class="crew-header-title-group">
+          <span class="crew-emoji">🦉</span>
+          <div>
+            <h2>Meet the LearnWise Crew</h2>
+            <p>Your interactive learning companions throughout the Meta Ads quiz</p>
+          </div>
+        </div>
+        <button id="btn-close-crew" class="modal-close-icon" aria-label="Close">✕</button>
+      </div>
+
+      <div class="crew-scroll-body">
+        <div class="crew-grid">
+          <!-- 1. The Buddy -->
+          <div class="crew-card">
+            <div class="crew-card-img-wrap">
+              <img src="assets/mascots/buddy.png" alt="The Buddy" class="crew-card-img" />
+            </div>
+            <div class="crew-card-content">
+              <div class="crew-title-row">
+                <span class="crew-role-badge">The Buddy</span>
+                <span class="crew-subrole">Your Friendly Guide</span>
+              </div>
+              <p class="crew-desc">Welcomes you, introduces quizzes, and keeps your learning experience warm and motivating.</p>
+              <div class="crew-quote">"Ready? Let's see what you've learned!"</div>
+            </div>
+          </div>
+
+          <!-- 2. The Thinker -->
+          <div class="crew-card">
+            <div class="crew-card-img-wrap">
+              <img src="assets/mascots/thinker.png" alt="The Thinker" class="crew-card-img" />
+            </div>
+            <div class="crew-card-content">
+              <div class="crew-title-row">
+                <span class="crew-role-badge">The Thinker</span>
+                <span class="crew-subrole">Your Problem Solver</span>
+              </div>
+              <p class="crew-desc">Provides analytical hints when you're stuck, breaking down complex math and metric formulas step by step.</p>
+              <div class="crew-quote">"Think about which two numbers you need to calculate CTR."</div>
+            </div>
+          </div>
+
+          <!-- 3. The Quiz Whiz -->
+          <div class="crew-card">
+            <div class="crew-card-img-wrap">
+              <img src="assets/mascots/quiz-whiz.png" alt="The Quiz Whiz" class="crew-card-img" />
+            </div>
+            <div class="crew-card-content">
+              <div class="crew-title-row">
+                <span class="crew-role-badge">The Quiz Whiz</span>
+                <span class="crew-subrole">Your Explainer</span>
+              </div>
+              <p class="crew-desc">Breaks down answer feedback with crystal-clear insights and clarifies key advertising definitions.</p>
+              <div class="crew-quote">"Not quite! CTR measures the percentage of people who clicked after seeing your ad."</div>
+            </div>
+          </div>
+
+          <!-- 4. The Challenger -->
+          <div class="crew-card">
+            <div class="crew-card-img-wrap">
+              <img src="assets/mascots/challenger.png" alt="The Challenger" class="crew-card-img" />
+            </div>
+            <div class="crew-card-content">
+              <div class="crew-title-row">
+                <span class="crew-role-badge">The Challenger</span>
+                <span class="crew-subrole">Your Friendly Competitor</span>
+              </div>
+              <p class="crew-desc">Steps in after repeated incorrect attempts with a playful nudge to spark your competitive energy.</p>
+              <div class="crew-quote">"Two attempts already? Come on, you've got this!"</div>
+            </div>
+          </div>
+
+          <!-- 5. The Achiever -->
+          <div class="crew-card">
+            <div class="crew-card-img-wrap">
+              <img src="assets/mascots/achiever.png" alt="The Achiever" class="crew-card-img" />
+            </div>
+            <div class="crew-card-content">
+              <div class="crew-title-row">
+                <span class="crew-role-badge">The Achiever</span>
+                <span class="crew-subrole">Your Cheerleader</span>
+              </div>
+              <p class="crew-desc">Celebrates consecutive answer streaks, personal bests, and level completions with pure enthusiasm.</p>
+              <div class="crew-quote">"Brilliant! That's your highest score yet!"</div>
+            </div>
+          </div>
+
+          <!-- 6. The Analyst -->
+          <div class="crew-card">
+            <div class="crew-card-img-wrap">
+              <img src="assets/mascots/analyst.png" alt="The Analyst" class="crew-card-img" />
+            </div>
+            <div class="crew-card-content">
+              <div class="crew-title-row">
+                <span class="crew-role-badge">The Analyst</span>
+                <span class="crew-subrole">Your Performance Coach</span>
+              </div>
+              <p class="crew-desc">Reviews your overall quiz performance with data-driven diagnostics, identifying strengths and revision priorities.</p>
+              <div class="crew-quote">"You're strong at CTR and CPC, but ROAS calculations need more practice."</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="crew-box-footer">
+        <button id="btn-finish-crew" class="btn-primary-kraft">Awesome! Let's Learn →</button>
       </div>
     </div>
   </div>
