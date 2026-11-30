@@ -1236,7 +1236,8 @@ button {
   color: #92400E;
 }
 
-.mascot-speech-pill.pill-hint {
+.mascot-speech-pill.pill-hint,
+.mascot-speech-pill.pill-thinker {
   background: #EFF6FF;
   border-color: #BFDBFE;
   color: #1E40AF;

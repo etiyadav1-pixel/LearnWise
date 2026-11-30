@@ -1765,6 +1765,9 @@ function createMascotStageElement(side, pillData, text) {
          <line x1="11" y1="0" x2="37" y2="0" stroke="#FFFFFF" stroke-width="4"/>
        </svg>`;
 
+  const character = pillData?.character || 'teacher';
+  stage.setAttribute('data-current-character', character);
+
   stage.innerHTML = `
     <div class="quiz-mascot-bubble-wrap">
       <div class="mascot-sparkle-top" aria-hidden="true">
@@ -1793,7 +1796,7 @@ function createMascotStageElement(side, pillData, text) {
           <path d="M8 30 L16 23" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
         </svg>
       </div>
-      <img src="assets/mascots/teacher-${side}.png" alt="LearnWise Teacher Mascot" class="quiz-mascot-avatar" />
+      <img src="assets/mascots/${character}-${side}.png" alt="${character === 'thinker' ? 'The Thinker - Problem Solving Assistant' : 'LearnWise Teacher Mascot'}" class="quiz-mascot-avatar" />
       <button type="button" class="btn-flip-mascot-side" title="Switch mascot position">⇄ Flip side</button>
     </div>
   `;
@@ -1820,8 +1823,12 @@ function setMascotSide(parentScreen, stage, side) {
   parentScreen.classList.add(`mascot-side-${side}`);
   stage.setAttribute('data-current-side', side);
 
+  const character = stage.getAttribute('data-current-character') || 'teacher';
   const avatar = stage.querySelector('.quiz-mascot-avatar');
-  if (avatar) avatar.src = `assets/mascots/teacher-${side}.png`;
+  if (avatar) {
+    avatar.src = `assets/mascots/${character}-${side}.png`;
+    avatar.alt = character === 'thinker' ? 'The Thinker - Problem Solving Assistant' : 'LearnWise Teacher Mascot';
+  }
 
   const tailWrap = stage.querySelector('.speech-tail-wrap');
   if (tailWrap) {
@@ -1847,6 +1854,9 @@ function ensureMascotStage(screenEl, side, pillData) {
     stage = createMascotStageElement(side, pillData, pillData.message);
     screenEl.insertBefore(stage, screenEl.firstChild);
   } else {
+    if (pillData?.character) {
+      stage.setAttribute('data-current-character', pillData.character);
+    }
     setMascotSide(screenEl, stage, side);
     updateTeacherMascot(screenEl, pillData);
   }
@@ -1862,6 +1872,16 @@ function updateTeacherMascot(screenEl, opts) {
   const pillText = stage.querySelector('.pill-text');
   const speechText = stage.querySelector('.mascot-speech-text');
   const bubble = stage.querySelector('.mascot-speech-bubble');
+  const avatar = stage.querySelector('.quiz-mascot-avatar');
+
+  if (opts.character) {
+    stage.setAttribute('data-current-character', opts.character);
+    const currentSide = stage.getAttribute('data-current-side') || 'left';
+    if (avatar) {
+      avatar.src = `assets/mascots/${opts.character}-${currentSide}.png`;
+      avatar.alt = opts.character === 'thinker' ? 'The Thinker - Problem Solving Assistant' : 'LearnWise Teacher Mascot';
+    }
+  }
 
   if (pill && opts.status) {
     pill.className = `mascot-speech-pill pill-${opts.status}`;
@@ -1905,6 +1925,7 @@ function handleQuestionTimeout(q) {
   if (isCorrect) {
     if (chosenBtn) chosenBtn.classList.add('correct');
     updateTeacherMascot(qScreen, {
+      character: 'teacher',
       pillIcon: '🎉',
       pillText: 'Spot On!',
       status: 'correct',
@@ -1924,6 +1945,7 @@ function handleQuestionTimeout(q) {
       : `Time's up! No option was selected. ${summaryExplanation} The correct answer is Option ${q.correct}.`;
 
     updateTeacherMascot(qScreen, {
+      character: 'teacher',
       pillIcon: '⏰',
       pillText: "Time's Up!",
       status: 'incorrect',
@@ -1962,6 +1984,21 @@ function handleQuestionTimeout(q) {
   };
 }
 
+function getInitialQuestionMascotConfig(q) {
+  // Determine whether this question features The Thinker initially:
+  // - All Level 2 numericals (L2_Q1 - L2_Q10)
+  // - All Level 3 numericals (L3_A_Q1 - L3_A_Q7, L3_B_Q1 - L3_B_Q7)
+  // - Level 1 calculation questions (Q3 Frequency, Q9 CTR, Q10 CPC, Q11 CPM)
+  const isThinkerQuestion = q.id.startsWith('L2_') || q.id.startsWith('L3_') || ['Q3', 'Q9', 'Q10', 'Q11'].includes(q.id);
+  return {
+    character: isThinkerQuestion ? 'thinker' : 'teacher',
+    icon: isThinkerQuestion ? '🤔' : '💡',
+    label: isThinkerQuestion ? 'The Thinker' : 'Question Focus',
+    status: isThinkerQuestion ? 'thinker' : 'coach',
+    message: TEACHER_QUESTION_PROMPTS[q.id] || (isThinkerQuestion ? 'Analyze the numbers carefully and calculate the result.' : 'Read the question carefully and select the best answer.')
+  };
+}
+
 // ============================================================
 // 6. QUESTION & OPTION EVENT HANDLERS (ALL LEVELS)
 // ============================================================
@@ -1973,33 +2010,30 @@ function setupQuestionScreens() {
 
     // Position: Odd index questions on Left, Even on Right
     const side = (idx % 2 === 0) ? 'left' : 'right';
-    ensureMascotStage(qScreen, side, {
-      icon: '💡',
-      label: 'Question Focus',
-      status: 'coach',
-      message: TEACHER_QUESTION_PROMPTS[q.id] || 'Read the question carefully and select the best answer.'
-    });
+    const initMascotConfig = getInitialQuestionMascotConfig(q);
+    ensureMascotStage(qScreen, side, initMascotConfig);
 
     const optContainer = qScreen.querySelector('.options-container');
     const submitBtn = qScreen.querySelector('.btn-submit');
     if (!optContainer || !submitBtn) return;
 
-    // Hint Button in Question Header: updates teacher mascot speech bubble
+    // Hint Button in Question Header: summons The Thinker
     const headerMeta = qScreen.querySelector('.quiz-header-meta') || qScreen.querySelector('.quiz-header');
     if (headerMeta && !qScreen.querySelector('.btn-thinker-hint')) {
       const hintBtn = document.createElement('button');
       hintBtn.type = 'button';
       hintBtn.className = 'btn-thinker-hint';
       hintBtn.setAttribute('data-qid', q.id);
-      hintBtn.setAttribute('title', 'Need a problem-solving hint from the teacher?');
-      hintBtn.innerHTML = `<span>⚡</span><span>Hint</span>`;
+      hintBtn.setAttribute('title', 'Need a problem-solving hint from The Thinker?');
+      hintBtn.innerHTML = `<span>🤔</span><span>Thinker's Hint</span>`;
       headerMeta.appendChild(hintBtn);
 
       hintBtn.addEventListener('click', () => {
         updateTeacherMascot(qScreen, {
-          pillIcon: '💡',
-          pillText: "Thinker's Clue",
-          status: 'hint',
+          character: 'thinker',
+          pillIcon: '🤔',
+          pillText: "The Thinker's Clue",
+          status: 'thinker',
           message: THINKER_HINTS[q.id] || 'Think carefully through the core formula and definitions.'
         });
         SoundFX.play(ctx => {
@@ -2063,6 +2097,7 @@ function setupQuestionScreens() {
       if (isCorrect) {
         if (chosenBtn) chosenBtn.classList.add('correct');
         updateTeacherMascot(qScreen, {
+          character: 'teacher',
           pillIcon: '🎉',
           pillText: 'Spot On!',
           status: 'correct',
@@ -2078,6 +2113,7 @@ function setupQuestionScreens() {
 
         AppState.questionIncorrectCount[q.id] = (AppState.questionIncorrectCount[q.id] || 0) + 1;
         updateTeacherMascot(qScreen, {
+          character: 'teacher',
           pillIcon: '💪',
           pillText: 'Keep Going!',
           status: 'incorrect',
@@ -3277,14 +3313,10 @@ function setupRetakeButton() {
         submitBtn.classList.remove('pulse-active');
       }
 
-      // Reset mascot stage speech bubble back to initial Question Focus
+      // Reset mascot stage speech bubble back to initial Question companion (The Thinker on numericals / Teacher on concepts)
       const side = (idx % 2 === 0) ? 'left' : 'right';
-      ensureMascotStage(qScreen, side, {
-        icon: '💡',
-        label: 'Question Focus',
-        status: 'coach',
-        message: TEACHER_QUESTION_PROMPTS[q.id] || 'Read the question carefully and select the best answer.'
-      });
+      const initMascotConfig = getInitialQuestionMascotConfig(q);
+      ensureMascotStage(qScreen, side, initMascotConfig);
     });
 
     // Reset User Journey Puzzle
