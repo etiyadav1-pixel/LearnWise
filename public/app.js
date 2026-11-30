@@ -1631,6 +1631,44 @@ const QUIZ_WHIZ_EXPLANATIONS = {
   'screen-l3-b-exp7': "Reverse calculation: CPC = 500 × 0.05 = ₹25. CPM = 25 × 0.02 × 1,000 = ₹500 CPM."
 };
 
+const TEACHER_REMEMBER_TEXTS = {
+  'screen-exp1': "We count every delivery, even when the same person sees the ad multiple times.",
+  'screen-exp2': "Reach counts people, not views. Each unique person is counted only once regardless of ad frequency.",
+  'screen-exp3': "High frequency can mean users are fatigued with your ad; low frequency may mean they haven't noticed it yet.",
+  'screen-exp4': "Clicks (all) is great for measuring overall engagement, but not all of these clicks visit your destination URL.",
+  'screen-exp5': "Link Clicks filter out likes, comments, and profile navigations, focusing on traffic headed to your landing destination.",
+  'screen-exp6': "Just as Reach is to Impressions, Unique Clicks is to Clicks (all).",
+  'screen-exp7': "A Landing Page View requires the Meta Pixel to fire on your site. Slow loading sites lose massive traffic here.",
+  'screen-exp8': "You define what a conversion is based on your objective. Conversions are what justify advertising spend!",
+  'screen-exp9': "CTR tells you how effective your creative and copy are at stopping thumbs and generating interest.",
+  'screen-exp10': "CVR evaluates the quality of your website and offer, while CTR evaluates the ad creative.",
+  'screen-exp11': "Everything in the user journey comes at a cost. Manage your funnel to keep CPA profitable!",
+  'screen-l2-exp1': "CTR evaluates creative appeal: out of 10,000 deliveries, 5% generated clicks.",
+  'screen-l2-exp2': "CVR measures website / landing page quality: 5% of traffic completed a purchase.",
+  'screen-l2-exp3': "Mille means thousand. ₹2,000 for 50k impressions equals ₹40 for every 1,000 deliveries.",
+  'screen-l2-exp4': "CPC measures direct acquisition cost per click to your target website.",
+  'screen-l2-exp5': "Keeping CPA below your product margin is the key to profitable advertising.",
+  'screen-l2-exp6': "On average, each unique viewer was shown the ad 3 times.",
+  'screen-l2-exp7': "Rearranging Frequency = Impressions ÷ Reach gives Reach = Impressions ÷ Frequency.",
+  'screen-l2-exp8': "Multiplying unique people reached by the average appearances per person yields total impressions.",
+  'screen-l2-exp9': "80,000 impressions represents 80 batches of 1,000. At ₹50 per thousand, 80 × ₹50 = ₹4,000.",
+  'screen-l2-exp10': "4% of 2,500 means 4 for every 100 clicks: 25 × 4 = 100 conversions.",
+  'screen-l3-a-exp1': "CPM is cost per 1,000 impressions. Dividing spend by CPM gives thousands of impressions; multiply by 1,000 for total impressions.",
+  'screen-l3-a-exp2': "If it takes ₹50 for 1 click and 8% of clicks convert, you need 1 ÷ 0.08 = 12.5 clicks per conversion → 12.5 × ₹50 = ₹625.",
+  'screen-l3-a-exp3': "Watch out for distractors in ad reports! Since cost per click is already known, CTR (creative stop rate) doesn't affect CPA calculation.",
+  'screen-l3-a-exp4': "With a 10% conversion rate, 1 in 10 clicks converts. 10 clicks × ₹80/click = ₹800 per conversion.",
+  'screen-l3-a-exp5': "Always find traffic volume (Clicks) first, then apply your funnel conversion rate to find outcome volume.",
+  'screen-l3-a-exp6': "5% of 200 clicks = 200 × 0.05 = 10 conversions.",
+  'screen-l3-a-exp7': "If your target CPA is ₹3,000 and 9% of clicks convert, you can afford to pay up to ₹270 per click to stay profitable.",
+  'screen-l3-b-exp1': "If 10% of clicks convert, you need 10 clicks for every 1 conversion: 100 × 10 = 1,000 clicks. CPA is extra info!",
+  'screen-l3-b-exp2': "Spend ₹10,000 at ₹250 CPM gives 40 CPM units = 40,000 impressions. 2% of 40,000 = 800 clicks.",
+  'screen-l3-b-exp3': "1,000 impressions with 2% CTR yields 20 clicks for ₹200 (₹10/click). At 5% CVR, 20 clicks produce 1 conversion = ₹200 CPA!",
+  'screen-l3-b-exp4': "1,000 impressions produce 15 clicks for ₹600 (₹40 per click). At 5% CVR, you need 20 clicks for 1 conversion: 20 × ₹40 = ₹800.",
+  'screen-l3-b-exp5': "1,000 impressions with 4% CTR gives 40 clicks for ₹500 (₹12.50/click). At 2% CVR, 1 conversion takes 50 clicks = 50 × ₹12.50 = ₹625.",
+  'screen-l3-b-exp6': "Work backwards up the funnel: ₹500 CPA at 4% CVR means CPC is ₹20. At 2% CTR, 1,000 impressions yield 20 clicks × ₹20 = ₹400 CPM.",
+  'screen-l3-b-exp7': "₹500 CPA × 5% CVR = ₹25 CPC. 2% CTR on 1,000 impressions = 20 clicks. 20 clicks × ₹25 = ₹500 CPM."
+};
+
 // Initial Teacher Prompts shown before learner submits answer
 const TEACHER_QUESTION_PROMPTS = {
   'Q1': "Take a close look! Remember: we count every ad delivery on screen. Select the option that best defines Impressions.",
@@ -1828,8 +1866,10 @@ function updateTeacherMascot(screenEl, opts) {
   if (pill && opts.status) {
     pill.className = `mascot-speech-pill pill-${opts.status}`;
   }
-  if (pillIcon && opts.pillIcon) pillIcon.textContent = opts.pillIcon;
-  if (pillText && opts.pillText) pillText.textContent = opts.pillText;
+  const icon = opts.pillIcon || opts.icon;
+  if (pillIcon && icon) pillIcon.textContent = icon;
+  const label = opts.pillText || opts.label;
+  if (pillText && label) pillText.textContent = label;
   if (speechText && opts.message) speechText.textContent = opts.message;
 
   if (bubble) {
@@ -2549,14 +2589,28 @@ function setupExplanationPractice() {
 // ============================================================
 function setupQuizWhizInExplanations() {
   document.querySelectorAll('.explanation-screen').forEach((screen, idx) => {
-    const expText = QUIZ_WHIZ_EXPLANATIONS[screen.id];
-    if (!expText) return;
+    // Priority: 1. Curated Remember text dictionary, 2. Text extracted from .remember-card, 3. Fallback
+    let rememberText = TEACHER_REMEMBER_TEXTS[screen.id];
+    if (!rememberText) {
+      const remCard = screen.querySelector('.remember-card');
+      if (remCard) {
+        const strongEl = remCard.querySelector('strong');
+        if (strongEl && strongEl.nextElementSibling) {
+          rememberText = strongEl.nextElementSibling.textContent.trim();
+        } else {
+          rememberText = remCard.textContent.replace(/💡|Remember:|Quick Tip:|Pro Marketer Insight:|Strategic Media Buying Tip:/gi, '').trim();
+        }
+      }
+    }
+    if (!rememberText) rememberText = QUIZ_WHIZ_EXPLANATIONS[screen.id];
+    if (!rememberText) return;
+
     const side = (idx % 2 === 0) ? 'left' : 'right';
     ensureMascotStage(screen, side, {
       icon: '💡',
-      label: 'Explanation',
-      status: 'explanation',
-      message: expText
+      label: 'Remember',
+      status: 'remember',
+      message: rememberText
     });
 
     // Remove any leftover inner-card elements

@@ -1242,7 +1242,8 @@ button {
   color: #1E40AF;
 }
 
-.mascot-speech-pill.pill-explanation {
+.mascot-speech-pill.pill-explanation,
+.mascot-speech-pill.pill-remember {
   background: #FEF3C7;
   border-color: #FDE68A;
   color: #92400E;
@@ -1801,23 +1802,19 @@ button {
 .exp-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1.5rem;
   border-top: 1px solid var(--border);
   padding-top: 1.2rem;
 }
 
+.exp-footer > button,
+.exp-footer > .btn-next-exp {
+  margin-left: auto;
+}
+
 .remember-card {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  background: #FEF9E7;
-  border-left: 4px solid var(--yellow);
-  padding: 0.85rem 1.2rem;
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  flex: 1;
-  font-size: 0.95rem;
-  color: var(--navy);
+  display: none !important;
 }
 
 .remember-lamp {
