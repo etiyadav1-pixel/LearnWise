@@ -598,7 +598,7 @@ button {
 }
 
 .cover-cta-wrapper {
-  margin-bottom: 3rem;
+  margin-bottom: 1.75rem;
 }
 
 /* Airplane Animation */
@@ -3581,58 +3581,43 @@ button {
   transform: translateY(-2px);
 }
 
-.cover-buddy-card {
+/* Freestanding Buddy Mascot on Cover */
+.cover-mascot-container {
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 1rem;
-  margin: 1.25rem auto 0.5rem auto;
-  max-width: 480px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(8px);
-  border: 1.5px solid #E2E8F0;
-  border-radius: 18px;
-  padding: 0.85rem 1.25rem;
-  box-shadow: 0 4px 16px rgba(36, 62, 96, 0.08);
+  align-items: center;
+  width: 100%;
+  margin: 0.5rem auto 0 auto;
+  position: relative;
+  z-index: 5;
+}
+
+.cover-mascot-stage {
+  flex: 0 0 290px;
+  max-width: 320px;
+  width: 100%;
   animation: floatMascot 4s ease-in-out infinite;
+}
+
+.cover-mascot-stage .mascot-speech-bubble {
+  box-shadow: 0 8px 24px rgba(36, 62, 96, 0.1);
+}
+
+.cover-buddy-avatar {
+  width: 215px;
+  max-height: 250px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 22px rgba(36, 62, 96, 0.15));
+  transition: transform 0.25s ease;
+}
+
+.cover-buddy-avatar:hover {
+  transform: translateY(-4px) scale(1.03);
 }
 
 @keyframes floatMascot {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
-}
-
-.mascot-img-buddy {
-  width: 72px;
-  height: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 8px rgba(36, 62, 96, 0.12));
-  flex-shrink: 0;
-}
-
-.buddy-bubble {
-  text-align: left;
-}
-
-.buddy-role-tag {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--navy);
-  background: var(--yellow-light);
-  border: 1px solid var(--yellow);
-  padding: 0.15rem 0.5rem;
-  border-radius: var(--radius-full);
-  margin-bottom: 0.25rem;
-}
-
-.buddy-quote {
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--text-main);
-  line-height: 1.35;
 }
 
 /* 2. Intro Screen Buddy Banner & Header Crew Button */
@@ -4122,6 +4107,18 @@ button {
   }
   .crew-grid {
     grid-template-columns: 1fr;
+  }
+  .cover-notepad-card,
+  .cover-laptop-doodle {
+    display: none;
+  }
+  .cover-mascot-stage {
+    flex: 0 0 260px;
+    max-width: 280px;
+  }
+  .cover-buddy-avatar {
+    width: 175px;
+    max-height: 200px;
   }
 }
 
