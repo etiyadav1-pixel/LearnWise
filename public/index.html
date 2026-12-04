@@ -3,10 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
   <title>LearnWise × Kraftshala — Meta Ads Key Metrics</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Manrope:wght@200..800&display=swap" rel="stylesheet">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('learnwise_theme');
+        if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,96 +25,244 @@
   <!-- Floating Toast Notifications for XP & Combos -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Gamification HUD (Top Header across Quiz) -->
-  <header id="gamification-hud" class="hud hidden">
-    <div class="hud-left">
-      <button id="btn-back" class="hud-btn-back" title="Go back to previous screen">
-        <span class="back-arrow">←</span> <span class="back-text">Back</span>
-      </button>
-      <button id="btn-hud-home" class="hud-btn-back hud-btn-home" title="Return to Home Dashboard">
-        <span class="back-arrow">🏠</span> <span class="back-text">Home</span>
-      </button>
-      <div class="hud-topic-tag">
-        <span class="topic-dot"></span>
-        <span class="topic-title">META ADS · KEY METRICS</span>
-      </div>
-    </div>
+  <!-- ========================================================
+       SHADCN-ADMIN AUTHENTICATED APP SHELL
+       ======================================================== -->
+  <div id="shadcn-shell" class="shadcn-shell" data-sidebar-state="expanded">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
 
-    <div class="hud-center">
-      <!-- Sequential Level Progress Indicator (Display Only) -->
-      <div id="hud-level-indicator" class="hud-level-indicator" aria-label="Level Progression" title="Level Progression">
-        <!-- Rendered dynamically: Level 1 · Level 2 🔒 · Level 3 🔒 · Level 4 🔒 -->
+    <!-- Collapsible Left AppSidebar -->
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Primary Sidebar Navigation">
+      <!-- SidebarHeader: Team/Workspace Branding -->
+      <div class="sidebar-header">
+        <button type="button" id="btn-sidebar-brand" class="sidebar-brand-btn" title="LearnWise × Kraftshala">
+          <div class="sidebar-brand-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/>
+            </svg>
+          </div>
+          <div class="sidebar-brand-text">
+            <span class="sidebar-brand-name">LearnWise</span>
+            <span class="sidebar-brand-plan">Kraftshala · Meta Ads</span>
+          </div>
+        </button>
       </div>
-      <div class="hud-sub-progress">
-        <div class="progress-track" title="Level Progress">
-          <div id="progress-bar-fill" class="progress-fill" style="width: 0%;"></div>
+
+      <!-- SidebarContent: Grouped Navigation -->
+      <div class="sidebar-content">
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">General</div>
+          <ul class="sidebar-menu">
+            <li>
+              <button type="button" class="sidebar-menu-btn active" data-sidebar-screen="screen-cover" title="Overview">
+                <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span class="sidebar-menu-label">Overview</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="sidebar-menu-btn" data-sidebar-screen="screen-intro" title="Dashboard">
+                <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                <span class="sidebar-menu-label">Dashboard</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="sidebar-menu-btn" data-sidebar-action="report" title="Analytics & Leaderboard">
+                <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                <span class="sidebar-menu-label">Leaderboard</span>
+              </button>
+            </li>
+          </ul>
         </div>
-        <span id="progress-text" class="progress-counter">1 / 11</span>
-      </div>
-    </div>
 
-    <div class="hud-right">
-      <!-- 23s Question Timer Pill -->
-      <div id="hud-timer-pill" class="hud-stat-pill timer-pill hidden" title="Time Remaining on Question">
-        <span class="hud-pill-icon">⏱️</span>
-        <span id="hud-timer-val" class="hud-pill-num">23</span>
-        <span class="hud-pill-unit">s</span>
-      </div>
-
-      <!-- XP Pill -->
-      <div class="hud-stat-pill xp-pill" title="Total XP Earned">
-        <span class="hud-pill-icon">⚡</span>
-        <span id="hud-xp-val" class="hud-pill-num">0</span>
-        <span class="hud-pill-unit">XP</span>
-      </div>
-
-      <!-- Combo Streak Pill -->
-      <div id="hud-combo-pill" class="hud-stat-pill combo-pill" title="Current Answer Streak: Consecutive Correct Answers">
-        <span class="hud-pill-icon" id="hud-combo-icon">🔥</span>
-        <span id="hud-combo-val" class="hud-pill-num">0</span>
-        <span class="hud-pill-unit">STREAK</span>
-      </div>
-
-      <!-- Audio Toggle -->
-      <button id="btn-audio-toggle" class="hud-icon-btn" title="Toggle Sound Effects">
-        <span id="audio-icon">🔊</span>
-      </button>
-
-      <!-- Student Profile & Logout (Matches Cover Top-Bar) -->
-      <div id="hud-user-profile" class="hud-auth-section" title="Logged in student">
-        <span class="cover-student-chip">
-          <span class="student-chip-icon">👤</span>
-          <strong id="user-display-name">Student</strong>
-        </span>
-        <button id="btn-hud-logout" class="btn-cover-auth btn-auth-logout" title="Sign out" aria-label="Log Out">Log Out</button>
-      </div>
-
-      <!-- Kraftshala Logo -->
-      <a href="https://www.kraftshala.com" target="_blank" rel="noopener noreferrer" class="hud-logo-link" title="Visit Kraftshala">
-        <img src="assets/images/image18.png" alt="Kraftshala" class="hud-brand-logo">
-      </a>
-    </div>
-  </header>
-
-  <!-- Main App Viewport -->
-  <main id="app-viewport">
-
-    <!-- ========================================================
-         SCREEN 1: COVER SCREEN
-         ======================================================== -->
-    <section id="screen-cover" class="screen active screen-cover-layout">
-      <!-- Clean Top Navigation Bar -->
-      <div class="cover-top-bar">
-        <div class="cover-brand-title">
-          <span>Meta Ads Key Metrics</span>
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">Curriculum</div>
+          <ul class="sidebar-menu">
+            <li>
+              <button type="button" class="sidebar-menu-btn" data-sidebar-level="1" data-sidebar-part="A" title="Level 1: Fundamentals">
+                <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                <span class="sidebar-menu-label">L1 · Fundamentals</span>
+                <span class="sidebar-badge" id="sb-badge-l1">Open</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="sidebar-menu-btn" data-sidebar-level="2" data-sidebar-part="A" title="Level 2: Numericals">
+                <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+                <span class="sidebar-menu-label">L2 · Numericals</span>
+                <span class="sidebar-badge" id="sb-badge-l2">🔒</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="sidebar-menu-btn" data-sidebar-level="3" data-sidebar-part="A" title="Level 3: Part A">
+                <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span class="sidebar-menu-label">L3 · Part A</span>
+                <span class="sidebar-badge" id="sb-badge-l3a">🔒</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="sidebar-menu-btn" data-sidebar-level="3" data-sidebar-part="B" title="Level 3: Part B">
+                <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                <span class="sidebar-menu-label">L3 · Part B</span>
+                <span class="sidebar-badge" id="sb-badge-l3b">🔒</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="sidebar-menu-btn" data-sidebar-level="4" data-sidebar-part="A" title="Level 4: Campaign Lab">
+                <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                <span class="sidebar-menu-label">L4 · Campaign Lab</span>
+                <span class="sidebar-badge" id="sb-badge-l4">🔒</span>
+              </button>
+            </li>
+          </ul>
         </div>
-        <div class="cover-auth-container">
-          <!-- When Logged Out -->
-          <div id="cover-guest-section" class="cover-auth-state">
-            <button id="btn-cover-login" class="btn-cover-auth btn-auth-login">Login / Sign Up</button>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">Resources</div>
+          <ul class="sidebar-menu">
+            <li>
+              <button type="button" class="sidebar-menu-btn" data-sidebar-action="crew" title="Mascot Crew">
+                <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span class="sidebar-menu-label">Mascot Crew</span>
+                <span class="sidebar-badge">6</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="sidebar-menu-btn" data-sidebar-action="command" title="Command Menu (Ctrl+K)">
+                <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="sidebar-menu-label">Quick Jump</span>
+                <kbd class="sidebar-kbd">⌘K</kbd>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- SidebarFooter: NavUser -->
+      <div class="sidebar-footer">
+        <button type="button" id="btn-sidebar-user" class="sidebar-user-btn" title="Account & Progress">
+          <div class="sidebar-user-avatar" id="sidebar-user-avatar">G</div>
+          <div class="sidebar-user-info">
+            <span class="sidebar-user-name" id="sidebar-user-name">Guest Learner</span>
+            <span class="sidebar-user-meta" id="sidebar-user-meta">Sign in to sync XP</span>
+          </div>
+          <svg class="sidebar-user-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+        </button>
+      </div>
+
+      <button type="button" id="sidebar-rail" class="sidebar-rail" title="Toggle Sidebar (Ctrl+B)" aria-label="Toggle Sidebar"></button>
+    </aside>
+
+    <!-- Main Inset Area -->
+    <div class="app-inset">
+      <!-- Persistent shadcn-admin Header -->
+      <header id="admin-topbar" class="admin-topbar">
+        <div class="admin-topbar-left">
+          <button type="button" id="btn-sidebar-toggle" class="shadcn-icon-btn" title="Toggle Sidebar (Ctrl+B)" aria-label="Toggle Sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>
+            </svg>
+          </button>
+          <div class="topbar-separator"></div>
+          <nav class="topbar-nav" aria-label="Primary Top Navigation">
+            <button type="button" class="topbar-nav-link active" data-sidebar-screen="screen-cover">Overview</button>
+            <button type="button" class="topbar-nav-link" data-sidebar-screen="screen-intro">Dashboard</button>
+            <button type="button" class="topbar-nav-link" data-sidebar-action="report">Leaderboard</button>
+            <button type="button" class="topbar-nav-link" data-sidebar-action="crew">Mascot Crew</button>
+          </nav>
+          <span class="topbar-context-pill" id="topbar-context-title">Overview</span>
+        </div>
+
+        <div class="admin-topbar-right">
+          <button type="button" id="btn-open-command" class="cmd-search-trigger" title="Search & Quick Jump (Ctrl+K)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span class="cmd-search-placeholder">Search...</span>
+            <kbd class="cmd-search-kbd">⌘K</kbd>
+          </button>
+
+          <button type="button" id="btn-theme-toggle" class="shadcn-icon-btn theme-toggle-btn" title="Toggle Dark / Light Theme" aria-label="Toggle theme">
+            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+
+          <a href="https://www.kraftshala.com" target="_blank" rel="noopener noreferrer" class="topbar-kraft-badge" title="Visit Kraftshala">
+            <img src="assets/images/image18.png" alt="Kraftshala" class="topbar-kraft-logo">
+          </a>
+        </div>
+      </header>
+
+      <!-- Gamification HUD (Sub-bar shown automatically across Quiz / Explanations / Report) -->
+      <header id="gamification-hud" class="hud hidden">
+        <div class="hud-left">
+          <button id="btn-back" class="hud-btn-back" title="Go back to previous screen">
+            <span class="back-arrow">←</span> <span class="back-text">Back</span>
+          </button>
+          <button id="btn-hud-home" class="hud-btn-back hud-btn-home" title="Return to Home Dashboard">
+            <span class="back-arrow">🏠</span> <span class="back-text">Dashboard</span>
+          </button>
+          <div class="hud-topic-tag">
+            <span class="topic-dot"></span>
+            <span class="topic-title">META ADS · KEY METRICS</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="hud-level-indicator" class="hud-level-indicator" aria-label="Level Progression" title="Level Progression"></div>
+          <div class="hud-sub-progress">
+            <div class="progress-track" title="Level Progress">
+              <div id="progress-bar-fill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+            <span id="progress-text" class="progress-counter">1 / 11</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div id="hud-timer-pill" class="hud-stat-pill timer-pill hidden" title="Time Remaining on Question">
+            <span class="hud-pill-icon">⏱️</span>
+            <span id="hud-timer-val" class="hud-pill-num">23</span>
+            <span class="hud-pill-unit">s</span>
           </div>
 
-          <!-- When Logged In -->
+          <div class="hud-stat-pill xp-pill" title="Total XP Earned">
+            <span class="hud-pill-icon">⚡</span>
+            <span id="hud-xp-val" class="hud-pill-num">0</span>
+            <span class="hud-pill-unit">XP</span>
+          </div>
+
+          <div id="hud-combo-pill" class="hud-stat-pill combo-pill" title="Current Answer Streak: Consecutive Correct Answers">
+            <span class="hud-pill-icon" id="hud-combo-icon">🔥</span>
+            <span id="hud-combo-val" class="hud-pill-num">0</span>
+            <span class="hud-pill-unit">STREAK</span>
+          </div>
+
+          <button id="btn-audio-toggle" class="hud-icon-btn" title="Toggle Sound Effects">
+            <span id="audio-icon">🔊</span>
+          </button>
+
+          <div id="hud-user-profile" class="hud-auth-section" title="Logged in student">
+            <span class="cover-student-chip">
+              <span class="student-chip-icon">👤</span>
+              <strong id="user-display-name">Student</strong>
+            </span>
+            <button id="btn-hud-logout" class="btn-cover-auth btn-auth-logout" title="Sign out" aria-label="Log Out">Log Out</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main App Viewport -->
+      <main id="app-viewport">
+
+    <!-- ========================================================
+         SCREEN 1: COVER SCREEN (Shadcn Overview Welcome)
+         ======================================================== -->
+    <section id="screen-cover" class="screen active screen-cover-layout">
+      <div class="shadcn-page-header">
+        <div class="shadcn-page-title-group">
+          <span class="shadcn-eyebrow-badge">Meta Ads Key Metrics · Interactive Track</span>
+          <h1 class="shadcn-page-title">Overview</h1>
+        </div>
+        <div class="cover-auth-container">
+          <div id="cover-guest-section" class="cover-auth-state">
+            <button id="btn-cover-login" class="btn-cover-auth btn-auth-login">Sign In / Sign Up</button>
+          </div>
           <div id="cover-user-section" class="cover-auth-state hidden">
             <span class="cover-student-chip">
               <span class="student-chip-icon">👤</span>
@@ -114,39 +273,26 @@
         </div>
       </div>
 
-      <div class="cover-canvas">
-        <!-- Floating Doodles -->
-        <div class="doodle doodle-lightbulb" aria-hidden="true">💡</div>
-        <div class="doodle doodle-coffee" aria-hidden="true">☕</div>
-        <div class="doodle doodle-sparkle doodle-sparkle-1" aria-hidden="true">✨</div>
-        <div class="doodle doodle-sparkle doodle-sparkle-2" aria-hidden="true">✨</div>
-
-        <!-- Animated Paper Airplane SVG -->
-        <div class="airplane-flight-path">
-          <svg class="flight-svg" viewBox="0 0 500 200" fill="none">
-            <path id="airplane-dashed-arc" d="M 20 180 Q 200 40 450 60" stroke="#F1AE13" stroke-width="2.5" stroke-dasharray="6 6" />
-          </svg>
-          <div class="paper-plane-icon" id="cover-plane">✈️</div>
-        </div>
-
-        <div class="cover-content">
+      <div class="cover-admin-grid">
+        <!-- Left Hero & KPI Summary -->
+        <div class="cover-hero-card">
           <div class="cover-brand-header">
             <img src="assets/images/image18.png" alt="Kraftshala School of Business" class="cover-logo-img">
           </div>
 
-          <h1 class="cover-hero-title">
+          <h2 class="cover-hero-title">
             <span class="brand-learnwise">LearnWise</span>
-            <span class="brand-x">✕</span>
+            <span class="brand-x">×</span>
             <span class="brand-kraftshala">Kraftshala</span>
-          </h1>
+          </h2>
 
           <p class="cover-hero-subtitle">
-            Short, focused practice to master key marketing concepts.
+            Short, focused practice to master key Meta Ads performance metrics, unit economics, and campaign funnel optimization.
           </p>
 
           <div class="cover-cta-wrapper">
             <button id="btn-learn-mode" class="btn-primary-kraft btn-hero">
-              <span>Learn Mode</span>
+              <span>Open Dashboard & Learn Mode</span>
               <span class="btn-arrow">→</span>
             </button>
             <button id="btn-cover-crew" type="button" class="btn-cover-crew-pill">
@@ -154,89 +300,83 @@
             </button>
           </div>
 
-          <!-- The Buddy Mascot Stage (Freestanding, matching question & explanation screens) -->
-          <div class="cover-mascot-container">
-            <aside class="quiz-mascot-stage mascot-stage-left cover-mascot-stage">
-              <div class="quiz-mascot-bubble-wrap">
-                <div class="mascot-sparkle-top" aria-hidden="true">
-                  <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
-                    <path d="M7 9 L15 17" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
-                    <path d="M21 4 L21 16" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
-                    <path d="M35 9 L27 17" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
-                  </svg>
-                </div>
-                <div class="mascot-speech-bubble">
-                  <div class="mascot-speech-pill pill-coach">
-                    <span class="pill-icon">👋</span>
-                    <span class="pill-text">The Buddy · Your Guide</span>
-                  </div>
-                  <p class="mascot-speech-text">Ready? Let's see what you've learned!</p>
-                </div>
-                <div class="speech-tail-wrap">
-                  <svg class="speech-tail-svg" width="40" height="26" viewBox="0 0 40 26" fill="none">
-                    <path d="M4 0 L0 24 L28 0" fill="#FFFFFF" stroke="#F1AE13" stroke-width="3" stroke-linejoin="round"/>
-                    <line x1="3" y1="0" x2="29" y2="0" stroke="#FFFFFF" stroke-width="4"/>
-                  </svg>
-                </div>
-              </div>
-              <div class="quiz-mascot-character-wrap">
-                <div class="mascot-rays-side" aria-hidden="true">
-                  <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-                    <path d="M5 8 L14 13" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
-                    <path d="M4 20 L15 19" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
-                    <path d="M8 30 L16 23" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
-                  </svg>
-                </div>
-                <img src="assets/mascots/buddy-left.png" alt="The Buddy - LearnWise Mascot" class="quiz-mascot-avatar cover-buddy-avatar" />
-              </div>
-            </aside>
-          </div>
-
-          <!-- Decorative Notepad Checklist -->
-          <div class="cover-notepad-card">
-            <div class="notepad-spiral">
-              <span></span><span></span><span></span><span></span>
+          <div class="cover-mini-stats-grid">
+            <div class="shadcn-mini-stat">
+              <span class="mini-stat-label">Curriculum</span>
+              <strong class="mini-stat-val">4 Levels</strong>
+              <span class="mini-stat-sub">Progressive mastery</span>
             </div>
-            <ul class="notepad-items">
-              <li><span class="notepad-check">☑</span> Strategy</li>
-              <li><span class="notepad-check">☑</span> Content</li>
-              <li><span class="notepad-check">☑</span> Ads</li>
-              <li><span class="notepad-check">☑</span> Analytics</li>
-            </ul>
+            <div class="shadcn-mini-stat">
+              <span class="mini-stat-label">Scenarios</span>
+              <strong class="mini-stat-val">35+ Cases</strong>
+              <span class="mini-stat-sub">Concept + Numericals</span>
+            </div>
+            <div class="shadcn-mini-stat">
+              <span class="mini-stat-label">Pass Gate</span>
+              <strong class="mini-stat-val">≥ 75%</strong>
+              <span class="mini-stat-sub">Sequential unlock</span>
+            </div>
+            <div class="shadcn-mini-stat">
+              <span class="mini-stat-label">Companions</span>
+              <strong class="mini-stat-val">6 Mascots</strong>
+              <span class="mini-stat-sub">Contextual guidance</span>
+            </div>
           </div>
+        </div>
 
-          <!-- Decorative Laptop Graphic -->
-          <div class="cover-laptop-doodle">
-            <div class="laptop-screen">
-              <div class="mini-bar-chart">
-                <span style="height: 35%;"></span>
-                <span style="height: 60%;"></span>
-                <span style="height: 85%;"></span>
-                <span style="height: 100%;"></span>
+        <!-- Right: Freestanding Buddy Mascot Stage -->
+        <div class="cover-mascot-container">
+          <aside class="quiz-mascot-stage mascot-stage-left cover-mascot-stage">
+            <div class="quiz-mascot-bubble-wrap">
+              <div class="mascot-sparkle-top" aria-hidden="true">
+                <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
+                  <path d="M7 9 L15 17" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M21 4 L21 16" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M35 9 L27 17" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="mascot-speech-bubble">
+                <div class="mascot-speech-pill pill-coach">
+                  <span class="pill-icon">👋</span>
+                  <span class="pill-text">The Buddy · Your Guide</span>
+                </div>
+                <p class="mascot-speech-text">Ready? Let's see what you've learned!</p>
+              </div>
+              <div class="speech-tail-wrap">
+                <svg class="speech-tail-svg" width="40" height="26" viewBox="0 0 40 26" fill="none">
+                  <path d="M4 0 L0 24 L28 0" fill="#FFFFFF" stroke="#F1AE13" stroke-width="3" stroke-linejoin="round"/>
+                  <line x1="3" y1="0" x2="29" y2="0" stroke="#FFFFFF" stroke-width="4"/>
+                </svg>
               </div>
             </div>
-            <div class="laptop-base"></div>
-          </div>
+            <div class="quiz-mascot-character-wrap">
+              <div class="mascot-rays-side" aria-hidden="true">
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+                  <path d="M5 8 L14 13" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M4 20 L15 19" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M8 30 L16 23" stroke="#F1AE13" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <img src="assets/mascots/buddy-left.png" alt="The Buddy - LearnWise Mascot" class="quiz-mascot-avatar cover-buddy-avatar" />
+            </div>
+          </aside>
         </div>
       </div>
     </section>
 
     <!-- ========================================================
-         SCREEN 2: INTRO SCREEN
+         SCREEN 2: INTRO / SHADCN-ADMIN DASHBOARD SCREEN
          ======================================================== -->
     <section id="screen-intro" class="screen screen-intro-layout">
-      <!-- Clean Top Navigation Bar matching Cover -->
-      <div class="cover-top-bar">
-        <div class="cover-brand-title">
-          <span>Meta Ads Key Metrics</span>
+      <div class="shadcn-page-header">
+        <div>
+          <h1 class="shadcn-page-title">Dashboard</h1>
+          <p class="shadcn-page-subtitle">Track your Meta Ads assessment progress, XP metrics, and unlockable levels.</p>
         </div>
-        <div class="cover-auth-container">
-          <!-- When Logged Out -->
+        <div class="dash-page-actions">
           <div id="intro-guest-section" class="cover-auth-state">
-            <button id="btn-intro-login" class="btn-cover-auth btn-auth-login">Login / Sign Up</button>
+            <button id="btn-intro-login" class="btn-cover-auth btn-auth-login">Sign In / Sign Up</button>
           </div>
-
-          <!-- When Logged In -->
           <div id="intro-user-section" class="cover-auth-state hidden">
             <span class="cover-student-chip">
               <span class="student-chip-icon">👤</span>
@@ -244,30 +384,89 @@
             </span>
             <button id="btn-intro-logout" class="btn-cover-auth btn-auth-logout">Log Out</button>
           </div>
+          <button id="btn-intro-view-leaderboard" class="btn-dash-leaderboard" title="View Combined Student Rankings">
+            <span>🏆 Leaderboard</span>
+          </button>
+          <button id="btn-take-quiz" class="btn-primary-kraft btn-dash-primary">
+            <span>Take the Quiz</span>
+            <span class="btn-arrow">→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4-Card KPI Overview Grid (shadcn-admin Dashboard pattern) -->
+      <div class="dash-kpi-grid">
+        <div class="shadcn-kpi-card">
+          <div class="kpi-card-header">
+            <span class="kpi-card-title">Total XP</span>
+            <svg class="kpi-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <div class="kpi-card-value" id="dash-kpi-xp">0 XP</div>
+          <p class="kpi-card-desc">Cumulative learning points</p>
+        </div>
+
+        <div class="shadcn-kpi-card">
+          <div class="kpi-card-header">
+            <span class="kpi-card-title">Best Streak</span>
+            <svg class="kpi-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+          </div>
+          <div class="kpi-card-value" id="dash-kpi-streak">0 in a row</div>
+          <p class="kpi-card-desc">Consecutive correct answers</p>
+        </div>
+
+        <div class="shadcn-kpi-card">
+          <div class="kpi-card-header">
+            <span class="kpi-card-title">Levels Cleared</span>
+            <svg class="kpi-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <div class="kpi-card-value" id="dash-kpi-levels">0 / 4</div>
+          <p class="kpi-card-desc">Score ≥75% per level to unlock</p>
+        </div>
+
+        <div class="shadcn-kpi-card">
+          <div class="kpi-card-header">
+            <span class="kpi-card-title">Avg. Accuracy</span>
+            <svg class="kpi-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
+          <div class="kpi-card-value" id="dash-kpi-accuracy">0%</div>
+          <p class="kpi-card-desc" id="dash-kpi-accuracy-sub">Across completed levels</p>
         </div>
       </div>
 
       <div class="intro-split-wrapper">
-        <!-- LEFT COLUMN: Quiz Overview & CTA -->
+        <!-- LEFT (4 cols): Learning Pathway & Level Select -->
+        <aside id="intro-dashboard-section" class="intro-dashboard-section">
+          <div class="dashboard-section-header">
+            <div class="dashboard-header-text">
+              <div>
+                <h3 class="dash-title">Learning Pathway & Level Select</h3>
+                <p class="dash-subtitle">Score ≥ 75% on each level to unlock the next tier</p>
+              </div>
+            </div>
+            <div class="dash-header-btn-row">
+              <button id="btn-intro-view-crew" class="btn-dash-crew" title="Meet the Mascot Crew">
+                <span>🦉 Meet Crew</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="dashboard-levels-grid" class="dashboard-levels-grid">
+            <!-- Dynamically populated by renderDashboardLevels() in app.js -->
+          </div>
+        </aside>
+
+        <!-- RIGHT (3 cols): Course Overview & Buddy Guide -->
         <div class="intro-canvas intro-overview-canvas">
-          <div class="intro-brand-top">
-            <img src="assets/images/image18.png" alt="Kraftshala" class="intro-logo-img">
-          </div>
-
-          <div class="airplane-flight-path intro-path">
-            <svg class="flight-svg" viewBox="0 0 500 200" fill="none">
-              <path d="M 50 160 Q 250 20 480 80" stroke="#F1AE13" stroke-width="2.5" stroke-dasharray="6 6" />
-            </svg>
-            <div class="paper-plane-icon" id="intro-plane">✈️</div>
-          </div>
-
           <div class="intro-main-box">
-            <span class="intro-eyebrow">Interactive Assessment</span>
-            <h1 class="intro-title">
+            <div class="intro-card-head">
+              <span class="intro-eyebrow">Interactive Assessment</span>
+              <img src="assets/images/image18.png" alt="Kraftshala" class="intro-logo-img">
+            </div>
+            <h2 class="intro-title">
               Meta Ads — <span class="highlight-yellow">Crucial Metrics</span>
-            </h1>
+            </h2>
             <p class="intro-desc">
-              Test your understanding of the most important Meta Ads metrics with quick, practical questions and scenario challenges.
+              Test your understanding of core Meta Ads performance metrics with practical scenario challenges and step-by-step calculations.
             </p>
 
             <!-- The Buddy Welcome Message on Intro -->
@@ -283,43 +482,12 @@
               <div class="check-chip"><span>✓</span> Impressions</div>
               <div class="check-chip"><span>✓</span> Reach & Frequency</div>
               <div class="check-chip"><span>✓</span> Clicks vs Views</div>
-              <div class="check-chip"><span>✓</span> CTR & Conversions</div>
+              <div class="check-chip"><span>✓</span> CTR, CPC, CPM & CPA</div>
             </div>
 
-            <div class="intro-action-group">
-              <button id="btn-take-quiz" class="btn-primary-kraft btn-hero">
-                <span>Take the Quiz</span>
-                <span class="btn-arrow">→</span>
-              </button>
-              <p class="intro-footnote">⚡ Earn XP & badges as you solve real advertising scenarios!</p>
-            </div>
+            <p class="intro-footnote">⚡ Earn XP & badges as you solve real advertising scenarios!</p>
           </div>
         </div>
-
-        <!-- RIGHT COLUMN: Learning Pathway & Level Select (Stacked Vertically) -->
-        <aside id="intro-dashboard-section" class="intro-dashboard-section">
-          <div class="dashboard-section-header">
-            <div class="dashboard-header-text">
-              <span class="dash-icon">🎯</span>
-              <div>
-                <h3 class="dash-title">Learning Pathway & Level Select</h3>
-                <p class="dash-subtitle">Score ≥ 75% on each level to unlock the next level</p>
-              </div>
-            </div>
-            <div class="dash-header-btn-row">
-              <button id="btn-intro-view-crew" class="btn-dash-crew" title="Meet the Mascot Crew">
-                <span>🦉 Meet Crew</span>
-              </button>
-              <button id="btn-intro-view-leaderboard" class="btn-dash-leaderboard" title="View Combined Student Rankings">
-                <span>🏆 Combined Leaderboard</span>
-              </button>
-            </div>
-          </div>
-
-          <div id="dashboard-levels-grid" class="dashboard-levels-grid">
-            <!-- Dynamically populated by renderDashboardLevels() in app.js -->
-          </div>
-        </aside>
       </div>
     </section>
 
@@ -3839,7 +4007,28 @@
       </div>
     </section>
 
-  </main>
+      </main>
+    </div><!-- /.app-inset -->
+  </div><!-- /#shadcn-shell -->
+
+  <!-- ========================================================
+       MODAL 4: SHADCN COMMAND MENU (⌘K / Ctrl+K)
+       ======================================================== -->
+  <div id="command-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Command Menu">
+    <div class="modal-box command-box">
+      <div class="command-input-wrap">
+        <svg class="command-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="command-search-input" class="command-input" placeholder="Type a command or search levels, crew, theme..." autocomplete="off">
+        <button type="button" id="btn-close-command" class="modal-close-icon" aria-label="Close">✕</button>
+      </div>
+      <div class="command-list" id="command-list">
+        <!-- Populated dynamically by ShadcnAdminUI -->
+      </div>
+      <div class="command-footer">
+        <span>Navigate with <kbd>↑</kbd> <kbd>↓</kbd> · Select <kbd>Enter</kbd> · Close <kbd>Esc</kbd></span>
+      </div>
+    </div>
+  </div>
 
   <!-- ========================================================
        MODAL 1: AUTHENTICATION MODAL (Name & Password)

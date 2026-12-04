@@ -923,6 +923,7 @@ function updateCoverAuthUI() {
 
   // Render the level select pathway cards on intro dashboard
   renderDashboardLevels();
+  if (typeof ShadcnAdminUI !== 'undefined') ShadcnAdminUI.syncSidebarUser();
 }
 
 // Render dynamic learning pathway level cards on the Intro dashboard (Stacked vertically on the left)
@@ -1061,6 +1062,10 @@ function renderDashboardLevels() {
   }).join('');
 
   container.innerHTML = cardsHtml;
+  if (typeof ShadcnAdminUI !== 'undefined') {
+    ShadcnAdminUI.syncDashboardKPIs();
+    ShadcnAdminUI.syncSidebarBadges();
+  }
 }
 
 // Directly jump into any unlocked level from the dashboard
@@ -1203,6 +1208,10 @@ function navigateTo(screenId, isBackNav = false) {
     saveCurrentProgress();
   }
 
+  if (typeof ShadcnAdminUI !== 'undefined') {
+    ShadcnAdminUI.syncNavState(screenId);
+  }
+
   // Scroll viewport to top
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1325,6 +1334,11 @@ function awardXP(amount, reason = '') {
   AppState.xp += amount;
   const xpVal = document.getElementById('hud-xp-val');
   if (xpVal) xpVal.textContent = AppState.xp;
+
+  if (typeof ShadcnAdminUI !== 'undefined') {
+    ShadcnAdminUI.syncDashboardKPIs();
+    ShadcnAdminUI.syncSidebarUser();
+  }
 
   showToast(`⚡ +${amount} XP ${reason}`, 'toast-xp');
 }
@@ -3351,6 +3365,383 @@ function setupRetakeButton() {
 }
 
 // ============================================================
+// 11B. SHADCN-ADMIN SHELL, SIDEBAR, THEME & COMMAND PALETTE UI
+// ============================================================
+const ShadcnAdminUI = {
+  commandHighlightedIdx: 0,
+  filteredCommands: [],
+
+  init() {
+    this.shell = document.getElementById('shadcn-shell');
+    this.backdrop = document.getElementById('sidebar-backdrop');
+    this.cmdModal = document.getElementById('command-modal');
+    this.cmdInput = document.getElementById('command-search-input');
+    this.cmdList = document.getElementById('command-list');
+
+    // Restore desktop sidebar state
+    const savedSidebar = localStorage.getItem('learnwise_sidebar');
+    if (this.shell && savedSidebar === 'collapsed') {
+      this.shell.setAttribute('data-sidebar-state', 'collapsed');
+    }
+
+    // Sidebar toggles
+    const toggleBtn = document.getElementById('btn-sidebar-toggle');
+    const railBtn = document.getElementById('sidebar-rail');
+    if (toggleBtn) toggleBtn.addEventListener('click', () => this.toggleSidebar());
+    if (railBtn) railBtn.addEventListener('click', () => this.toggleSidebar());
+    if (this.backdrop) this.backdrop.addEventListener('click', () => this.closeMobileSidebar());
+
+    const brandBtn = document.getElementById('btn-sidebar-brand');
+    if (brandBtn) {
+      brandBtn.addEventListener('click', () => {
+        QuestionTimer.stop();
+        navigateTo('screen-cover');
+        this.closeMobileSidebar();
+      });
+    }
+
+    // Theme toggle
+    const themeBtn = document.getElementById('btn-theme-toggle');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => this.toggleTheme());
+    }
+    this.syncThemeMeta();
+
+    // Navigation buttons (sidebar + topnav)
+    document.querySelectorAll('[data-sidebar-screen]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-sidebar-screen');
+        QuestionTimer.stop();
+        navigateTo(target);
+        this.closeMobileSidebar();
+      });
+    });
+
+    document.querySelectorAll('[data-sidebar-level]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const lvl = parseInt(btn.getAttribute('data-sidebar-level'), 10);
+        const part = btn.getAttribute('data-sidebar-part') || 'A';
+        QuestionTimer.stop();
+        startLevelFromDashboard(lvl, part);
+        this.closeMobileSidebar();
+      });
+    });
+
+    document.querySelectorAll('[data-sidebar-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.getAttribute('data-sidebar-action');
+        this.closeMobileSidebar();
+        if (action === 'report') {
+          QuestionTimer.stop();
+          if (!AppState.isAuthenticated) {
+            navigateTo('screen-report');
+          } else {
+            finalizeAndShowReport();
+          }
+        } else if (action === 'crew') {
+          const crewModal = document.getElementById('crew-modal');
+          if (crewModal) crewModal.classList.remove('hidden');
+        } else if (action === 'command') {
+          this.openCommandMenu();
+        }
+      });
+    });
+
+    // Sidebar Footer user button
+    const sidebarUserBtn = document.getElementById('btn-sidebar-user');
+    if (sidebarUserBtn) {
+      sidebarUserBtn.addEventListener('click', () => {
+        this.closeMobileSidebar();
+        if (!AppState.isAuthenticated) {
+          const authModal = document.getElementById('auth-modal');
+          if (authModal) authModal.classList.remove('hidden');
+        } else {
+          QuestionTimer.stop();
+          navigateTo('screen-intro');
+        }
+      });
+    }
+
+    // Command Menu triggers
+    const openCmdBtn = document.getElementById('btn-open-command');
+    const closeCmdBtn = document.getElementById('btn-close-command');
+    if (openCmdBtn) openCmdBtn.addEventListener('click', () => this.openCommandMenu());
+    if (closeCmdBtn) closeCmdBtn.addEventListener('click', () => this.closeCommandMenu());
+    if (this.cmdModal) {
+      this.cmdModal.addEventListener('click', (e) => {
+        if (e.target === this.cmdModal) this.closeCommandMenu();
+      });
+    }
+    if (this.cmdInput) {
+      this.cmdInput.addEventListener('input', () => {
+        this.commandHighlightedIdx = 0;
+        this.renderCommandItems(this.cmdInput.value);
+      });
+      this.cmdInput.addEventListener('keydown', (e) => this.handleCommandKeydown(e));
+    }
+
+    // Global keyboard shortcuts (Ctrl/Cmd+K & Ctrl/Cmd+B)
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (this.cmdModal && this.cmdModal.classList.contains('hidden')) {
+          this.openCommandMenu();
+        } else {
+          this.closeCommandMenu();
+        }
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        this.toggleSidebar();
+      } else if (e.key === 'Escape' && this.cmdModal && !this.cmdModal.classList.contains('hidden')) {
+        this.closeCommandMenu();
+      }
+    });
+
+    this.syncSidebarUser();
+    this.syncSidebarBadges();
+    this.syncDashboardKPIs();
+    this.syncNavState(AppState.currentScreen || 'screen-cover');
+  },
+
+  toggleSidebar() {
+    if (!this.shell) return;
+    if (window.innerWidth <= 860) {
+      const isOpen = this.shell.classList.toggle('mobile-sidebar-open');
+      if (this.backdrop) this.backdrop.classList.toggle('hidden', !isOpen);
+    } else {
+      const current = this.shell.getAttribute('data-sidebar-state') || 'expanded';
+      const next = current === 'expanded' ? 'collapsed' : 'expanded';
+      this.shell.setAttribute('data-sidebar-state', next);
+      localStorage.setItem('learnwise_sidebar', next);
+    }
+  },
+
+  closeMobileSidebar() {
+    if (!this.shell) return;
+    this.shell.classList.remove('mobile-sidebar-open');
+    if (this.backdrop) this.backdrop.classList.add('hidden');
+  },
+
+  toggleTheme() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('learnwise_theme', isDark ? 'dark' : 'light');
+    this.syncThemeMeta();
+  },
+
+  syncThemeMeta() {
+    const isDark = document.documentElement.classList.contains('dark');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', isDark ? '#020817' : '#ffffff');
+  },
+
+  syncSidebarUser() {
+    const avatarEl = document.getElementById('sidebar-user-avatar');
+    const nameEl = document.getElementById('sidebar-user-name');
+    const metaEl = document.getElementById('sidebar-user-meta');
+
+    if (AppState.isAuthenticated && AppState.studentName) {
+      if (avatarEl) avatarEl.textContent = AppState.studentName.charAt(0).toUpperCase();
+      if (nameEl) nameEl.textContent = AppState.studentName;
+      if (metaEl) metaEl.textContent = `${AppState.xp || 0} XP · Active`;
+    } else {
+      if (avatarEl) avatarEl.textContent = 'G';
+      if (nameEl) nameEl.textContent = 'Guest Learner';
+      if (metaEl) metaEl.textContent = 'Sign in to sync XP';
+    }
+  },
+
+  syncDashboardKPIs() {
+    const xpEl = document.getElementById('dash-kpi-xp');
+    const streakEl = document.getElementById('dash-kpi-streak');
+    const levelsEl = document.getElementById('dash-kpi-levels');
+    const accEl = document.getElementById('dash-kpi-accuracy');
+    const accSubEl = document.getElementById('dash-kpi-accuracy-sub');
+
+    const maxLimit = typeof getMaxStreakLimit === 'function' ? getMaxStreakLimit() : 11;
+    const streak = Math.min(AppState.bestCombo || 0, maxLimit);
+    const clearedCount = [1, 2, 3, 4].filter(id => typeof isLevelCleared === 'function' && isLevelCleared(id)).length;
+
+    const scoreEntries = Object.values(AppState.levelScores || {}).filter(s => s && typeof s.percentage === 'number');
+    const avgAcc = scoreEntries.length
+      ? Math.round(scoreEntries.reduce((sum, s) => sum + s.percentage, 0) / scoreEntries.length)
+      : 0;
+
+    if (xpEl) xpEl.textContent = `${AppState.xp || 0} XP`;
+    if (streakEl) streakEl.textContent = `${streak} in a row`;
+    if (levelsEl) levelsEl.textContent = `${clearedCount} / 4`;
+    if (accEl) accEl.textContent = `${avgAcc}%`;
+    if (accSubEl) {
+      accSubEl.textContent = scoreEntries.length
+        ? `Across ${scoreEntries.length} completed assessment${scoreEntries.length > 1 ? 's' : ''}`
+        : 'Attempt a level to track';
+    }
+  },
+
+  syncSidebarBadges() {
+    const updateBadge = (elId, levelBtnSelector, statusText, badgeClass, locked) => {
+      const badge = document.getElementById(elId);
+      const btn = document.querySelector(levelBtnSelector);
+      if (badge) {
+        badge.textContent = statusText;
+        badge.className = `sidebar-badge ${badgeClass}`;
+      }
+      if (btn) btn.classList.toggle('is-locked-nav', Boolean(locked));
+    };
+
+    const l1Passed = isLevelCleared(1);
+    updateBadge('sb-badge-l1', '[data-sidebar-level="1"]', l1Passed ? 'Done' : 'Open', l1Passed ? 'badge-done' : 'badge-open', false);
+
+    const l2Unlocked = isLevelUnlocked(2);
+    const l2Passed = isLevelCleared(2);
+    updateBadge('sb-badge-l2', '[data-sidebar-level="2"]', l2Passed ? 'Done' : (l2Unlocked ? 'Open' : '🔒'), l2Passed ? 'badge-done' : (l2Unlocked ? 'badge-open' : ''), !l2Unlocked);
+
+    const l3Unlocked = isLevelUnlocked(3);
+    const l3APassed = isLevel3PartACleared();
+    updateBadge('sb-badge-l3a', '[data-sidebar-level="3"][data-sidebar-part="A"]', l3APassed ? 'Done' : (l3Unlocked ? 'Open' : '🔒'), l3APassed ? 'badge-done' : (l3Unlocked ? 'badge-open' : ''), !l3Unlocked);
+
+    const l3BUnlocked = l3Unlocked && isLevel3PartBUnlocked();
+    const l3Passed = isLevelCleared(3);
+    updateBadge('sb-badge-l3b', '[data-sidebar-level="3"][data-sidebar-part="B"]', l3Passed ? 'Done' : (l3BUnlocked ? 'Open' : '🔒'), l3Passed ? 'badge-done' : (l3BUnlocked ? 'badge-open' : ''), !l3BUnlocked);
+
+    const l4Unlocked = isLevelUnlocked(4);
+    updateBadge('sb-badge-l4', '[data-sidebar-level="4"]', l4Unlocked ? 'Open' : '🔒', l4Unlocked ? 'badge-open' : '', !l4Unlocked);
+  },
+
+  syncNavState(screenId) {
+    document.querySelectorAll('.sidebar-menu-btn, .topbar-nav-link').forEach(el => el.classList.remove('active'));
+
+    let contextTitle = 'Overview';
+    if (screenId === 'screen-cover') {
+      contextTitle = 'Overview';
+      document.querySelectorAll('[data-sidebar-screen="screen-cover"]').forEach(el => el.classList.add('active'));
+    } else if (screenId === 'screen-intro') {
+      contextTitle = 'Dashboard';
+      document.querySelectorAll('[data-sidebar-screen="screen-intro"]').forEach(el => el.classList.add('active'));
+    } else if (screenId === 'screen-report') {
+      contextTitle = 'Leaderboard & Report';
+      document.querySelectorAll('[data-sidebar-action="report"]').forEach(el => el.classList.add('active'));
+    } else if (screenId.startsWith('screen-l2-')) {
+      contextTitle = 'Level 2 · Numericals';
+      document.querySelectorAll('[data-sidebar-level="2"]').forEach(el => el.classList.add('active'));
+    } else if (screenId.startsWith('screen-l3-a-')) {
+      contextTitle = 'Level 3 · Part A';
+      document.querySelectorAll('[data-sidebar-level="3"][data-sidebar-part="A"]').forEach(el => el.classList.add('active'));
+    } else if (screenId.startsWith('screen-l3-b-')) {
+      contextTitle = 'Level 3 · Part B';
+      document.querySelectorAll('[data-sidebar-level="3"][data-sidebar-part="B"]').forEach(el => el.classList.add('active'));
+    } else if (screenId === 'screen-level-in-progress') {
+      contextTitle = 'Level 4 · Campaign Lab';
+      document.querySelectorAll('[data-sidebar-level="4"]').forEach(el => el.classList.add('active'));
+    } else {
+      contextTitle = 'Level 1 · Fundamentals';
+      document.querySelectorAll('[data-sidebar-level="1"]').forEach(el => el.classList.add('active'));
+    }
+
+    const ctxEl = document.getElementById('topbar-context-title');
+    if (ctxEl) ctxEl.textContent = contextTitle;
+  },
+
+  getCommandItems() {
+    const isDark = document.documentElement.classList.contains('dark');
+    return [
+      { group: 'Navigation', label: 'Overview', meta: 'Welcome screen', icon: '🏠', action: () => { QuestionTimer.stop(); navigateTo('screen-cover'); } },
+      { group: 'Navigation', label: 'Dashboard', meta: 'KPIs & Level Select', icon: '📊', action: () => { QuestionTimer.stop(); navigateTo('screen-intro'); } },
+      { group: 'Navigation', label: 'Combined Leaderboard & Report', meta: 'Rankings & Analyst insights', icon: '🏆', action: () => { QuestionTimer.stop(); if (!AppState.isAuthenticated) navigateTo('screen-report'); else finalizeAndShowReport(); } },
+      { group: 'Curriculum', label: 'Level 1: Core Meta Ads Fundamentals', meta: isLevelCleared(1) ? 'Completed' : 'Unlocked', icon: '📘', action: () => startLevelFromDashboard(1) },
+      { group: 'Curriculum', label: 'Level 2: Marketing Math & Numericals', meta: isLevelUnlocked(2) ? 'Unlocked' : 'Locked', icon: '🧮', action: () => startLevelFromDashboard(2) },
+      { group: 'Curriculum', label: 'Level 3 (Part A): Advanced Numericals', meta: isLevelUnlocked(3) ? 'Unlocked' : 'Locked', icon: '⚡', action: () => startLevelFromDashboard(3, 'A') },
+      { group: 'Curriculum', label: 'Level 3 (Part B): Unit Economics', meta: isLevel3PartBUnlocked() ? 'Unlocked' : 'Locked', icon: '🎯', action: () => startLevelFromDashboard(3, 'B') },
+      { group: 'Tools & Preferences', label: 'Meet the LearnWise Mascot Crew', meta: '6 characters', icon: '🦉', action: () => { const m = document.getElementById('crew-modal'); if (m) m.classList.remove('hidden'); } },
+      { group: 'Tools & Preferences', label: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode', meta: 'Theme', icon: isDark ? '☀️' : '🌙', action: () => this.toggleTheme() },
+      { group: 'Tools & Preferences', label: SoundFX.enabled ? 'Mute Sound Effects' : 'Enable Sound Effects', meta: 'Audio', icon: SoundFX.enabled ? '🔇' : '🔊', action: () => { const b = document.getElementById('btn-audio-toggle'); if (b) b.click(); } },
+      AppState.isAuthenticated
+        ? { group: 'Account', label: `Sign Out (${AppState.studentName})`, meta: 'Session', icon: '🚪', action: () => handleLogout() }
+        : { group: 'Account', label: 'Sign In / Create Account', meta: 'Auth', icon: '👤', action: () => { const m = document.getElementById('auth-modal'); if (m) m.classList.remove('hidden'); } }
+    ];
+  },
+
+  openCommandMenu() {
+    if (!this.cmdModal) return;
+    this.cmdModal.classList.remove('hidden');
+    this.commandHighlightedIdx = 0;
+    if (this.cmdInput) {
+      this.cmdInput.value = '';
+      setTimeout(() => this.cmdInput.focus(), 20);
+    }
+    this.renderCommandItems('');
+  },
+
+  closeCommandMenu() {
+    if (!this.cmdModal) return;
+    this.cmdModal.classList.add('hidden');
+  },
+
+  renderCommandItems(query) {
+    if (!this.cmdList) return;
+    const q = (query || '').trim().toLowerCase();
+    const items = this.getCommandItems().filter(item =>
+      !q || item.label.toLowerCase().includes(q) || item.group.toLowerCase().includes(q) || item.meta.toLowerCase().includes(q)
+    );
+    this.filteredCommands = items;
+
+    if (items.length === 0) {
+      this.cmdList.innerHTML = `<div class="command-empty">No matching commands found.</div>`;
+      return;
+    }
+
+    if (this.commandHighlightedIdx >= items.length) {
+      this.commandHighlightedIdx = 0;
+    }
+
+    let html = '';
+    let lastGroup = '';
+    items.forEach((item, idx) => {
+      if (item.group !== lastGroup) {
+        html += `<div class="command-group-title">${escapeHtml(item.group)}</div>`;
+        lastGroup = item.group;
+      }
+      html += `
+        <button type="button" class="command-item ${idx === this.commandHighlightedIdx ? 'is-highlighted' : ''}" data-cmd-idx="${idx}">
+          <span class="command-item-left">
+            <span>${item.icon}</span>
+            <span>${escapeHtml(item.label)}</span>
+          </span>
+          <span class="command-item-meta">${escapeHtml(item.meta)}</span>
+        </button>
+      `;
+    });
+
+    this.cmdList.innerHTML = html;
+    this.cmdList.querySelectorAll('.command-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-cmd-idx'), 10);
+        const target = this.filteredCommands[idx];
+        this.closeCommandMenu();
+        if (target && typeof target.action === 'function') target.action();
+      });
+    });
+  },
+
+  handleCommandKeydown(e) {
+    if (!this.filteredCommands.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      this.commandHighlightedIdx = (this.commandHighlightedIdx + 1) % this.filteredCommands.length;
+      this.renderCommandItems(this.cmdInput.value);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      this.commandHighlightedIdx = (this.commandHighlightedIdx - 1 + this.filteredCommands.length) % this.filteredCommands.length;
+      this.renderCommandItems(this.cmdInput.value);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = this.filteredCommands[this.commandHighlightedIdx];
+      this.closeCommandMenu();
+      if (target && typeof target.action === 'function') target.action();
+    }
+  }
+};
+
+// ============================================================
 // 12. INITIALIZATION ON DOM LOAD
 // ============================================================
 document.addEventListener('DOMContentLoaded', () => {
@@ -3394,6 +3785,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Initial dashboard levels render
   renderDashboardLevels();
+
+  // Initialize Shadcn-Admin Shell & Command Palette
+  ShadcnAdminUI.init();
 
   // Expose global helpers for inline handlers and navigation
   window.startLevelFromDashboard = startLevelFromDashboard;
