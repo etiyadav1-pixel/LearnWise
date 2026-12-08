@@ -1,5 +1,5 @@
 /* ============================================================
-   LearnWise × Kraftshala — Shadcn-Admin Design System
+   LearnWise — Shadcn-Admin Design System
    ============================================================ */
 
 :root {
@@ -2733,6 +2733,21 @@ input:focus-visible {
 
 .auth-box-header {
   text-align: center;
+}
+
+.auth-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--foreground);
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.35rem 0.85rem;
+  margin-bottom: 0.75rem;
 }
 
 .auth-brand-logo {
@@ -5561,6 +5576,21 @@ input:focus-visible {
   border: 1px solid var(--border) !important;
   border-radius: var(--radius-lg) !important;
   box-shadow: var(--shadow-lg) !important;
+}
+
+.auth-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--foreground);
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.35rem 0.85rem;
+  margin-bottom: 0.75rem;
 }
 
 .auth-brand-logo {

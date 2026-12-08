@@ -1,5 +1,5 @@
 /**
- * LearnWise × Kraftshala — Main Application Engine
+ * LearnWise — Main Application Engine
  * Handles State Machine, Gamification (XP, Combos, Badges), 
  * Question Catalog, User Journey Puzzle, Sound FX & Supabase Auth/Progress Sync.
  */
@@ -3796,6 +3796,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.navigateTo = navigateTo;
   window.renderDashboardLevels = renderDashboardLevels;
 
-  console.log('LearnWise × Kraftshala application initialized successfully.');
+  console.log('LearnWise application initialized successfully.');
 });
 
