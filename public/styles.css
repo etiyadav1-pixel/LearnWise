@@ -42,12 +42,12 @@ main:focus { outline: none; }
 
 /* ---------- Notebook: a card with background on all four sides ---------- */
 
-.desk { min-height: 100vh; min-height: 100dvh; display: flex; padding: 14px 12px 16px 16px; }
+.desk { min-height: 100vh; min-height: 100dvh; display: flex; padding: 8px 8px 9px 14px; }
 
-.notebook { position: relative; display: flex; width: 100%; max-width: 1160px; margin: auto; min-height: calc(100dvh - 30px); }
+.notebook { position: relative; display: flex; width: 100%; margin: auto; min-height: calc(100dvh - 17px); }
 
 .paper-shadow, .paper { position: absolute; inset: 0; }
-.paper-shadow { filter: drop-shadow(0 2px 1px rgba(14, 27, 61, .18)) drop-shadow(0 12px 16px rgba(17, 74, 80, .32)); }
+.paper-shadow { filter: drop-shadow(0 1px 1px rgba(14, 27, 61, .1)) drop-shadow(0 3px 6px rgba(17, 74, 80, .2)); }
 .paper {
   background-color: var(--paper);
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
@@ -56,12 +56,18 @@ main:focus { outline: none; }
 .curl { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; filter: drop-shadow(-2px -2px 3px rgba(14, 27, 61, .2)); pointer-events: none; }
 
 .spiral {
-  position: absolute; top: 16px; bottom: 22px; left: -12px; width: 34px; pointer-events: none;
+  position: absolute; top: 16px; bottom: 22px; left: -10px; width: 34px; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 36'%3E%3Ccircle cx='45' cy='18' r='4.5' fill='%230E1B3D' opacity='.55'/%3E%3Cpath d='M45 17 C38 7 12 6 8 14 C5 23 22 25 33 21' fill='none' stroke='%23424C60' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M43 14 C35 8 14 8 11 13' fill='none' stroke='%23E4E8EE' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 34px 21px repeat-y;
 }
 
 .page { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 14px 16px 44px 34px; }
 main { flex: 1; display: flex; flex-direction: column; padding-top: 18px; }
+
+/* ---------- Page turn: a copy of the old page swings away on the spiral side ---------- */
+
+.turning { position: fixed; inset: 0; z-index: 5; overflow: hidden; perspective: 2200px; pointer-events: none; }
+.turning .sheet { position: absolute; display: flex; transform-origin: 0 50%; backface-visibility: hidden; will-change: transform; }
+.turning .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 27, 61, .3), rgba(14, 27, 61, .04) 60%, rgba(14, 27, 61, .16)); }
 
 /* ---------- Type ---------- */
 
@@ -279,11 +285,12 @@ legend { padding: 0; }
 /* ---------- Laptop and tablet ---------- */
 
 @media (min-width: 760px) {
-  .desk { padding: 40px 48px 44px 58px; }
-  .notebook { min-height: min(660px, calc(100dvh - 84px)); }
-  .spiral { left: -27px; width: 58px; top: 26px; bottom: 34px; background-size: 58px 36px; }
+  .desk { padding: 14px 16px 16px 30px; }
+  .notebook { min-height: calc(100dvh - 30px); }
+  .spiral { left: -20px; width: 58px; top: 26px; bottom: 34px; background-size: 58px 36px; }
   .curl { width: 78px; height: 78px; }
-  .page { padding: 24px 56px 56px 70px; }
+  /* On wide screens the paper fills the window and the words stay a comfortable width in the middle. */
+  .page { padding: 24px max(56px, calc((100% - 1160px) / 2)) 56px max(70px, calc((100% - 1160px) / 2)); }
   main { padding-top: 22px; }
   h1 { font-size: 36px; }
   h2 { font-size: 23px; }
@@ -340,7 +347,6 @@ legend { padding: 0; }
   .nav-pill { font-size: 14.5px; padding: 6px 7px; }
 }
 @media (min-width: 760px) and (max-width: 1023px) {
-  .desk { padding: 32px 30px 36px 44px; }
   .page { padding: 24px 34px 56px 54px; }
   .nav { gap: 6px; }
   .nav nav { gap: 0; }

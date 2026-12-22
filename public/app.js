@@ -12,6 +12,7 @@
   var result = null;      // the last finished level
   var board = { tab: 'overall' };
   var screen = '';
+  var shownPage = '';     // screen plus question number, to know when the page really changes
 
   // ---------- Small helpers ----------
 
@@ -42,10 +43,37 @@
 
   var soundOn = api.read('learnwise_audio', 'on') !== 'off';
   var audio = null;
+  function openAudio() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  }
+  // A soft page-turn swish made from filtered noise, so there is no sound file to load.
+  function paperSound() {
+    if (!soundOn) return;
+    try {
+      openAudio();
+      var length = 0.34, t = audio.currentTime;
+      var buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      var noise = audio.createBufferSource(), filter = audio.createBiquadFilter(), g = audio.createGain();
+      noise.buffer = buffer;
+      filter.type = 'bandpass';
+      filter.Q.value = 0.8;
+      filter.frequency.setValueAtTime(1400, t);
+      filter.frequency.exponentialRampToValueAtTime(4200, t + length * 0.6);
+      filter.frequency.exponentialRampToValueAtTime(2000, t + length);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.09, t + length * 0.45);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      noise.connect(filter).connect(g).connect(audio.destination);
+      noise.start(t);
+    } catch (e) { /* no sound available */ }
+  }
   function beep(notes) {
     if (!soundOn) return;
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      openAudio();
       notes.forEach(function (freq, i) {
         var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.09;
         o.type = 'triangle';
@@ -143,7 +171,15 @@
 
   // ---------- Screens outside a level ----------
 
+  // Draws a screen. Turns the page if it is a different one, and returns how long the turn takes in ms.
   function show(name, html) {
+    var page = name + (run ? run.index : ''), turnMs = 0;
+    if (shownPage && page !== shownPage) {
+      turnMs = LW.turnPage();
+      // Sound only where the mute button is: in a level, and on the way to its results.
+      if (run || name === 'results') paperSound();
+    }
+    shownPage = page;
     screen = name;
     main.className = 'screen screen-' + name;
     main.innerHTML = html;
@@ -152,6 +188,7 @@
     var title = main.querySelector('h1');
     document.title = (title && name !== 'home' ? title.textContent + ' · ' : '') + config.brand;
     main.focus({ preventScroll: true });
+    return turnMs;
   }
 
   function renderHome() {
@@ -315,7 +352,7 @@
     run.phase = 'question';
     var q = question();
     var share = rules.attemptMultiplier(run.attemptNo);
-    show('question',
+    var turnMs = show('question',
       '<div class="question-layout"><form class="question" novalidate><fieldset><legend><h1>' + esc(q.question) + '</h1></legend>' +
       '<div class="options">' + optionList(q, 'answer') + '</div></fieldset>' +
       '<div id="feedback" role="status"></div>' +
@@ -331,15 +368,16 @@
       var picked = form.querySelector('input:checked');
       if (picked) answer(picked.value);
     };
-    startTimer(config.timers[run.level.key]);
+    startTimer(config.timers[run.level.key], turnMs);
   }
 
-  function startTimer(seconds) {
+  // The clock starts once the page has finished turning, so the learner always gets the full time.
+  function startTimer(seconds, waitMs) {
     clearInterval(run.timer);
-    var end = Date.now() + seconds * 1000, playing = run;
+    var end = Date.now() + waitMs + seconds * 1000, playing = run;
     function tick() {
       if (run !== playing) { clearInterval(playing.timer); return; }
-      var left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      var left = Math.min(seconds, Math.max(0, Math.ceil((end - Date.now()) / 1000)));
       var el = document.getElementById('timer');
       if (el) {
         el.querySelector('b').textContent = left + 's';
