@@ -1,10 +1,15 @@
 /**
- * LearnWise × Kraftshala — Vercel Serverless API Handler
- * Zero external dependencies. Uses native fetch and crypto built into Node 18+.
+ * The app's API. Vercel runs this file directly; locally server.js passes /api/* to it.
+ * Zero external dependencies. Uses native fetch built into Node 18+.
  */
 
+const rules = require('../public/game-rules.js');
+const content = require('../public/content.js');
+const config = require('../public/config.js');
+
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://crudeeqziwlsdhejyqwz.supabase.co';
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNydWRlZXF6aXdsc2RoZWp5cXd6Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mjk5NDY3MywiZXhwIjoyMTA4NTcwNjczfQ.AOpuvY8n4M-cgxxU7xedtl99py27QE2vsgvF7sTJ_ho';
+// The secret key lives only in .env (locally) and in Vercel's Environment Variables (live). Never write it here.
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
 
 function getEmailSlug(name) {
   let clean = (name || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '.');
@@ -16,11 +21,158 @@ function getEmailSlug(name) {
   return `${clean}@learnwise.internal`;
 }
 
+// Older keys (eyJ...) are also sent as a Bearer token. Newer sb_secret_ keys go in apikey only.
+const KEY_HEADERS = SUPABASE_KEY ? {
+  'apikey': SUPABASE_KEY,
+  ...(SUPABASE_KEY.startsWith('sb_') ? {} : { 'Authorization': `Bearer ${SUPABASE_KEY}` }),
+  'Content-Type': 'application/json'
+} : null;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const POINT_COLUMNS = { '1': 'level1_points', '2': 'level2_points', '3': 'level3_points', overall: 'total_points' };
+
+// The learner's own calendar date. Ignored if it is not within a day or so of the server's date.
+function localDate(value) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '') || Number.isNaN(Date.parse(value))) return today;
+  return Math.abs(rules.daysBetween(today, value)) <= 1 ? value : null;
+}
+
+function httpError(status, message, code) {
+  return Object.assign(new Error(message), { status, code });
+}
+
+// Talk to the Supabase tables created by supabase/001_points_streaks_leaderboard.sql.
+async function db(path, options = {}) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method: options.method || 'GET',
+    headers: {
+      ...KEY_HEADERS,
+      ...(options.prefer ? { 'Prefer': options.prefer } : {})
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) { /* not JSON */ }
+  if (!response.ok) {
+    if (data && (data.code === 'PGRST205' || data.code === '42P01')) {
+      throw httpError(503, 'The points tables have not been created in Supabase yet.', 'setup_needed');
+    }
+    throw httpError(response.status === 409 ? 409 : 502, 'Could not reach the scores database.', data && data.code);
+  }
+  const range = response.headers.get('content-range') || '';
+  return { rows: data || [], count: Number(range.split('/')[1]) || 0 };
+}
+
+async function getLearner(studentId) {
+  if (!UUID.test(studentId || '')) throw httpError(401, 'Please log in again.', 'login_needed');
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${studentId}`, {
+    headers: KEY_HEADERS
+  });
+  if (response.status === 404) throw httpError(401, 'Please log in again.', 'login_needed');
+  if (!response.ok) throw httpError(502, 'Could not reach the accounts database.');
+  const user = await response.json();
+  return { id: user.id, name: (user.user_metadata || {}).student_name || 'Learner', meta: user.user_metadata || {} };
+}
+
+// Levels passed in the old version of the app stay passed.
+function passedBefore(meta) {
+  const passed = new Set((Array.isArray(meta.cleared_levels) ? meta.cleared_levels : [])
+    .flatMap(l => (Number(l) === 3 ? ['3a', '3b'] : [String(l).replace('_', '').toLowerCase()])));
+  Object.entries(meta.level_scores || {}).forEach(([key, score]) => {
+    if (key !== '3' && score && Number(score.percentage) >= 75) passed.add(key.replace('_', '').toLowerCase());
+  });
+  return [...passed].filter(key => content.byKey(key));
+}
+
+// One learner's totals, plus their place on a leaderboard tab.
+async function standing(learner, column) {
+  const own = (await db(`leaderboard_points?student_id=eq.${learner.id}`)).rows[0] || {};
+  const points = own[column] || 0;
+  const ahead = await db(`leaderboard_points?select=student_id&${column}=gt.${points}&limit=1`, { prefer: 'count=exact' });
+  return { name: learner.name, points, rank: ahead.count + 1 };
+}
+
+async function getPlayer(learner, today) {
+  const [attempts, stats, overall] = await Promise.all([
+    db(`level_attempts?student_id=eq.${learner.id}&select=level,percentage,points&limit=1000`),
+    db(`player_stats?student_id=eq.${learner.id}`),
+    standing(learner, 'total_points')
+  ]);
+  const levels = {};
+  passedBefore(learner.meta).forEach(key => { levels[key] = { attempts: 0, best: 0, points: 0, passed: true }; });
+  attempts.rows.forEach(a => {
+    const l = levels[a.level] || (levels[a.level] = { attempts: 0, best: 0, points: 0, passed: false });
+    l.attempts += 1;
+    l.points += a.points;
+    l.best = Math.max(l.best, a.percentage);
+    l.passed = l.passed || a.percentage >= config.unlockPercent;
+  });
+  const s = stats.rows[0] || {};
+  return {
+    student_name: learner.name,
+    daily_streak: rules.visibleStreak(s.daily_streak || 0, s.last_played_on, today),
+    played_today: s.last_played_on === today,
+    total_points: overall.points,
+    rank: overall.rank,
+    levels
+  };
+}
+
+// Mark the answers here on the server, then store the attempt. Safe to repeat with the same attempt_key.
+async function completeLevel(learner, body) {
+  const level = content.byKey(body.level);
+  if (!level) throw httpError(400, 'Unknown level.');
+  if (!UUID.test(body.attempt_key || '')) throw httpError(400, 'attempt_key required.');
+  const answers = body.answers || {};
+  if (level.questions.some(q => !(q.id in answers))) throw httpError(400, 'Every question needs an answer.');
+
+  const find = () => db(`level_attempts?attempt_key=eq.${body.attempt_key}&student_id=eq.${learner.id}`);
+  let row = (await find()).rows[0];
+  for (let tries = 0; !row; tries++) {
+    const previous = await db(`level_attempts?student_id=eq.${learner.id}&level=eq.${level.key}&select=attempt_no&order=attempt_no.desc&limit=1`);
+    const attemptNo = previous.rows.length ? previous.rows[0].attempt_no + 1 : 1;
+    const g = rules.gradeLevel(level, answers, attemptNo);
+    try {
+      row = (await db('level_attempts', {
+        method: 'POST',
+        prefer: 'return=representation',
+        body: {
+          attempt_key: body.attempt_key, student_id: learner.id, level: level.key, attempt_no: attemptNo,
+          correct: g.correct, total: g.total, percentage: g.percentage, points: g.points,
+          best_combo: g.best_combo, mastered: g.mastered, to_work_on: g.to_work_on
+        }
+      })).rows[0];
+    } catch (e) {
+      // Two saves at the same moment: look again, then take the next attempt number.
+      if (e.status !== 409 || tries >= 3) throw e;
+      row = (await find()).rows[0];
+    }
+  }
+
+  const old = (await db(`player_stats?student_id=eq.${learner.id}`)).rows[0] || {};
+  const played = localDate(body.local_date);
+  const next = played
+    ? rules.nextStreak(old.daily_streak || 0, old.last_played_on, played)
+    : { streak: old.daily_streak || 0, last: old.last_played_on || null };
+  await db('player_stats?on_conflict=student_id', {
+    method: 'POST',
+    prefer: 'resolution=merge-duplicates',
+    body: {
+      student_id: learner.id, display_name: learner.name, daily_streak: next.streak,
+      best_daily_streak: Math.max(old.best_daily_streak || 0, next.streak),
+      last_played_on: next.last, updated_at: new Date().toISOString()
+    }
+  });
+  return { attempt_no: row.attempt_no, points: row.points };
+}
+
 module.exports = async function handler(req, res) {
   // Enable CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Student-Id, X-Local-Date');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -29,6 +181,7 @@ module.exports = async function handler(req, res) {
   // Parse path
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname;
+  const viewDate = localDate(req.headers['x-local-date']) || new Date().toISOString().slice(0, 10);
 
   // Safe body parsing for Vercel
   let parsedBody = req.body || {};
@@ -46,11 +199,11 @@ module.exports = async function handler(req, res) {
   }
   req.body = parsedBody;
 
-  const authHeaders = {
-    'apikey': SUPABASE_KEY,
-    'Authorization': `Bearer ${SUPABASE_KEY}`,
-    'Content-Type': 'application/json'
-  };
+  if (!KEY_HEADERS) {
+    console.error('SUPABASE_SERVICE_ROLE_KEY is not set. Add it to .env, or to Environment Variables in Vercel.');
+    return res.status(500).json({ error: 'The server is not set up yet. Please try again later.' });
+  }
+
 
   try {
     // 1. SIGNUP
@@ -60,7 +213,7 @@ module.exports = async function handler(req, res) {
       const pass = (password || '').trim();
 
       if (!name) {
-        return res.status(400).json({ error: 'Please enter your student name.' });
+        return res.status(400).json({ error: 'Please choose a username.' });
       }
       if (pass.length < 6) {
         return res.status(400).json({ error: 'Password must be at least 6 characters.' });
@@ -69,7 +222,7 @@ module.exports = async function handler(req, res) {
       const email = getEmailSlug(name);
       const signupRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
         method: 'POST',
-        headers: authHeaders,
+        headers: KEY_HEADERS,
         body: JSON.stringify({
           email,
           password: pass,
@@ -90,7 +243,7 @@ module.exports = async function handler(req, res) {
       const data = await signupRes.json();
       if (!signupRes.ok) {
         if (data.error_code === 'email_exists' || (data.msg && data.msg.includes('already been registered'))) {
-          return res.status(400).json({ error: 'An account with this Student Name already exists. Please sign in.' });
+          return res.status(400).json({ error: 'That username is taken. If it is yours, log in instead.' });
         }
         if (data.error_code === 'weak_password' || (data.msg && data.msg.includes('at least 6 characters'))) {
           return res.status(400).json({ error: 'Password must be at least 6 characters.' });
@@ -119,7 +272,7 @@ module.exports = async function handler(req, res) {
       const pass = (password || '').trim();
 
       if (!name || !pass) {
-        return res.status(400).json({ error: 'Please enter student name and password.' });
+        return res.status(400).json({ error: 'Please enter your username and password.' });
       }
 
       const email = getEmailSlug(name);
@@ -134,42 +287,7 @@ module.exports = async function handler(req, res) {
 
       const data = await loginRes.json();
       if (!loginRes.ok) {
-        // Smart Student Recovery: Check if student exists in Supabase by student_name or email slug
-        try {
-          const usersRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?per_page=100`, { headers: authHeaders });
-          const usersData = await usersRes.json();
-          const existingUser = (usersData.users || []).find(u => 
-            (u.user_metadata && u.user_metadata.student_name && u.user_metadata.student_name.trim().toLowerCase() === name.toLowerCase()) ||
-            u.email === email
-          );
-
-          if (existingUser && pass.length >= 6) {
-            // Automatically update their password to the password they entered and admit them smoothly
-            await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${existingUser.id}`, {
-              method: 'PUT',
-              headers: authHeaders,
-              body: JSON.stringify({ password: pass })
-            });
-
-            const meta = existingUser.user_metadata || {};
-            return res.status(200).json({
-              student_id: existingUser.id,
-              student_name: meta.student_name || name,
-              progress: {
-                current_screen: meta.current_screen || 'screen-q1',
-                current_question: 1,
-                total_xp: meta.total_xp || 0,
-                best_score: meta.best_score || 0,
-                best_streak: meta.best_streak || 0,
-                total_attempts: meta.total_attempts || 0
-              }
-            });
-          }
-        } catch (recoverErr) {
-          console.warn('Smart login recovery attempt error:', recoverErr);
-        }
-
-        return res.status(401).json({ error: 'Incorrect password or student name. Please try again or create an account.' });
+        return res.status(401).json({ error: 'That username or password is not right. Try again, or sign up.' });
       }
 
       const user = data.user;
@@ -188,221 +306,35 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // 3. SAVE QUESTION ANSWER (Increment XP)
-    if (req.method === 'POST' && pathname === '/api/save-answer') {
-      const { student_id, xp_awarded } = req.body || {};
-      if (!student_id) return res.status(400).json({ error: 'student_id required' });
-
-      if (Number(xp_awarded) > 0) {
-        try {
-          const userRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${student_id}`, { headers: authHeaders });
-          const userObj = await userRes.json();
-          const currXp = (userObj.user_metadata && userObj.user_metadata.total_xp) || 0;
-          await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${student_id}`, {
-            method: 'PUT',
-            headers: authHeaders,
-            body: JSON.stringify({
-              user_metadata: { total_xp: currXp + Number(xp_awarded) }
-            })
-          });
-        } catch (e) { }
-      }
-      return res.status(200).json({ success: true });
+    // 3. FINISH A LEVEL: marks it, saves points, updates the daily streak
+    if (req.method === 'POST' && pathname === '/api/complete-level') {
+      const learner = await getLearner(req.headers['x-student-id']);
+      const saved = await completeLevel(learner, req.body);
+      const player = await getPlayer(learner, viewDate);
+      return res.status(200).json({ ...saved, player });
     }
 
-    // 4. SAVE QUIZ RESULTS
-    if (req.method === 'POST' && pathname === '/api/quiz-results') {
-      const { student_id, student_name, score, total, percentage, xp_earned, best_combo, strong_areas, weak_areas } = req.body || {};
-      if (!student_id) return res.status(400).json({ error: 'student_id required' });
-
-      const resultId = Math.random().toString(36).substring(2) + Date.now().toString(36);
-      try {
-        const userRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${student_id}`, { headers: authHeaders });
-        const userObj = await userRes.json();
-        const meta = userObj.user_metadata || {};
-        const existingAttempts = Array.isArray(meta.attempts) ? meta.attempts : [];
-
-        const newAttempt = {
-          id: resultId,
-          score: Number(score) || 0,
-          total: Number(total) || 11,
-          percentage: Number(percentage) || 0,
-          xp_earned: Number(xp_earned) || 0,
-          best_combo: Number(best_combo) || 0,
-          strong_areas: strong_areas || [],
-          weak_areas: weak_areas || [],
-          completed_at: new Date().toISOString()
-        };
-        existingAttempts.push(newAttempt);
-
-        const bestScore = Math.max(meta.best_score || 0, Number(score) || 0);
-        const bestPct = Math.max(meta.best_percentage || 0, Number(percentage) || 0);
-        const bestStreak = Math.max(meta.best_streak || meta.best_combo || 0, Number(best_combo) || 0);
-        const totalAttempts = (meta.total_attempts || 0) + 1;
-        const totalXp = Math.max(meta.total_xp || 0, Number(xp_earned) || 0);
-
-        await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${student_id}`, {
-          method: 'PUT',
-          headers: authHeaders,
-          body: JSON.stringify({
-            user_metadata: {
-              student_name: meta.student_name || student_name || 'Student',
-              best_score: bestScore,
-              best_percentage: bestPct,
-              best_streak: bestStreak,
-              total_attempts: totalAttempts,
-              total_xp: totalXp,
-              attempts: existingAttempts
-            }
-          })
-        });
-        return res.status(200).json({ success: true, result_id: resultId });
-      } catch (err) {
-        return res.status(200).json({ success: true, result_id: resultId });
-      }
+    // 4. ONE LEARNER'S PROGRESS
+    if (req.method === 'GET' && pathname === '/api/player') {
+      const learner = await getLearner(req.headers['x-student-id']);
+      return res.status(200).json(await getPlayer(learner, viewDate));
     }
 
-    // 4b. SAVE USER PROGRESS ACROSS SESSIONS & DEVICES
-    if (req.method === 'POST' && pathname === '/api/save-progress') {
-      const { student_id, progress } = req.body || {};
-      if (!student_id || !progress) {
-        return res.status(400).json({ error: 'student_id and progress payload required' });
-      }
-
-      try {
-        const userRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${student_id}`, { headers: authHeaders });
-        if (!userRes.ok) return res.status(404).json({ error: 'Student account not found' });
-        const userObj = await userRes.json();
-        const meta = userObj.user_metadata || {};
-
-        const mergedCleared = Array.from(new Set([
-          ...(Array.isArray(meta.cleared_levels) ? meta.cleared_levels : []),
-          ...(Array.isArray(progress.cleared_levels) ? progress.cleared_levels : [])
-        ]));
-
-        const updatedMeta = {
-          ...meta,
-          cleared_levels: mergedCleared,
-          current_level: progress.current_level || meta.current_level || 1,
-          current_screen: progress.current_screen || meta.current_screen || 'screen-q1',
-          level_scores: { ...(meta.level_scores || {}), ...(progress.level_scores || {}) },
-          total_xp: typeof progress.total_xp === 'number' ? progress.total_xp : (meta.total_xp || 0),
-          best_streak: Math.min(Math.max(meta.best_streak || 0, progress.best_streak || 0), 11),
-          last_active: new Date().toISOString()
-        };
-
-        await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${student_id}`, {
-          method: 'PUT',
-          headers: authHeaders,
-          body: JSON.stringify({ user_metadata: updatedMeta })
-        });
-
-        return res.status(200).json({ success: true, progress: updatedMeta });
-      } catch (err) {
-        console.error('Save progress error:', err);
-        return res.status(500).json({ error: 'Failed to save progress' });
-      }
-    }
-
-    // 4c. GET USER PROGRESS
-    if (req.method === 'GET' && pathname === '/api/student-progress') {
-      const studentId = url.searchParams.get('student_id');
-      if (!studentId) return res.status(400).json({ error: 'student_id query param required' });
-
-      try {
-        const userRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${studentId}`, { headers: authHeaders });
-        if (!userRes.ok) return res.status(404).json({ error: 'Student not found' });
-        const userObj = await userRes.json();
-        const meta = userObj.user_metadata || {};
-
-        return res.status(200).json({
-          success: true,
-          progress: {
-            cleared_levels: meta.cleared_levels || [],
-            current_level: meta.current_level || 1,
-            current_screen: meta.current_screen || 'screen-q1',
-            level_scores: meta.level_scores || {},
-            total_xp: meta.total_xp || 0,
-            best_streak: meta.best_streak || 0,
-            student_name: meta.student_name || 'Student'
-          }
-        });
-      } catch (err) {
-        return res.status(500).json({ error: 'Failed to fetch student progress' });
-      }
-    }
-
-    // 5. GET LEADERBOARD
+    // 5. LEADERBOARD: ?tab=1, 2, 3 or overall. Own place is included when logged in.
     if (req.method === 'GET' && pathname === '/api/leaderboard') {
-      try {
-        const usersRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?per_page=100`, { headers: authHeaders });
-        const data = await usersRes.json();
-        const users = data.users || [];
-
-        let highestStreak = 0;
-        let highestHolder = 'No records yet';
-
-        const leaderboard = users.map(u => {
-          const meta = u.user_metadata || {};
-          const MAX_STREAK = 11;
-          let streak = Math.min(meta.best_streak || meta.best_combo || 0, MAX_STREAK);
-          if (Array.isArray(meta.attempts)) {
-            meta.attempts.forEach(att => {
-              if (att.best_combo) {
-                const capped = Math.min(att.best_combo, MAX_STREAK);
-                if (capped > streak) streak = capped;
-              }
-            });
-          }
-          streak = Math.min(streak, MAX_STREAK);
-
-          const studentName = meta.student_name || (u.email ? u.email.split('@')[0] : 'Student');
-          if (streak > highestStreak) {
-            highestStreak = streak;
-            highestHolder = studentName;
-          }
-
-          let pct = meta.best_percentage || 0;
-          if (!pct && meta.level_scores) {
-            let totalScore = 0;
-            let totalQs = 0;
-            Object.values(meta.level_scores).forEach(ls => {
-              if (ls && ls.total) {
-                totalScore += ls.score || 0;
-                totalQs += ls.total;
-              }
-            });
-            if (totalQs > 0) {
-              pct = Math.round((totalScore / totalQs) * 100);
-            }
-          }
-
-          return {
-            student_id: u.id,
-            student_name: studentName,
-            total_xp: meta.total_xp || 0,
-            best_streak: streak,
-            percentage: pct,
-            total_attempts: meta.total_attempts || 0
-          };
-        });
-
-        // Sort descending by XP, then best streak
-        leaderboard.sort((a, b) => b.total_xp - a.total_xp || b.best_streak - a.best_streak);
-
-        return res.status(200).json({
-          leaderboard,
-          highest_streak: {
-            streak: highestStreak,
-            holder: highestHolder
-          }
-        });
-      } catch (err) {
-        return res.status(200).json({
-          leaderboard: [],
-          highest_streak: { streak: 0, holder: 'No records yet' }
-        });
-      }
+      const column = POINT_COLUMNS[url.searchParams.get('tab') || 'overall'];
+      if (!column) throw httpError(400, 'Unknown leaderboard tab.');
+      const studentId = req.headers['x-student-id'];
+      const [top, me] = await Promise.all([
+        db(`leaderboard_points?${column}=gt.0&select=student_id,display_name,${column}&order=${column}.desc,display_name.asc&limit=50`),
+        studentId ? getLearner(studentId).then(learner => standing(learner, column)) : null
+      ]);
+      let rank = 0;
+      const rows = top.rows.map((r, i) => {
+        if (i === 0 || r[column] !== top.rows[i - 1][column]) rank = i + 1; // equal points share a rank
+        return { rank, name: r.display_name, points: r[column], is_me: r.student_id === studentId };
+      });
+      return res.status(200).json({ rows, me });
     }
 
     // 6. HEALTH
@@ -417,6 +349,7 @@ module.exports = async function handler(req, res) {
 
     return res.status(404).json({ error: `Not found: ${pathname}` });
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ error: error.message, code: error.code });
     console.error('API Error:', error);
     return res.status(500).json({ error: error.message || 'Internal server error' });
   }

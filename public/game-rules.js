@@ -1,0 +1,81 @@
+/* The game rules, used by both the browser and the server so they can never disagree. */
+(function (root) {
+  'use strict';
+  var isNode = typeof module !== 'undefined' && module.exports;
+  var config = isNode ? require('./config.js') : root.LW.config;
+
+  // comboBefore = correct answers in a row before this one.
+  function questionPoints(comboBefore) {
+    return config.basePoints + config.comboStep * comboBefore;
+  }
+
+  function attemptMultiplier(attemptNo) {
+    var m = config.attemptMultipliers;
+    return m[Math.min(attemptNo, m.length) - 1];
+  }
+
+  // answers: { questionId: 'A'..'D' or null when time ran out }
+  function gradeLevel(level, answers, attemptNo) {
+    var combo = 0, bestCombo = 0, raw = 0, correct = 0;
+    var topics = [], topicOk = {};
+    level.questions.forEach(function (q) {
+      var ok = answers[q.id] === q.correct;
+      if (!(q.topic in topicOk)) { topics.push(q.topic); topicOk[q.topic] = true; }
+      if (ok) {
+        raw += questionPoints(combo);
+        combo += 1;
+        correct += 1;
+        bestCombo = Math.max(bestCombo, combo);
+      } else {
+        combo = 0;
+        topicOk[q.topic] = false;
+      }
+    });
+    var total = level.questions.length;
+    var passed = (correct / total) * 100 >= config.unlockPercent;
+    var percentage = Math.round((correct / total) * 100);
+    // 69.6% must not be shown or stored as a passing 70%.
+    if (!passed) percentage = Math.min(percentage, config.unlockPercent - 1);
+    return {
+      correct: correct,
+      total: total,
+      percentage: percentage,
+      passed: passed,
+      raw_points: raw,
+      multiplier: attemptMultiplier(attemptNo),
+      points: Math.round(raw * attemptMultiplier(attemptNo)),
+      best_combo: bestCombo,
+      mastered: topics.filter(function (t) { return topicOk[t]; }),
+      to_work_on: topics.filter(function (t) { return !topicOk[t]; })
+    };
+  }
+
+  // Whole days from date a to date b, both 'YYYY-MM-DD'.
+  function daysBetween(a, b) {
+    return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+  }
+
+  // Streak after finishing a level on `today`.
+  function nextStreak(streak, lastPlayed, today) {
+    if (!lastPlayed) return { streak: 1, last: today };
+    var gap = daysBetween(lastPlayed, today);
+    if (gap <= 0) return { streak: Math.max(streak, 1), last: lastPlayed };
+    return { streak: gap === 1 ? streak + 1 : 1, last: today };
+  }
+
+  // Streak to show on `today`: gone once a whole day has been missed.
+  function visibleStreak(streak, lastPlayed, today) {
+    return lastPlayed && daysBetween(lastPlayed, today) <= 1 ? streak : 0;
+  }
+
+  var rules = {
+    questionPoints: questionPoints,
+    attemptMultiplier: attemptMultiplier,
+    gradeLevel: gradeLevel,
+    daysBetween: daysBetween,
+    nextStreak: nextStreak,
+    visibleStreak: visibleStreak
+  };
+  if (isNode) module.exports = rules;
+  else root.LW.rules = rules;
+})(this);

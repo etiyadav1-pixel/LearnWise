@@ -3,10 +3,10 @@ setlocal
 title Push LearnWise to GitHub
 
 set "PATH=C:\Users\msi\AppData\Local\MinGit\cmd;%PATH%"
-cd /d "c:\Users\msi\Desktop\learnWise\learnwise-kraftshala"
+cd /d "%~dp0"
 
 echo ========================================================
-echo  LearnWise x Kraftshala - Pushing to GitHub
+echo  LearnWise - Pushing to GitHub
 echo  Repository: https://github.com/etiyadav1-pixel/LearnWise.git
 echo ========================================================
 echo.

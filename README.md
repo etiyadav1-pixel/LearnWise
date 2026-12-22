@@ -1,72 +1,44 @@
-# LearnWise × Kraftshala — Meta Ads Key Metrics MVP
+# LearnWise
 
-A gamified, interactive learning application teaching foundational **Meta Ads Key Metrics** through active problem-solving, immediate feedback, sequence puzzles, streak tracking, student leaderboards, and diagnostic reporting.
+A quiz app for learning the language of digital marketing: timed questions, combos, daily streaks and a leaderboard.
 
----
+## Run it on your computer
 
-## ⚡ Deployment to Vercel (via GitHub)
+You need [Node.js](https://nodejs.org) 18 or newer.
 
-This repository is optimized for one-click deployment on **Vercel**:
-
-1. **Push to GitHub**:
-   - Repository: `https://github.com/etiyadav1-pixel/LearnWise.git`
-2. **Import into Vercel**:
-   - Go to [vercel.com](https://vercel.com) and log in.
-   - Click **"Add New..."** → **"Project"**.
-   - Select your GitHub repository **`LearnWise`**.
-3. **Configure Environment Variables**:
-   Under **Environment Variables**, add:
-   - `SUPABASE_URL` = `https://crudeeqziwlsdhejyqwz.supabase.co`
-   - `SUPABASE_SERVICE_ROLE_KEY` = *(your Supabase service role key)*
-4. **Deploy**:
-   - Click **Deploy**. Vercel will automatically serve the static frontend and route all `/api/*` endpoints via the serverless function in `/api/index.js`!
-
----
-
-## 🚀 Local Quick Start
-
-### Option 1: Native Windows One-Click Launcher
-Double-click [`Start_LearnWise.bat`](Start_LearnWise.bat) or run:
-```powershell
-powershell -ExecutionPolicy Bypass -File .\server.ps1
-```
-Then open your browser to **http://localhost:3000**!
-
-### Option 2: Node.js Server
 ```bash
+npm install
 npm start
 ```
-Then open **http://localhost:3000**.
 
----
+Then open http://localhost:3000. On Windows you can double-click `Start_LearnWise.bat` instead.
 
-## 🎮 Gamification & Features
+It uses the Supabase project named in `.env`, so accounts and scores you create locally are real ones.
 
-- **⚡ Experience Points (XP)**: Earn +10 XP for correct answers and +15 XP for mastering the User Journey sequence puzzle.
-- **🔥 Consecutive Answer Streak**: Real-time HUD streak counter that increments on every correct answer, and resets with audio/visual feedback when an answer is incorrect.
-- **🏆 Live Student Leaderboard**: Ranks students in descending order of XP points scored, highlighting the all-time highest streak across all students and podium badges (🥇 🥈 🥉).
-- **🔒 Mandatory Authentication**: Powered by Supabase Auth with unique student name enforcement.
-- **🧩 8-Step User Journey Puzzle**: Drag-and-drop or tap-to-match funnel metrics from initial impression to final conversion.
-- **📚 Non-Destructive Review**: Revisit weak areas in an isolated modal overlay without altering attempt scores or history.
+## Set up Supabase
 
----
+Run [`supabase/001_points_streaks_leaderboard.sql`](supabase/001_points_streaks_leaderboard.sql) once in Supabase > SQL Editor. It adds two tables and one view, and changes nothing that already exists.
 
-## 📁 Project Structure
+## Put it online
 
+The site runs on Vercel. In Project Settings > Environment Variables, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+
+## Where to change things
+
+| To change | Edit |
+|---|---|
+| App name, timers, points, unlock score | `public/config.js` |
+| Questions, explanations, quick checks | `public/content.js` |
+| How points and streaks are worked out | `public/game-rules.js` |
+| Screens | `public/app.js` |
+| Look | `public/styles.css` |
+| The chameleon | `public/mascot.js` |
+| Server (same code locally and live) | `api/index.js` |
+
+## Test
+
+```bash
+npm test
 ```
-learnwise-kraftshala/
-├── index.html          # SPA Layout (Cover, Intro, Q1-Q11, Explanations, Journey, Report)
-├── styles.css          # Design system, animations, Leaderboard & Streak styles
-├── app.js              # State machine, question catalog, scoring, Web Audio API
-├── api-client.js       # Client wrapper communicating strictly with /api/*
-├── api/
-│   └── index.js        # Vercel Serverless Function (zero-dependency REST API)
-├── vercel.json         # Vercel routing & serverless configuration
-├── server.js           # Node.js backend
-├── server.ps1          # Native Windows PowerShell server (zero dependencies)
-├── schema.sql          # Supabase PostgreSQL schema with RLS and policies
-├── test-suite.html     # Automated verification test suite
-├── assets/images/      # 27 visual reference mockups
-├── .gitignore          # Keeps secrets and node_modules safe
-└── .env.example        # Environment variables template
-```
+
+Tests use a stand-in for Supabase (`test/fake-supabase.js`) and never touch the real one.
