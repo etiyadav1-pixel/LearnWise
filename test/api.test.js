@@ -1,0 +1,131 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const crypto = require('node:crypto');
+const http = require('node:http');
+const { createFakeSupabase } = require('./fake-supabase.js');
+const content = require('../public/content.js');
+
+const listen = server => new Promise(done => server.listen(0, '127.0.0.1', () => done(`http://127.0.0.1:${server.address().port}`)));
+const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
+let base, fake, app;
+test.before(async () => {
+  fake = createFakeSupabase();
+  process.env.SUPABASE_URL = await listen(fake.server);
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
+  const handler = require('../api/index.js');
+  app = http.createServer((req, res) => {
+    res.status = code => { res.statusCode = code; return res; };
+    res.json = data => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(data)); };
+    handler(req, res);
+  });
+  base = await listen(app);
+});
+test.after(() => { app.close(); fake.server.close(); app.closeAllConnections(); fake.server.closeAllConnections(); });
+
+async function call(method, path, { id, body, date = day(0) } = {}) {
+  const r = await fetch(base + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Local-Date': date, ...(id ? { 'X-Student-Id': id } : {}) },
+    body: body && JSON.stringify(body)
+  });
+  return { status: r.status, data: await r.json() };
+}
+const signup = async name => (await call('POST', '/api/auth/signup', { body: { student_name: name, password: 'secret1' } })).data.student_id;
+const right = key => Object.fromEntries(content.byKey(key).questions.map(q => [q.id, q.correct]));
+const finish = (id, level, extra = {}) => call('POST', '/api/complete-level', {
+  id, date: extra.local_date, body: { attempt_key: crypto.randomUUID(), level, answers: content.byKey(level) ? right(level) : {}, local_date: day(0), ...extra }
+});
+
+test('retakes add 100%, 50%, 25%, and a repeated save counts once', async () => {
+  const id = await signup('Asha');
+  const key = crypto.randomUUID();
+  assert.strictEqual((await finish(id, '1', { attempt_key: key })).data.points, 385);
+  assert.strictEqual((await finish(id, '1', { attempt_key: key })).data.attempt_no, 1);
+  assert.strictEqual((await finish(id, '1')).data.points, 193);
+  assert.strictEqual((await finish(id, '1')).data.points, 96);
+  const { data } = await call('GET', '/api/player', { id });
+  assert.strictEqual(data.total_points, 385 + 193 + 96);
+  assert.deepStrictEqual(data.levels['1'], { attempts: 3, best: 100, points: 674, passed: true });
+});
+
+test('two saves at the same moment get different attempt numbers', async () => {
+  const id = await signup('Bela');
+  const both = await Promise.all([finish(id, '2'), finish(id, '2')]);
+  assert.deepStrictEqual(both.map(r => r.data.attempt_no).sort(), [1, 2]);
+});
+
+test('daily streak grows on the next day and cannot be faked with old dates', async () => {
+  const id = await signup('Chirag');
+  assert.strictEqual((await finish(id, '1', { local_date: day(-1) })).data.player.daily_streak, 1);
+  assert.strictEqual((await finish(id, '1')).data.player.daily_streak, 2);
+  assert.strictEqual((await finish(id, '1')).data.player.daily_streak, 2);
+  await finish(id, '1', { local_date: day(-30) });
+  assert.strictEqual((await call('GET', '/api/player', { id })).data.daily_streak, 2);
+});
+
+test('leaderboard tabs rank by points and always include my own place', async () => {
+  const id = await signup('Divya');
+  await finish(id, '3a');
+  const l3 = (await call('GET', '/api/leaderboard?tab=3', { id })).data;
+  assert.deepStrictEqual(l3.rows, [{ rank: 1, name: 'Divya', points: 175, is_me: true }]);
+  const l1 = (await call('GET', '/api/leaderboard?tab=1', { id })).data;
+  assert.deepStrictEqual(l1.rows.map(r => r.name), ['Chirag', 'Asha']);
+  assert.deepStrictEqual(l1.me, { name: 'Divya', points: 0, rank: 3 });
+  const overall = (await call('GET', '/api/leaderboard')).data;
+  assert.deepStrictEqual(overall.rows.map(r => r.points), [...overall.rows.map(r => r.points)].sort((a, b) => b - a));
+  assert.strictEqual(overall.me, null);
+  assert.ok(!JSON.stringify(overall).includes(id), 'account ids are never sent to other people');
+});
+
+test('levels passed in the old app stay open', async () => {
+  const id = await signup('Esha');
+  fake.state.users.find(u => u.id === id).user_metadata.level_scores = { 1: { percentage: 82 }, 2: { percentage: 60 } };
+  const { data } = await call('GET', '/api/player', { id });
+  assert.deepStrictEqual(data.levels, { 1: { attempts: 0, best: 0, points: 0, passed: true } });
+  assert.strictEqual(data.total_points, 0);
+});
+
+test('bad requests are refused', async () => {
+  const id = await signup('Farah');
+  assert.strictEqual((await finish(id, '4', { answers: {} }).catch(e => e)).status, 400);
+  assert.strictEqual((await finish(id, '1', { answers: { Q1: 'A' } })).status, 400);
+  assert.strictEqual((await finish(crypto.randomUUID(), '1')).status, 401);
+  assert.strictEqual((await call('GET', '/api/leaderboard?tab=9')).status, 400);
+});
+
+test('before the SQL is run, the app is told setup is needed', async () => {
+  const id = await signup('Gita');
+  fake.state.tables = false;
+  const r = await finish(id, '1');
+  fake.state.tables = true;
+  assert.strictEqual(r.status, 503);
+  assert.strictEqual(r.data.code, 'setup_needed');
+});
+
+test('a wrong password is refused and never changes the account', async () => {
+  const id = await signup('Hari');
+  const login = (student_name, password) => call('POST', '/api/auth/login', { body: { student_name, password } });
+  assert.strictEqual((await login('Hari', 'wrong-password')).status, 401);
+  assert.strictEqual((await login('Hari', 'wrong-password')).status, 401); // still refused the second time
+  assert.strictEqual((await login('Nobody', 'secret1')).status, 401);
+  const ok = await login('Hari', 'secret1');
+  assert.strictEqual(ok.status, 200);
+  assert.strictEqual(ok.data.student_id, id);
+});
+
+test('without a key the server stops with a clear message', () => {
+  const { execFileSync } = require('node:child_process');
+  const out = execFileSync(process.execPath, ['-e', `
+    const res = { setHeader() {}, status(c) { this.c = c; return this; }, json(d) { console.log(this.c, d.error); } };
+    require('./api/index.js')({ method: 'GET', url: '/api/leaderboard', headers: {} }, res);`],
+  { cwd: require('node:path').join(__dirname, '..'), env: { PATH: process.env.PATH }, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+  assert.match(out, /^500 The server is not set up yet/);
+});
+
+test('no secret key is written in the code', () => {
+  const fs = require('node:fs');
+  for (const f of ['api/index.js', 'server.js', 'public/api-client.js', 'public/app.js', '.env.example']) {
+    assert.doesNotMatch(fs.readFileSync(require('node:path').join(__dirname, '..', f), 'utf8'), /eyJ[\w-]{20,}|sb_secret_\w{8,}/, f);
+  }
+});

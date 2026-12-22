@@ -1,5 +1,5 @@
 -- ============================================================
--- LearnWise × Kraftshala — Complete Supabase Schema
+-- LearnWise: original Supabase schema (points, streaks and leaderboard are in supabase/)
 -- Run this entire script in your Supabase SQL Editor
 -- ============================================================
 
