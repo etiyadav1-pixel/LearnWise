@@ -252,10 +252,9 @@
   function levelButton(p, key) {
     var level = content.byKey(key), info = p.levels[key], open = isOpen(p, key), tries = attemptsOf(p, key);
     if (!open) return '<span class="locked">' + icon('lock') + 'Score ' + config.unlockPercent + '% in ' + esc(content.levels[ORDER.indexOf(key) - 1].name) + ' to open</span>';
-    var share = rules.attemptMultiplier(tries + 1) * 100;
     return (tries ? '<span class="best">Best ' + info.best + '% · ' + num(info.points) + ' points</span>' : (info ? '<span class="best">Passed before</span>' : '')) +
       '<button type="button" class="' + (info && info.passed ? 'btn-outline' : 'btn-primary') + '" data-play="' + key + '" aria-label="' +
-      (tries ? 'Retake ' : 'Start ') + esc(level.name) + '">' + (tries ? 'Retake for ' + share + '% points' : 'Start') + '</button>';
+      (tries ? 'Retake ' : 'Start ') + esc(level.name) + '">' + (tries ? 'Retake' : 'Start') + '</button>';
   }
 
   function renderLevels() {
@@ -585,7 +584,6 @@
     if (!result) { location.replace('#levels'); return; }
     var g = result.grade, p = progress();
     var next = content.levels[ORDER.indexOf(result.level.key) + 1];
-    var nextShare = rules.attemptMultiplier(result.attemptNo + 1) * 100;
     show('results',
       '<div class="results-head">' + LW.mascot(g.passed ? 'happy' : 'think') + '<div><p class="kicker">' + esc(result.level.name) + ' · attempt ' + result.attemptNo + '</p>' +
       '<h1>' + (g.percentage === 100 ? 'Perfect score!' : g.passed ? 'You passed!' : 'Almost there') + '</h1>' +
@@ -598,7 +596,7 @@
       topicList('To work on', 'work-on', g.to_work_on, 'Nothing. You got everything right!') + '</div>' +
       '<div class="row">' +
       (next && (g.passed || isOpen(p, next.key)) ? '<button type="button" class="btn-primary" data-play="' + next.key + '">Next: ' + esc(next.name) + ' ' + icon('arrow') + '</button>' : '') +
-      '<button type="button" class="' + (g.passed ? 'btn-outline' : 'btn-primary') + '" data-play="' + result.level.key + '">Retake for ' + nextShare + '% points</button>' +
+      '<button type="button" class="' + (g.passed ? 'btn-outline' : 'btn-primary') + '" data-play="' + result.level.key + '">Retake</button>' +
       '<a class="btn-outline" href="#levels">All levels</a></div>');
   }
 
