@@ -8,6 +8,11 @@ Agreed December 2026. The live settings are in `public/config.js`.
 - **Levels page:** a pen-drawn path. Done is green with a tick, current is yellow with the mascot standing on it, locked is a dashed outline. Tapping a circle opens a card with Start or Retake.
 - **Small phones:** checked at 375×667 and 390×844. Every question fits without scrolling, before and after answering. Long explanations scroll, with the Next button always in view.
 - **Vibration:** 30 ms for right, 40-60-40 for wrong, 60-40-120 for a finished level. The sound button turns it off too. iPhones do not support it.
+- **Results screen:** every score gets confetti for about 3 seconds, to support the learner. The sound grows with the score: a short brass ta-da below 90%, a trumpet fanfare for 90–99%, trumpets with a cheering crowd for 100%. Reduced motion gets a still burst. Below 70% still does not open the next level.
+- **Result sounds:** in `public/assets/sounds/`, all CC0 from Freesound, trimmed and mixed.
+  - `good.m4a`: "Tada Fanfare A" by plasterbrain (https://freesound.org/people/plasterbrain/sounds/397355/)
+  - `great.m4a`: "Success Fanfare Trumpets" by FunWithSound (https://freesound.org/people/FunWithSound/sounds/456966/)
+  - `perfect.m4a`: the same trumpets with "Clapping Large Crowd at Choir Concert 18" by pluralz (https://freesound.org/people/pluralz/sounds/735578/)
 - **Name:** LearnWise for now, set once in `public/config.js`.
 - **Timer per question:** Level 1 20s, Level 2 35s, Level 3 45s. Time out counts as wrong.
 - **Unlock:** 70% opens the next level.

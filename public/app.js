@@ -76,14 +76,14 @@
     thud: [[0, 0.2, 190, 0.3, 'triangle', 70]],
     fanfare: [[0, 0.14, 523, 0.12, 'triangle'], [0.11, 0.14, 659, 0.12, 'triangle'], [0.22, 0.14, 784, 0.12, 'triangle'],
       [0.35, 0.6, 1047, 0.13, 'triangle'], [0.35, 0.6, 784, 0.07, 'triangle'], [0.35, 0.6, 659, 0.07, 'triangle']],
-    tryAgain: [[0, 0.22, 392, 0.1, 'triangle'], [0.14, 0.35, 440, 0.1, 'triangle']],
     chest: [[0, 0.12, 784, 0.1, 'sine'], [0.07, 0.12, 988, 0.1, 'sine'], [0.14, 0.12, 1319, 0.1, 'sine'], [0.21, 0.5, 1976, 0.1, 'sine']]
   };
   // Vibration in milliseconds: buzz, pause, buzz. Phones that cannot vibrate skip it.
   var BUZZ = { ding: 30, thud: [40, 60, 40], fanfare: [60, 40, 120] };
-  function play(name) {
+  function buzz(name) { if (BUZZ[name] && navigator.vibrate) navigator.vibrate(BUZZ[name]); }
+  function play(name, still) {
     if (!soundOn) return; // mute turns off sound and vibration together
-    if (BUZZ[name] && navigator.vibrate) navigator.vibrate(BUZZ[name]);
+    if (!still) buzz(name);
     try {
       openAudio();
       SOUNDS[name].forEach(function (n) {
@@ -98,6 +98,42 @@
         o.stop(end + 0.02);
       });
     } catch (e) { /* no sound available */ }
+  }
+  // One recording for each kind of result, bigger for a better score. They are fetched when a level
+  // starts, so they are ready in time. If one cannot play, the built-in fanfare plays instead.
+  var clips = {}, playing = null;
+  function resultSound(percentage) { return percentage === 100 ? 'perfect' : percentage >= 90 ? 'great' : 'good'; }
+  function loadClip(name) {
+    if (clips[name]) return clips[name];
+    clips[name] = fetch('assets/sounds/' + name + '.m4a').then(function (reply) {
+      if (!reply.ok) throw new Error('No sound file');
+      return reply.arrayBuffer();
+    }).then(function (bytes) {
+      openAudio();
+      return new Promise(function (done, failed) { audio.decodeAudioData(bytes, done, failed); });
+    });
+    clips[name].catch(function () { clips[name] = null; }); // try again next time
+    return clips[name];
+  }
+  function celebrate(name) {
+    if (!soundOn) return;
+    buzz('fanfare');
+    var asked = Date.now();
+    function wanted() { return soundOn && screen === 'results' && Date.now() - asked < 1000; } // not muted, gone or too late
+    loadClip(name).then(function (buffer) {
+      if (!wanted()) return;
+      openAudio();
+      var volume = audio.createGain();
+      volume.gain.value = 0.7;
+      playing = audio.createBufferSource();
+      playing.buffer = buffer;
+      playing.connect(volume).connect(audio.destination);
+      playing.start();
+    }).catch(function () { if (wanted()) play('fanfare', true); });
+  }
+  function hush() {
+    if (playing) playing.stop();
+    playing = null;
   }
   function soundButton() {
     return '<button type="button" class="icon-btn" data-sound aria-pressed="' + soundOn + '" aria-label="Sound and vibration">' + icon(soundOn ? 'sound' : 'mute') + '</button>';
@@ -117,14 +153,67 @@
     });
   }
 
-  // Paper confetti bursts out from the trophy and settles around the heading, never behind its words.
+  var PAPERS = ['#FFD21F', '#F0533F', '#3E8EED', '#4DB848', '#6CC3C7'];
+  function lessMotion() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  // Confetti rains from the top, with a few pieces popping off the mascot, then fades. It is drawn
+  // over the page on its own canvas, lets taps through, and is gone after about 3 seconds.
+  function confettiFall() {
+    if (lessMotion() || document.hidden) return;
+    var FALL = 2.5, FADE = 0.5; // seconds
+    var sheet = document.createElement('canvas'), pen = sheet.getContext('2d');
+    var w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    var from = $('.results-head .mascot').getBoundingClientRect();
+    var pull = h * 0.75; // gravity, so the fall takes the same time on any screen
+    function spread(low, high) { return low + Math.random() * (high - low); }
+    sheet.className = 'confetti-fall';
+    sheet.setAttribute('aria-hidden', 'true');
+    sheet.width = w * dpr;
+    sheet.height = h * dpr;
+    pen.scale(dpr, dpr);
+    var total = w < 760 ? 90 : 150, bits = [];
+    for (var i = 0; i < total; i++) {
+      var pop = i % 6 === 0; // one in six comes from the mascot
+      bits.push({
+        x: pop ? from.left + from.width / 2 : spread(0, w), y: pop ? from.top + from.height * 0.4 : -14,
+        vx: pop ? spread(-150, 190) : spread(-35, 35), vy: pop ? spread(-0.5, -0.2) * h : spread(0.02, 0.3) * h,
+        wait: pop ? 0 : Math.pow(Math.random(), 1.6) * 0.9,
+        turn: spread(0, 6.3), spin: spread(-4, 4), sway: spread(8, 22), beat: spread(2, 4), size: spread(7, 11),
+        round: i % 4 === 0, color: PAPERS[i % PAPERS.length]
+      });
+    }
+    document.body.append(sheet);
+    var start = performance.now();
+    requestAnimationFrame(function step(now) {
+      var t = Math.max(0, now - start) / 1000;
+      if (t > FALL + FADE || screen !== 'results') { sheet.remove(); return; }
+      pen.clearRect(0, 0, w, h);
+      pen.globalAlpha = Math.min(1, (FALL + FADE - t) / FADE);
+      bits.forEach(function (b) {
+        var age = t - b.wait;
+        if (age < 0) return;
+        pen.save();
+        pen.translate(b.x + b.vx * age + Math.sin(age * b.beat) * b.sway, b.y + b.vy * age + pull * age * age / 2);
+        pen.rotate(b.turn + b.spin * age);
+        pen.fillStyle = b.color;
+        pen.beginPath();
+        if (b.round) pen.arc(0, 0, b.size / 2, 0, 6.3);
+        else pen.rect(-b.size / 2, -b.size * 0.7, b.size, b.size * 1.4);
+        pen.fill();
+        pen.restore();
+      });
+      requestAnimationFrame(step);
+    });
+  }
+
+  // A still burst around the heading, for devices that ask for less motion.
   function confetti() {
     var html = '';
     for (var i = 0; i < 48; i++) {
       var x = Math.random() * 97, y = Math.random() * 9 + (i % 4 < 2 ? 0 : 88); // along the top and the bottom
       if (i % 4 === 3) { x = Math.random() * 28; y = Math.random() * 90; }      // behind the mascot
       html += '<i style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%;--turn-by:' + Math.round(Math.random() * 360) +
-        'deg;--c:' + ['#FFD21F', '#F0533F', '#3E8EED', '#4DB848', '#6CC3C7'][i % 5] + '"></i>';
+        'deg;--c:' + PAPERS[i % PAPERS.length] + '"></i>';
     }
     return '<div class="confetti" aria-hidden="true">' + html + '</div>';
   }
@@ -484,6 +573,7 @@
       index: 0, phase: 'question', answers: {}, combo: 0, points: 0
     };
     result = null;
+    if (soundOn) ['good', 'great', 'perfect'].forEach(loadClip);
     if (location.hash === '#play') askQuestion(); else location.hash = '#play';
   }
 
@@ -810,7 +900,7 @@
     var first = !result.seen;
     result.seen = true;
     var turnMs = show('results',
-      '<div class="results-head">' + soundButton() + (g.passed ? confetti() : '') + LW.mascot(g.passed ? 'trophy' : 'think') + '<div><p class="kicker">' + esc(result.level.name) + ' · attempt ' + result.attemptNo + '</p>' +
+      '<div class="results-head">' + soundButton() + (lessMotion() ? confetti() : '') + LW.mascot(g.passed ? 'trophy' : 'think') + '<div><p class="kicker">' + esc(result.level.name) + ' · attempt&nbsp;' + result.attemptNo + '</p>' +
       '<h1>' + (g.percentage === 100 ? 'Perfect score!' : g.passed ? 'You passed!' : 'Almost there') + '</h1>' +
       '<p>You got ' + g.correct + ' of ' + g.total + ' right.' + (g.passed ? '' : ' You need ' + config.unlockPercent + '%' + (next ? ' to open ' + esc(next.name) + '.' : ' to pass.')) + '</p></div></div>' +
       '<dl class="stats"><div><dt>XP earned</dt><dd id="earned">' + num(xp) + '</dd></div><div><dt>Accuracy</dt><dd>' + g.percentage + '%</dd></div>' +
@@ -828,7 +918,8 @@
     if (turnMs) $('#earned').textContent = '0';
     setTimeout(function () {
       if (screen !== 'results') return;
-      play(g.passed ? 'fanfare' : 'tryAgain');
+      celebrate(resultSound(g.percentage)); // every finished level is celebrated, whatever the score
+      confettiFall();
       if (turnMs) countUp($('#earned'), 0, xp);
     }, turnMs);
   }
@@ -909,6 +1000,7 @@
       location.hash = leavingTo;
     } else if ('sound' in el.dataset) {
       soundOn = !soundOn;
+      if (!soundOn) hush();
       api.write('learnwise_audio', soundOn ? 'on' : 'off');
       el.setAttribute('aria-pressed', soundOn);
       el.innerHTML = icon(soundOn ? 'sound' : 'mute');
