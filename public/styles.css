@@ -53,7 +53,12 @@ main:focus { outline: none; }
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 22px 22px;
 }
-.curl { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; filter: drop-shadow(-2px -2px 3px rgba(14, 27, 61, .2)); pointer-events: none; }
+.curl { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; overflow: visible; pointer-events: none; transform-origin: 100% 100%; transition: transform .18s ease-out; }
+.curl-flap { filter: drop-shadow(-1px -1px 2px rgba(14, 27, 61, .22)); }
+.corner { position: absolute; right: 0; bottom: 0; cursor: pointer; touch-action: none; }
+.notebook:has(.corner:hover) .curl { transform: scale(1.15); }
+.curl.nudge { animation: nudge .32s ease-out; }
+@keyframes nudge { 40% { transform: scale(1.22); } 75% { transform: scale(.96); } }
 
 .spiral {
   position: absolute; top: 16px; bottom: 22px; left: -10px; width: 34px; pointer-events: none;
@@ -63,11 +68,11 @@ main:focus { outline: none; }
 .page { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 14px 16px 44px 34px; }
 main { flex: 1; display: flex; flex-direction: column; padding-top: 18px; }
 
-/* ---------- Page turn: a copy of the old page swings away on the spiral side ---------- */
+/* ---------- Page turn: a copy of the old page peels away from its bottom-right corner (see notebook.js) ---------- */
 
-.turning { position: fixed; inset: 0; z-index: 5; overflow: hidden; perspective: 2200px; pointer-events: none; }
-.turning .sheet { position: absolute; display: flex; transform-origin: 0 50%; backface-visibility: hidden; will-change: transform; }
-.turning .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 27, 61, .3), rgba(14, 27, 61, .04) 60%, rgba(14, 27, 61, .16)); }
+.turning { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.turning .sheet { position: absolute; display: flex; }
+.fold { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* ---------- Type ---------- */
 
@@ -261,9 +266,51 @@ legend { padding: 0; }
 .shake { animation: shake .3s; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
+/* ---------- Small rewards. Everything but the idle breathing is under 400ms. ---------- */
+
+.mascot { transform-origin: 50% 95%; }
+.side-mascot .mascot, .results-head .mascot, .empty .mascot, .clue-done .mascot {
+  animation: pop-in .35s var(--wait, 0ms) both cubic-bezier(.3, 1.5, .6, 1), breathe 3.6s calc(var(--wait, 0ms) + .35s) infinite ease-in-out;
+}
+.cheer .mascot, .side-mascot .cheer .mascot { animation: bounce .38s ease-out, breathe 3.6s .4s infinite ease-in-out; }
+.wince .mascot, .side-mascot .wince .mascot { animation: shake .3s, breathe 3.6s .4s infinite ease-in-out; }
+.again .mascot { animation: breathe 3.6s infinite ease-in-out; }
+@keyframes pop-in { from { opacity: 0; transform: scale(.5); } }
+@keyframes breathe { 50% { transform: scale(1.02); } }
+@keyframes bounce { 30% { transform: translateY(-14%) scale(.98, 1.04); } 60% { transform: translateY(0) scale(1.05, .94); } 80% { transform: translateY(-4%); } }
+
+.option.pop { animation: pop .35s ease-out; }
+@keyframes pop { 45% { transform: scale(1.08); } }
+.option.right { box-shadow: 0 0 0 3px rgba(94, 190, 60, .45), 0 0 20px 4px rgba(94, 190, 60, .55); }
+.xp-float { position: absolute; right: 12px; top: -17px; z-index: 1; padding: 1px 12px; border: 2px solid var(--ink); border-radius: 99px; background: var(--marker); font-weight: 800; font-size: 17px; animation: float-up .38s ease-out; }
+@keyframes float-up { from { opacity: 0; transform: translateY(38px) scale(.7); } }
+
+.reply { margin-top: 14px; }
+.reply .feedback { margin-top: 0; }
+.streak-banner { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 3px 16px 1px; background: #FFC933; border: 2.5px solid var(--ink); border-radius: var(--sketch); font-family: var(--hand); font-weight: 700; font-size: 22px; line-height: 1.4; animation: banner .35s cubic-bezier(.3, 1.6, .6, 1); }
+@keyframes banner { from { opacity: 0; transform: scale(.4) rotate(-8deg); } }
+
+.confetti { position: absolute; inset: -16px -6px -14px; z-index: -1; pointer-events: none; }
+.confetti i { position: absolute; width: 8px; height: 12px; border-radius: 2px; background: var(--c); transform: rotate(var(--turn-by)); animation: burst .39s var(--wait, 0ms) both cubic-bezier(.1, .7, .3, 1); }
+.confetti i:nth-child(3n) { width: 9px; height: 9px; border-radius: 50%; }
+@keyframes burst { from { left: 52px; top: 50%; opacity: 0; transform: scale(.3); } }
+
+.chest { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; margin: 4px 0 0; padding: 8px 16px; border: 2.5px solid var(--ink); border-radius: var(--sketch); background: #FFF0B0; text-align: left; font-size: 17px; animation: banner .35s var(--wait, 0ms) both cubic-bezier(.3, 1.6, .6, 1); }
+button.chest { cursor: pointer; }
+button.chest:hover { background: var(--marker); }
+.chest svg { width: 72px; flex: none; }
+.chest b { display: block; font-family: var(--hand); font-size: 21px; line-height: 1.25; }
+.chest.open { animation: pop .35s ease-out; }
+
+.again .confetti i, .again button.chest { animation: none; }
+
+/* Nothing on the copy of the old page moves by itself. */
+.turning .sheet * { animation: none !important; transition: none !important; }
+
 /* ---------- Results ---------- */
 
-.results-head { display: flex; align-items: center; gap: 12px; }
+.results-head [data-sound] { position: absolute; right: -10px; top: -10px; }
+.results-head { position: relative; z-index: 0; display: flex; align-items: center; gap: 12px; }
 .results-head .mascot { width: 104px; flex: none; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 10px; }
 .stats div { padding: 8px 14px; background: var(--aqua-soft); border-radius: 12px; }
@@ -298,11 +345,17 @@ legend { padding: 0; }
 
 /* ---------- Laptop and tablet ---------- */
 
+@media (max-width: 759px) {
+  .answered .side-mascot { display: none; }
+  .reply { display: flex; align-items: center; gap: 10px; }
+  .reply-face { flex: none; width: 92px; }
+}
+
 @media (min-width: 760px) {
+  .reply-face { display: none; }
   .desk { padding: 14px 16px 16px 30px; }
   .notebook { min-height: calc(100dvh - 30px); }
   .spiral { left: -20px; width: 58px; top: 26px; bottom: 34px; background-size: 58px 36px; }
-  .curl { width: 78px; height: 78px; }
   /* On wide screens the paper fills the window and the words stay a comfortable width in the middle. */
   .page { padding: 24px max(56px, calc((100% - 1160px) / 2)) 56px max(70px, calc((100% - 1160px) / 2)); }
   main { padding-top: 22px; }

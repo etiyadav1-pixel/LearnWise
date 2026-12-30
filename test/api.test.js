@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const http = require('node:http');
 const { createFakeSupabase } = require('./fake-supabase.js');
 const content = require('../public/content.js');
+const rules = require('../public/game-rules.js');
 
 const listen = server => new Promise(done => server.listen(0, '127.0.0.1', () => done(`http://127.0.0.1:${server.address().port}`)));
 const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
@@ -33,13 +34,20 @@ async function call(method, path, { id, body, date = day(0) } = {}) {
 }
 const signup = async name => (await call('POST', '/api/auth/signup', { body: { student_name: name, password: 'secret1' } })).data.student_id;
 const right = key => Object.fromEntries(content.byKey(key).questions.map(q => [q.id, q.correct]));
+// An attempt key that does, or does not, win the surprise chest.
+const keyFor = lucky => {
+  for (;;) {
+    const key = crypto.randomUUID();
+    if (Boolean(rules.chestBonus({ passed: true }, key)) === lucky) return key;
+  }
+};
 const finish = (id, level, extra = {}) => call('POST', '/api/complete-level', {
-  id, date: extra.local_date, body: { attempt_key: crypto.randomUUID(), level, answers: content.byKey(level) ? right(level) : {}, local_date: day(0), ...extra }
+  id, date: extra.local_date, body: { attempt_key: keyFor(false), level, answers: content.byKey(level) ? right(level) : {}, local_date: day(0), ...extra }
 });
 
 test('retakes add 100%, 50%, 25%, and a repeated save counts once', async () => {
   const id = await signup('Asha');
-  const key = crypto.randomUUID();
+  const key = keyFor(false);
   assert.strictEqual((await finish(id, '1', { attempt_key: key })).data.points, 450);
   assert.strictEqual((await finish(id, '1', { attempt_key: key })).data.attempt_no, 1);
   assert.strictEqual((await finish(id, '1')).data.points, 225);
@@ -47,6 +55,13 @@ test('retakes add 100%, 50%, 25%, and a repeated save counts once', async () => 
   const { data } = await call('GET', '/api/player', { id });
   assert.strictEqual(data.total_points, 450 + 225 + 113);
   assert.deepStrictEqual(data.levels['1'], { attempts: 3, best: 100, points: 788, passed: true });
+});
+
+test('a lucky level saves 20 bonus XP, but only when it is passed', async () => {
+  const id = await signup('Lucky');
+  assert.strictEqual((await finish(id, '2', { attempt_key: keyFor(true) })).data.points, 325 + 20);
+  const wrong = Object.fromEntries(Object.keys(right('2')).map(q => [q, null]));
+  assert.strictEqual((await finish(id, '2', { attempt_key: keyFor(true), answers: wrong })).data.points, 0);
 });
 
 test('two saves at the same moment get different attempt numbers', async () => {

@@ -50,6 +50,11 @@
     };
   }
 
+  // Bonus XP for a passed level. It depends only on the attempt key, so browser and server always agree.
+  function chestBonus(grade, attemptKey) {
+    return grade.passed && parseInt(attemptKey.slice(0, 8), 16) % config.chestOneIn === 0 ? config.chestXp : 0;
+  }
+
   // Whole days from date a to date b, both 'YYYY-MM-DD'.
   function daysBetween(a, b) {
     return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
@@ -72,6 +77,7 @@
     questionPoints: questionPoints,
     attemptMultiplier: attemptMultiplier,
     gradeLevel: gradeLevel,
+    chestBonus: chestBonus,
     daysBetween: daysBetween,
     nextStreak: nextStreak,
     visibleStreak: visibleStreak

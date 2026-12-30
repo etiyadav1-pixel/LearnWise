@@ -53,6 +53,12 @@ test('a topic is mastered only if every question on it was right', () => {
   assert.ok(!g.mastered.includes('CPA from CPM, CTR & CVR'));
 });
 
+test('about 1 in 5 passed levels wins the chest', () => {
+  let won = 0;
+  for (let i = 0; i < 5000; i++) if (rules.chestBonus({ passed: true }, require('node:crypto').randomUUID())) won++;
+  assert.ok(won > 850 && won < 1150, won + ' of 5000');
+});
+
 test('daily streak', () => {
   assert.deepStrictEqual(rules.nextStreak(0, null, '2026-12-22'), { streak: 1, last: '2026-12-22' });
   assert.strictEqual(rules.nextStreak(1, '2026-12-22', '2026-12-22').streak, 1); // same day

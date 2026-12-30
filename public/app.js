@@ -70,21 +70,60 @@
       noise.start(t);
     } catch (e) { /* no sound available */ }
   }
-  function beep(notes) {
+  // Each note: [start, length, pitch, loudness, shape, pitch it slides to]. Times are in seconds.
+  var SOUNDS = {
+    ding: [[0, 0.35, 1175, 0.14, 'sine'], [0.07, 0.45, 1760, 0.12, 'sine'], [0.07, 0.25, 3520, 0.025, 'sine']],
+    thud: [[0, 0.2, 190, 0.3, 'triangle', 70]],
+    fanfare: [[0, 0.14, 523, 0.12, 'triangle'], [0.11, 0.14, 659, 0.12, 'triangle'], [0.22, 0.14, 784, 0.12, 'triangle'],
+      [0.35, 0.6, 1047, 0.13, 'triangle'], [0.35, 0.6, 784, 0.07, 'triangle'], [0.35, 0.6, 659, 0.07, 'triangle']],
+    tryAgain: [[0, 0.22, 392, 0.1, 'triangle'], [0.14, 0.35, 440, 0.1, 'triangle']],
+    chest: [[0, 0.12, 784, 0.1, 'sine'], [0.07, 0.12, 988, 0.1, 'sine'], [0.14, 0.12, 1319, 0.1, 'sine'], [0.21, 0.5, 1976, 0.1, 'sine']]
+  };
+  function play(name) {
     if (!soundOn) return;
     try {
       openAudio();
-      notes.forEach(function (freq, i) {
-        var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.09;
-        o.type = 'triangle';
-        o.frequency.value = freq;
-        g.gain.setValueAtTime(0.12, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      SOUNDS[name].forEach(function (n) {
+        var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + n[0], end = t + n[1];
+        o.type = n[4];
+        o.frequency.setValueAtTime(n[2], t);
+        if (n[5]) o.frequency.exponentialRampToValueAtTime(n[5], end);
+        g.gain.setValueAtTime(n[3], t);
+        g.gain.exponentialRampToValueAtTime(0.001, end);
         o.connect(g).connect(audio.destination);
         o.start(t);
-        o.stop(t + 0.24);
+        o.stop(end + 0.02);
       });
     } catch (e) { /* no sound available */ }
+  }
+  function soundButton() {
+    return '<button type="button" class="icon-btn" data-sound aria-pressed="' + soundOn + '" aria-label="Sound">' + icon(soundOn ? 'sound' : 'mute') + '</button>';
+  }
+
+  // ---------- Motion ----------
+
+  // Counts a number up on the spot. Jumps straight there when the device asks for less motion.
+  function countUp(el, from, to) {
+    if (!el) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) { el.textContent = num(to); return; }
+    var start = performance.now();
+    requestAnimationFrame(function step(now) {
+      var t = Math.min(1, Math.max(0, now - start) / 380);
+      el.textContent = num(Math.round(from + (to - from) * t));
+      if (t < 1) requestAnimationFrame(step);
+    });
+  }
+
+  // Paper confetti bursts out from the trophy and settles around the heading, never behind its words.
+  function confetti() {
+    var html = '';
+    for (var i = 0; i < 48; i++) {
+      var x = Math.random() * 97, y = Math.random() * 9 + (i % 4 < 2 ? 0 : 88); // along the top and the bottom
+      if (i % 4 === 3) { x = Math.random() * 28; y = Math.random() * 90; }      // behind the mascot
+      html += '<i style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%;--turn-by:' + Math.round(Math.random() * 360) +
+        'deg;--c:' + ['#FFD21F', '#F0533F', '#3E8EED', '#4DB848', '#6CC3C7'][i % 5] + '"></i>';
+    }
+    return '<div class="confetti" aria-hidden="true">' + html + '</div>';
   }
 
   // ---------- Progress ----------
@@ -99,9 +138,10 @@
       var l = p.levels[item.level] = p.levels[item.level] || { attempts: 0, best: 0, points: 0, passed: false };
       l.attempts += 1;
       l.best = Math.max(l.best, g.percentage);
-      l.points += g.points;
+      var earned = g.points + rules.chestBonus(g, item.attempt_key);
+      l.points += earned;
       l.passed = l.passed || g.passed;
-      p.total_points += g.points;
+      p.total_points += earned;
     });
     return p;
   }
@@ -162,11 +202,11 @@
       '<button type="button" class="icon-btn" data-ask-leave aria-label="Leave this level">' + icon('close') + '</button>' +
       '<div class="hud-progress"><span>' + esc(run.level.name) + ' · ' + (run.index + 1) + ' of ' + total + '</span>' +
       '<div class="bar"><i style="width:' + ((run.index + (asking ? 0 : 1)) / total) * 100 + '%"></i></div></div>' +
-      '<button type="button" class="icon-btn" data-sound aria-pressed="' + soundOn + '" aria-label="Sound">' + icon(soundOn ? 'sound' : 'mute') + '</button>' +
+      soundButton() +
       '<div class="hud-stats">' +
       (asking ? '<span class="chip chip-time" id="timer" role="timer">' + icon('clock') + '<b></b></span>' : '') +
       '<span class="chip chip-combo' + (run.combo > 1 ? ' hot' : '') + '">' + icon('flame') + 'Combo <b>' + run.combo + '</b></span>' +
-      '<span class="chip">' + icon('star') + '<b>' + num(livePoints()) + '</b> points</span></div>';
+      '<span class="chip">' + icon('star') + '<b id="xp">' + num(livePoints()) + '</b> XP</span></div>';
   }
 
   // ---------- Screens outside a level ----------
@@ -179,9 +219,11 @@
       // Sound only where the mute button is: in a level, and on the way to its results.
       if (run || name === 'results') paperSound();
     }
+    // A redraw of the page already on show must not replay its entrance.
+    main.className = 'screen screen-' + name + (page === shownPage ? ' again' : '');
+    main.style.setProperty('--wait', turnMs + 'ms'); // entrances start once the page has turned
     shownPage = page;
     screen = name;
-    main.className = 'screen screen-' + name;
     main.innerHTML = html;
     if (run) renderHud(); else renderNav();
     window.scrollTo(0, 0);
@@ -207,10 +249,10 @@
       '<h2>Who it is for</h2><p>Students and anyone starting out in digital marketing. You do not need any experience.</p>' +
       '<h2>How it works</h2><ul class="ticks">' +
       '<li>Answer each question before the timer runs out.</li>' +
-      '<li>A right answer earns ' + config.basePoints + ' points. Each one in a row adds ' + config.comboStep + ' more.</li>' +
+      '<li>A right answer earns ' + config.basePoints + ' XP. Each one in a row adds ' + config.comboStep + ' more.</li>' +
       '<li>After every question you see why the answer is right.</li>' +
       '<li>Score ' + config.unlockPercent + '% to open the next level.</li>' +
-      '<li>You can retake a level for ' + config.attemptMultipliers[1] * 100 + '% of the points, then ' + config.attemptMultipliers[2] * 100 + '% after that.</li>' +
+      '<li>You can retake a level for ' + config.attemptMultipliers[1] * 100 + '% of the XP, then ' + config.attemptMultipliers[2] * 100 + '% after that.</li>' +
       '<li>Finish a level each day to grow your daily streak.</li></ul></div>' +
       '<div class="side-mascot">' + LW.mascot('happy') + '</div></div>');
   }
@@ -252,7 +294,7 @@
   function levelButton(p, key) {
     var level = content.byKey(key), info = p.levels[key], open = isOpen(p, key), tries = attemptsOf(p, key);
     if (!open) return '<span class="locked">' + icon('lock') + 'Score ' + config.unlockPercent + '% in ' + esc(content.levels[ORDER.indexOf(key) - 1].name) + ' to open</span>';
-    return (tries ? '<span class="best">Best ' + info.best + '% · ' + num(info.points) + ' points</span>' : (info ? '<span class="best">Passed before</span>' : '')) +
+    return (tries ? '<span class="best">Best ' + info.best + '% · ' + num(info.points) + ' XP</span>' : (info ? '<span class="best">Passed before</span>' : '')) +
       '<button type="button" class="' + (info && info.passed ? 'btn-outline' : 'btn-primary') + '" data-play="' + key + '" aria-label="' +
       (tries ? 'Retake ' : 'Start ') + esc(level.name) + '">' + (tries ? 'Retake' : 'Start') + '</button>';
   }
@@ -263,7 +305,7 @@
     sync().then(function () { if (screen === 'levels' && !run) draw(''); }).catch(function (e) {
       if (e.code === 'login_needed') { api.logout(); player = null; location.hash = '#login'; return; }
       if (screen !== 'levels' || run) return;
-      draw(e.code === 'setup_needed' ? 'Points and streaks are not switched on yet. You can still play, and results are kept on this device.' : e.message);
+      draw(e.code === 'setup_needed' ? 'XP and streaks are not switched on yet. You can still play, and results are kept on this device.' : e.message);
     });
 
     function draw(message) {
@@ -280,7 +322,7 @@
       show('levels',
         '<div class="levels-head"><h1>Hi, ' + esc(api.session.name || 'there') + '!</h1><div class="chips">' +
         '<span class="chip">' + icon('flame') + '<b>' + p.daily_streak + '</b> day streak</span>' +
-        '<span class="chip">' + icon('star') + '<b>' + num(p.total_points) + '</b> points</span></div></div>' +
+        '<span class="chip">' + icon('star') + '<b>' + num(p.total_points) + '</b> XP</span></div></div>' +
         (message ? '<p class="notice" role="status">' + esc(message) + '</p>' : '') +
         '<ol class="path">' + stops + '<li class="stop"><span class="stop-num">4</span><div class="card"><h2>Level 4</h2><p>Coming soon.</p></div></li></ol>');
     }
@@ -305,13 +347,13 @@
       if (api.session.id) await api.savePending().catch(function () { /* still show the board */ });
       var data = await api.leaderboard(tab);
       html = (data.me
-        ? '<p class="my-rank"><span class="rank">#' + data.me.rank + '</span><span>You, ' + esc(data.me.name) + '</span><b>' + num(data.me.points) + ' points</b></p>'
+        ? '<p class="my-rank"><span class="rank">#' + data.me.rank + '</span><span>You, ' + esc(data.me.name) + '</span><b>' + num(data.me.points) + ' XP</b></p>'
         : '<p class="notice">Your own rank shows here when you <a href="#login">log in</a>.</p>') +
         (data.rows.length
           ? '<ol class="board">' + data.rows.map(function (r) {
             return '<li class="' + (r.is_me ? 'me' : '') + '"><span class="rank">' + r.rank + '</span><span class="who">' + esc(r.name) + (r.is_me ? ' (you)' : '') + '</span><b>' + num(r.points) + '</b></li>';
           }).join('') + '</ol>'
-          : '<div class="empty">' + LW.mascot('think') + '<p>No points here yet. Finish a level to be the first.</p></div>');
+          : '<div class="empty">' + LW.mascot('think') + '<p>No XP here yet. Finish a level to be the first.</p></div>');
     } catch (e) {
       if (e.code === 'login_needed') { api.logout(); player = null; renderNav(); if (screen === 'leaderboard') loadBoard(); return; }
       html = '<div class="empty">' + LW.mascot('oops') + '<p>' +
@@ -356,8 +398,8 @@
       '<div class="options">' + optionList(q, 'answer') + '</div></fieldset>' +
       '<div id="feedback" role="status"></div>' +
       '<button class="btn-primary" type="submit" disabled>Submit</button></form>' +
-      '<div class="side-mascot"><div id="face">' + LW.mascot('think') + '</div><p class="worth">Worth ' +
-      Math.round(rules.questionPoints(run.combo) * share) + ' points' + (share < 1 ? ' (retake)' : '') + '</p></div></div>');
+      '<div class="side-mascot"><div id="face">' + LW.mascot('think', run.combo >= config.goldCombo) + '</div><p class="worth">Worth ' +
+      Math.round(rules.questionPoints(run.combo) * share) + ' XP' + (share < 1 ? ' (retake)' : '') + '</p></div></div>');
 
     var form = $('form');
     form.onchange = function () { form.querySelector('[type=submit]').disabled = false; };
@@ -392,30 +434,44 @@
   function answer(choice) {
     clearInterval(run.timer);
     var q = question(), ok = choice === q.correct;
-    var share = rules.attemptMultiplier(run.attemptNo), before = livePoints();
+    var before = livePoints();
     run.answers[q.id] = choice;
     run.phase = 'feedback';
     run.wasRight = ok;
     if (ok) { run.points += rules.questionPoints(run.combo); run.combo += 1; } else { run.combo = 0; }
 
+    var earned = livePoints() - before, gold = run.combo >= config.goldCombo;
+
     main.querySelectorAll('.option').forEach(function (el) {
       el.querySelector('input').disabled = true;
+      if (el.dataset.key === q.correct && ok) el.insertAdjacentHTML('beforeend', '<span class="xp-float">+' + earned + ' XP</span>');
+      if (el.dataset.key === choice) el.classList.add(ok ? 'pop' : 'shake');
       if (el.dataset.key === q.correct) { el.classList.add('right'); el.insertAdjacentHTML('beforeend', '<span class="tag">Right answer</span>'); }
       else if (el.dataset.key === choice) { el.classList.add('wrong'); el.insertAdjacentHTML('beforeend', '<span class="tag">Your answer</span>'); }
     });
     var text = ok
-      ? '<b>Correct!</b> +' + (livePoints() - before) + ' points' + (run.combo > 1 ? '. That is ' + run.combo + ' in a row.' : '.')
+      ? '<b>Correct!</b> +' + earned + ' XP.'
       : '<b>' + (choice ? 'Not quite.' : "Time's up.") + '</b> The answer is ' + q.correct + '. Your combo starts again.';
-    $('#feedback').innerHTML = '<p class="feedback ' + (ok ? 'good' : 'bad') + '">' + text + '</p>';
-    $('#face').innerHTML = LW.mascot(ok ? 'happy' : 'oops');
+    var face = '<div class="' + (ok ? 'cheer' : 'wince') + '">' + LW.mascot(ok ? 'happy' : 'oops', gold) + '</div>';
+    // On phones he moves next to the feedback, where the learner is looking.
+    $('#feedback').innerHTML = '<div class="reply"><div class="reply-face">' + face + '</div><div>' +
+      (gold ? '<p class="streak-banner">' + icon('flame') + run.combo + ' in a row!</p>' : '') +
+      '<p class="feedback ' + (ok ? 'good' : 'bad') + '">' + text + '</p></div></div>';
+    $('#face').innerHTML = face;
+    $('.question-layout').classList.add('answered');
     $('.worth').hidden = true;
     var button = $('[type=submit]');
     button.disabled = false;
     button.innerHTML = 'See why ' + icon('arrow');
     button.focus({ preventScroll: true });
     renderHud();
+    countUp(document.getElementById('xp'), before, livePoints());
+    var bar = top.querySelector('.bar i'), full = bar.style.width;
+    bar.style.width = (run.index / run.level.questions.length) * 100 + '%';
+    void bar.offsetWidth; // let the browser see the old width, so the bar slides to the new one
+    bar.style.width = full;
     if (window.innerWidth < 760) button.scrollIntoView({ block: 'end', behavior: 'smooth' });
-    beep(ok ? [523, 659, 784] : [220, 175]);
+    play(ok ? 'ding' : 'thud');
   }
 
   var FUNNEL = [['spend', 'Spend'], ['impressions', 'Impressions'], ['clicks', 'Clicks'], ['conversions', 'Conversions']];
@@ -519,7 +575,7 @@
     run.phase = 'quick';
     var item = question().quick;
     show('quick',
-      '<div class="question-layout"><form class="question" novalidate><p class="kicker">Quick check · just for practice, no points</p>' +
+      '<div class="question-layout"><form class="question" novalidate><p class="kicker">Quick check · just for practice, no XP</p>' +
       '<fieldset><legend><h1>' + esc(item.question) + '</h1></legend><div class="options">' + optionList(item, 'quick') + '</div></fieldset>' +
       '<div id="feedback" role="status"></div><button class="btn-primary" type="submit" disabled>Check</button></form>' +
       '<div class="side-mascot"><div id="face">' + LW.mascot('think') + '</div></div></div>');
@@ -536,12 +592,13 @@
         el.querySelector('input').disabled = true;
         if (el.dataset.key === item.correct) el.classList.add('right');
         else if (el.dataset.key === picked.value) el.classList.add('wrong');
+        if (el.dataset.key === picked.value) el.classList.add(ok ? 'pop' : 'shake');
       });
       $('#feedback').innerHTML = '<p class="feedback ' + (ok ? 'good' : 'bad') + '"><b>' + (ok ? 'You got it!' : 'Not this time.') + '</b> ' + esc(item.why) + '</p>';
-      $('#face').innerHTML = LW.mascot(ok ? 'happy' : 'oops');
+      $('#face').innerHTML = '<div class="' + (ok ? 'cheer' : 'wince') + '">' + LW.mascot(ok ? 'happy' : 'oops') + '</div>';
       button.innerHTML = nextLabel() + ' ' + icon('arrow');
       button.focus({ preventScroll: true });
-      beep(ok ? [523, 659] : [220]);
+      play(ok ? 'ding' : 'thud');
     };
   }
 
@@ -551,7 +608,7 @@
     var steps = content.journey, at = 0;
     var pool = steps.map(function (s) { return s[0]; }).sort(function () { return Math.random() - 0.5; });
     show('activity',
-      '<p class="kicker">User journey · just for practice, no points</p><h1>Put the 8 metrics in order</h1>' +
+      '<p class="kicker">User journey · just for practice, no XP</p><h1>Put the 8 metrics in order</h1>' +
       '<div class="journey"><div><div class="clue card" role="status"></div><div class="pool">' + pool.map(function (m) {
         return '<button type="button" class="btn-outline" data-metric="' + esc(m) + '">' + esc(m) + '</button>';
       }).join('') + '</div></div><ol class="slots">' + steps.map(function () { return '<li><span></span></li>'; }).join('') + '</ol></div>' +
@@ -570,14 +627,14 @@
         void button.offsetWidth; // restart the shake
         button.classList.add('shake');
         showClue('<strong>Not ' + esc(button.dataset.metric) + '.</strong> ');
-        beep([220]);
+        play('thud');
         return;
       }
       slots[at].classList.add('filled');
       slots[at].firstChild.textContent = steps[at][0];
       button.remove();
       at += 1;
-      beep([523, 659]);
+      play('ding');
       if (at < steps.length) { showClue(); return; }
       slots.forEach(function (li) { li.classList.remove('now'); });
       clue.innerHTML = '<div class="clue-done">' + LW.mascot('happy') + '<p><b>That is the full journey!</b> Compare each step with the next to see where people drop off.</p></div>';
@@ -594,6 +651,7 @@
   function finish() {
     var finished = run, key = finished.level.key;
     clearInterval(finished.timer);
+    var attemptKey = api.queueResult(key, finished.answers);
     result = {
       level: finished.level,
       attemptNo: finished.attemptNo,
@@ -601,17 +659,26 @@
       status: 'Saving…'
     };
     var mine = result;
-    var attemptKey = api.queueResult(key, finished.answers);
+    mine.bonus = rules.chestBonus(mine.grade, attemptKey);
+    mine.streak = streakNow();
     run = null;
     location.hash = '#results';
-    beep(mine.grade.passed ? [523, 659, 784, 1047] : [392, 440]);
+    var entrance = new Promise(function (done) { setTimeout(done, 1200); }); // let it finish before any redraw
 
     sync().then(function (saved) {
       var reply = saved[attemptKey];
-      if (reply) { mine.attemptNo = reply.attempt_no; mine.grade.points = reply.points; }
+      if (reply) { mine.attemptNo = reply.attempt_no; mine.grade.points = reply.points - mine.bonus; }
+      mine.streak = player.daily_streak;
       mine.status = '';
     }).catch(function (e) { mine.status = saveMessage(e); })
+      .then(function () { return entrance; })
       .then(function () { if (screen === 'results' && result === mine) renderResults(); });
+  }
+
+  // The streak including the level just finished, before the server has confirmed it.
+  function streakNow() {
+    if (!player) return 1;
+    return player.played_today ? player.daily_streak : player.daily_streak + 1;
   }
 
   function topicList(title, className, topics, empty) {
@@ -623,13 +690,17 @@
     if (!result) { location.replace('#levels'); return; }
     var g = result.grade, p = progress();
     var next = content.levels[ORDER.indexOf(result.level.key) + 1];
-    show('results',
-      '<div class="results-head">' + LW.mascot(g.passed ? 'happy' : 'think') + '<div><p class="kicker">' + esc(result.level.name) + ' · attempt ' + result.attemptNo + '</p>' +
+    var xp = g.points + (result.chestOpen ? result.bonus : 0);
+    var first = !result.seen;
+    result.seen = true;
+    var turnMs = show('results',
+      '<div class="results-head">' + soundButton() + (g.passed ? confetti() : '') + LW.mascot(g.passed ? 'trophy' : 'think') + '<div><p class="kicker">' + esc(result.level.name) + ' · attempt ' + result.attemptNo + '</p>' +
       '<h1>' + (g.percentage === 100 ? 'Perfect score!' : g.passed ? 'You passed!' : 'Almost there') + '</h1>' +
       '<p>You got ' + g.correct + ' of ' + g.total + ' right.' + (g.passed ? '' : ' You need ' + config.unlockPercent + '%' + (next ? ' to open ' + esc(next.name) + '.' : ' to pass.')) + '</p></div></div>' +
-      '<dl class="stats"><div><dt>Score</dt><dd>' + g.percentage + '%</dd></div><div><dt>Points</dt><dd>' + num(g.points) + '</dd></div>' +
-      '<div><dt>Best combo</dt><dd>' + g.best_combo + '</dd></div><div><dt>Daily streak</dt><dd>' + plural(p.daily_streak, 'day') + '</dd></div></dl>' +
-      (g.multiplier < 1 ? '<p class="muted">Retakes earn ' + g.multiplier * 100 + '% of the points.</p>' : '') +
+      '<dl class="stats"><div><dt>XP earned</dt><dd id="earned">' + num(xp) + '</dd></div><div><dt>Accuracy</dt><dd>' + g.percentage + '%</dd></div>' +
+      '<div><dt>Streak kept</dt><dd>' + plural(result.streak, 'day') + '</dd></div><div><dt>Best combo</dt><dd>' + g.best_combo + '</dd></div></dl>' +
+      (result.bonus ? '<div id="chest">' + chest() + '</div>' : '') +
+      (g.multiplier < 1 ? '<p class="muted">Retakes earn ' + g.multiplier * 100 + '% of the XP.</p>' : '') +
       (result.status ? '<p class="notice" role="status">' + esc(result.status) + '</p>' : '') +
       '<div class="topics">' + topicList('Mastered', 'mastered', g.mastered, 'Nothing here yet. Your next try can change that.') +
       topicList('To work on', 'work-on', g.to_work_on, 'Nothing. You got everything right!') + '</div>' +
@@ -637,9 +708,46 @@
       (next && (g.passed || isOpen(p, next.key)) ? '<button type="button" class="btn-primary" data-play="' + next.key + '">Next: ' + esc(next.name) + ' ' + icon('arrow') + '</button>' : '') +
       '<button type="button" class="' + (g.passed ? 'btn-outline' : 'btn-primary') + '" data-play="' + result.level.key + '">Retake</button>' +
       '<a class="btn-outline" href="#levels">All levels</a></div>');
+    if (!first) return;
+    if (turnMs) $('#earned').textContent = '0';
+    setTimeout(function () {
+      if (screen !== 'results') return;
+      play(g.passed ? 'fanfare' : 'tryAgain');
+      if (turnMs) countUp($('#earned'), 0, xp);
+    }, turnMs);
+  }
+
+  // The surprise chest. Its XP is already saved with the level, so opening it is only for fun.
+  function chest() {
+    var open = result.chestOpen;
+    var art = '<svg viewBox="0 0 96 84" aria-hidden="true"><g stroke="#0E1B3D" stroke-width="4" stroke-linejoin="round">' +
+      (open
+        ? '<path d="M14 40L8 18Q48 0 88 18L82 40Z" fill="#8A4B1F"/><path d="M18 42Q48 22 78 42Z" fill="#FFE23D"/><circle cx="36" cy="36" r="6" fill="#FFC81F" stroke-width="2.5"/><circle cx="52" cy="32" r="6" fill="#FFC81F" stroke-width="2.5"/><circle cx="64" cy="37" r="6" fill="#FFC81F" stroke-width="2.5"/>'
+        : '<path d="M12 42V32Q12 12 34 12H62Q84 12 84 32V42Z" fill="#C97B34"/>') +
+      '<rect x="12" y="42" width="72" height="36" rx="5" fill="#C97B34"/><path d="M28 42V78M68 42V78" fill="none"/><rect x="41" y="36" width="14" height="18" rx="3" fill="#FFC81F"/></g></svg>';
+    return open
+      ? '<p class="chest open" role="status">' + art + '<b>+' + result.bonus + ' XP bonus!</b></p>'
+      : '<button type="button" class="chest" data-chest>' + art + '<span><b>Surprise chest!</b>Tap to open it</span></button>';
+  }
+  function openChest() {
+    result.chestOpen = true;
+    $('#chest').innerHTML = chest();
+    countUp($('#earned'), result.grade.points, result.grade.points + result.bonus);
+    play('chest');
   }
 
   // ---------- Moving between screens ----------
+
+  // The page corner does the same as this page's forward button. It never picks or submits an answer.
+  LW.nextPage = function () {
+    var button = null;
+    if (screen === 'home') button = $('.btn-primary');
+    else if (screen === 'results') button = $('a[href="#levels"]');
+    else if (screen === 'explain' || screen === 'activity') button = $('[data-next]:not([hidden])');
+    else if ((screen === 'question' || screen === 'quick') && $('.option input:disabled')) button = $('[type=submit]');
+    if (button) button.click();
+    return Boolean(button);
+  };
 
   var SCREENS = {
     home: renderHome, about: renderAbout, levels: renderLevels,
@@ -672,6 +780,7 @@
     if (el.dataset.play) startLevel(el.dataset.play);
     else if (el.dataset.tab) pickTab(el.dataset.tab);
     else if ('askLeave' in el.dataset) askToLeave('#levels');
+    else if ('chest' in el.dataset) openChest();
     else if ('stay' in el.dataset) dialog.close();
     else if ('leave' in el.dataset) {
       dialog.close();

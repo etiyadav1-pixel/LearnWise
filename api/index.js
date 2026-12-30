@@ -140,7 +140,8 @@ async function completeLevel(learner, body) {
         prefer: 'return=representation',
         body: {
           attempt_key: body.attempt_key, student_id: learner.id, level: level.key, attempt_no: attemptNo,
-          correct: g.correct, total: g.total, percentage: g.percentage, points: g.points,
+          correct: g.correct, total: g.total, percentage: g.percentage,
+          points: g.points + rules.chestBonus(g, body.attempt_key),
           best_combo: g.best_combo, mastered: g.mastered, to_work_on: g.to_work_on
         }
       })).rows[0];

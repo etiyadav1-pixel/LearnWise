@@ -17,17 +17,24 @@
       <div class="paper-shadow"><div class="paper" id="paper"></div></div>
       <svg class="curl" id="curl" viewBox="0 0 80 80" aria-hidden="true">
         <defs>
-          <linearGradient id="curl-shade" x1="0.15" y1="0.15" x2="0.62" y2="0.62">
-            <stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#EDF1F5"/><stop offset="1" stop-color="#B9C4CF"/>
+          <linearGradient id="curl-under" gradientUnits="userSpaceOnUse" x1="40" y1="40" x2="66" y2="66">
+            <stop offset="0" stop-color="#0E1B3D" stop-opacity=".3"/><stop offset="1" stop-color="#0E1B3D" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="curl-shade" gradientUnits="userSpaceOnUse" x1="46" y1="46" x2="12" y2="12">
+            <stop offset="0" stop-color="#C3CDD6"/><stop offset=".16" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#F1F4F6"/><stop offset="1" stop-color="#DCE3E9"/>
           </linearGradient>
         </defs>
-        <path d="M80 0 C66 12 40 12 22 18 C20 40 12 66 0 80 C26 62 58 34 80 0 Z" fill="url(#curl-shade)"/>
+        <path d="M80 0V75Q80 79 75 79H0Z" fill="#F6F8F7"/>
+        <path d="M80 0V75Q80 79 75 79H0Z" fill="url(#curl-under)"/>
+        <path class="curl-flap" d="M80 0C58 11 34 9 13 13C9 34 11 58 0 80C33 61 61 33 80 0Z" fill="url(#curl-shade)"/>
       </svg>
       <div class="spiral" aria-hidden="true"></div>
       <div class="page">
         <header id="top"></header>
         <main id="main" tabindex="-1"></main>
       </div>
+      <!-- Tap or swipe to turn the page. Hidden from screen readers because every page has a button that does the same. -->
+      <div class="corner" id="corner" aria-hidden="true"></div>
     </div>
   </div>
   <dialog id="leave-dialog" class="note" aria-labelledby="leave-title">

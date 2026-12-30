@@ -1,6 +1,6 @@
 /*
  * The chameleon, hand-drawn as SVG.
- * LW.mascot(mood)   mood: 'cool' (default), 'happy', 'oops' or 'think'
+ * LW.mascot(mood, gold)   mood: 'cool' (default), 'happy', 'oops', 'think' or 'trophy'. gold = true paints him gold.
  * LW.mascotHead()   just the face, for the logo
  * LW.heroScene()    the chameleon on a stack of books, for the home page
  */
@@ -72,14 +72,23 @@
     );
   }
 
+  var trophy =
+    '<path d="M180 90 C166 88 168 108 186 110 M212 90 C226 88 224 108 206 110" fill="none"/>' +
+    '<path d="M179 82 H213 C213 108 207 118 196 120 C185 118 179 108 179 82 Z" fill="' + SPARK + '"/>' +
+    '<path d="M187 90 C187 100 189 106 192 110" fill="none" stroke="#FFF3B8"/>' +
+    '<path d="M196 120 V132" fill="none"/><path d="M183 141 V133 H209 V141 Z" fill="#243B6B"/>' +
+    '<ellipse cx="196" cy="147" rx="12" ry="8" fill="' + GREEN + '"/>';
+  FACES.trophy = FACES.happy;
+
   function figure(mood) {
     var props = {
       cool: laptop,
       happy: tube('M90 170 C70 164 62 146 60 130', 20) + tube('M156 168 C176 162 184 146 188 128', 20),
       oops: tube('M92 172 C88 158 92 146 98 138', 19) + tube('M154 172 C160 158 158 146 152 138', 19),
-      think: tube('M156 182 C168 166 158 148 146 139', 19)
+      think: tube('M156 182 C168 166 158 148 146 139', 19),
+      trophy: tube('M90 170 C70 164 62 146 60 130', 20) + tube('M154 172 C172 172 186 164 194 152', 20) + trophy
     };
-    var extra = { cool: sparks, happy: sparks, oops: '' };
+    var extra = { cool: sparks, happy: sparks, oops: '', trophy: sparks };
     extra.think = '<path d="M184 52 C182 34 208 34 206 50 C205 60 195 60 195 70 M195 81 L195 82" fill="none" stroke="' + SPARK +
       '" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>';
     return (
@@ -92,9 +101,14 @@
     );
   }
 
-  root.LW.mascot = function (mood) {
+  // Every body colour and its gold version.
+  var GOLD = [[GREEN, '#FFC933'], [DARK, '#D98E0B'], ['#5DB23F', '#F0A41C'], [BELLY, '#FFF0B0'], [LEMON, '#FFF7D1']];
+
+  root.LW.mascot = function (mood, gold) {
+    var body = figure(mood || 'cool');
+    if (gold) GOLD.forEach(function (c) { body = body.split(c[0]).join(c[1]); });
     return '<svg class="mascot mascot-' + (mood || 'cool') + '" viewBox="22 20 204 204" aria-hidden="true" focusable="false">' +
-      '<ellipse cx="124" cy="213" rx="84" ry="8" fill="' + INK + '" opacity=".1"/>' + figure(mood || 'cool') + '</svg>';
+      '<ellipse cx="124" cy="213" rx="84" ry="8" fill="' + INK + '" opacity=".1"/>' + body + '</svg>';
   };
 
   root.LW.mascotHead = function () {

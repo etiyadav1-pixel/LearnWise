@@ -15,7 +15,14 @@
     comboStep: 5,
 
     // Share of the points kept on the 1st, 2nd, and 3rd-or-later attempt.
-    attemptMultipliers: [1, 0.5, 0.25]
+    attemptMultipliers: [1, 0.5, 0.25],
+
+    // Right answers in a row that turn the mascot gold.
+    goldCombo: 3,
+
+    // Surprise chest: about one in this many passed levels gets the bonus XP.
+    chestOneIn: 5,
+    chestXp: 20
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = config;
   else root.LW = { config: config };
