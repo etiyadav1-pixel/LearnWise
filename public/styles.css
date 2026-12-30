@@ -165,18 +165,41 @@ p { margin: 0; }
 /* ---------- Level path ---------- */
 
 .levels-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; }
-.path { list-style: none; margin: 18px 0 0; padding: 0; }
-.stop { position: relative; display: grid; grid-template-columns: 40px 1fr; gap: 10px; padding-bottom: 16px; }
-.stop:not(:last-child)::before { content: ''; position: absolute; left: 18px; top: 40px; bottom: -4px; border-left: 4px dashed var(--aqua); }
-.stop-num { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 2.5px solid var(--ink); border-radius: 52% 48% 55% 45% / 48% 55% 45% 52%; background: #FFF; font-family: var(--hand); font-weight: 700; font-size: 20px; }
-.stop.open .stop-num { background: var(--marker); }
-.stop.done .stop-num { background: #A9E284; }
-.stop .card { min-width: 0; padding: 12px 14px; }
-.stop:not(.open):not(.done) .card { background: #F3F6F7; border-style: dashed; }
-.part + .part, .stop .card > h2 + .part { margin-top: 10px; padding-top: 10px; border-top: 2px dashed rgba(14, 27, 61, .2); }
-.part-action { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+/* A pen line winds down the page on phones and across it on laptops. Circles sit at --x/--y or --bx/--by. */
+.trail { position: relative; width: 100%; max-width: 380px; margin: 8px auto 0; }
+.trail ol { list-style: none; margin: 0; padding: 0; }
+.map { display: block; width: 100%; height: auto; fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.map-laptop { display: none; }
+.map .again-line { stroke-width: 1.3; opacity: .55; }
+.map .walked { stroke: #A9E284; stroke-width: 13; }
+.doodles { stroke: var(--aqua-deep); stroke-width: 2; opacity: .6; }
+.spot { --d: 58px; position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); }
+.node { position: absolute; left: calc(var(--d) / -2); top: calc(var(--d) / -2); display: grid; place-items: center; width: var(--d); height: var(--d); padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; font-family: var(--hand); font-weight: 700; font-size: 25px; transition: transform .15s; }
+.node:hover { transform: scale(1.06); }
+.node span { position: relative; display: grid; place-items: center; }
+.ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; stroke: var(--ink); stroke-linecap: round; }
+.ring .fill { fill: #FFF; stroke-width: 4.5; }
+.ring .pen { fill: none; stroke-width: 2.2; }
+.open .fill { fill: var(--aqua-light); }
+.current .fill { fill: var(--marker); }
+.done .fill { fill: #A9E284; }
+.spot.locked .fill { fill: #F3F6F7; stroke: #6B748A; stroke-dasharray: 9 9; stroke-width: 4; }
+.spot.locked .pen { display: none; }
+.spot.locked .node { color: #5A6377; }
+.spot-name { position: absolute; top: calc(var(--d) / 2 + 1px); left: 0; translate: -50% 0; padding: 0 5px; background: var(--paper); border-radius: 6px; font-weight: 800; font-size: 14px; line-height: 1.25; white-space: nowrap; }
+.current .spot-name { background: var(--marker); }
+.stander { position: absolute; bottom: calc(var(--d) / 2 - 9px); left: 0; z-index: 1; width: 60px; translate: -50% 0; pointer-events: none; }
+
+.level-card { position: absolute; z-index: 3; width: min(268px, 100%); padding: 12px 16px 14px; box-shadow: 0 5px 14px rgba(14, 27, 61, .2); animation: card-in .2s ease-out; }
+.level-card::before { content: ''; position: absolute; left: calc(var(--point) - 9px); top: -10px; width: 16px; height: 16px; background: #FFF; border: solid var(--ink); border-width: 2px 0 0 2px; rotate: 45deg; }
+.level-card.above::before { top: auto; bottom: -10px; border-width: 0 2px 2px 0; }
+.level-card h2 { padding-right: 30px; font-size: 20px; }
+.level-card p { margin-top: 3px; font-size: 16px; }
+.level-card [data-play] { width: 100%; margin-top: 10px; }
+.card-close { position: absolute; top: 0; right: 0; }
+@keyframes card-in { from { opacity: 0; transform: scale(.92); } }
 .best { font-weight: 800; font-size: 15px; }
-.locked { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; font-size: 15px; color: var(--ink-soft); }
+p.locked { display: flex; gap: 6px; align-items: center; font-weight: 700; font-size: 15px; color: var(--ink-soft); }
 
 /* ---------- Questions ---------- */
 
@@ -194,7 +217,10 @@ legend { padding: 0; }
 .option:has(input:disabled) { cursor: default; }
 .option.right { background: var(--good); border-color: var(--good-line); }
 .option.wrong { background: var(--bad); border-color: var(--bad-line); }
-.tag { margin-left: auto; font-size: 13px; font-weight: 800; text-align: right; flex: none; max-width: 60px; line-height: 1.2; }
+.mark { position: absolute; left: -9px; top: -10px; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid #FFF; border-radius: 50%; background: var(--good-line); color: #FFF; font-size: 13px; animation: banner .3s cubic-bezier(.3, 1.6, .6, 1); }
+.mark .icon { stroke-width: 4; }
+.wrong .mark { background: var(--bad-line); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .feedback { margin-top: 14px; padding: 10px 14px; border-radius: 12px; }
 .feedback.good { background: var(--good); }
 .feedback.bad { background: var(--bad); }
@@ -349,13 +375,77 @@ button.chest:hover { background: var(--marker); }
 /* ---------- Laptop and tablet ---------- */
 
 @media (max-width: 759px) {
-  .answered .side-mascot { display: none; }
-  .reply { display: flex; align-items: center; gap: 10px; }
-  .reply-face { flex: none; width: 92px; }
+  /* He stands beside the feedback, in the same place before and after the answer, so nothing jumps. */
+  .question-layout .side-mascot { display: none; }
+  .reply { display: flex; align-items: center; gap: 10px; min-height: 58px; margin-top: 10px; scroll-margin: 12px 0 76px; }
+  .reply-face { flex: none; width: 58px; }
+  .reply > :last-child { flex: 1; min-width: 0; }
+  .reply .worth { margin: 0; text-align: left; }
+  .reply .feedback { padding: 7px 12px; font-size: 16px; line-height: 1.35; }
+  .streak-banner { margin-bottom: 5px; padding: 1px 12px 0; font-size: 18px; }
+
+  .page { padding: 10px 14px 38px 30px; }
+  main { padding-top: 12px; }
+  h1 { font-size: 26px; }
+  .lede { font-size: 16.5px; margin-top: 3px; }
+  .question h1 { font-size: 21px; line-height: 1.25; }
+  .options { gap: 8px; margin-top: 11px; }
+  .option { gap: 10px; min-height: 46px; padding: 6px 10px; border-width: 1.5px; font-size: 15px; line-height: 1.3; }
+  .letter { width: 27px; height: 27px; border-width: 1.5px; font-size: 15px; }
+  /* The main button stays on screen, even on a long page. */
+  .question .btn-primary, .screen-explain > .btn-primary { position: sticky; bottom: 12px; z-index: 2; width: 100%; margin-top: 10px; }
+  /* A rim of paper, so text scrolling past never touches the button. */
+  .screen-explain > .btn-primary { box-shadow: 0 4px 0 var(--ink), 0 0 0 7px var(--paper), 0 16px 0 7px var(--paper); }
+  .hud { gap: 2px 8px; }
+  .hud-stats .chip { font-size: 13.5px; padding: 1px 9px; }
+  .explain-body { gap: 12px; margin: 12px 0; }
+  .people li { padding: 6px 12px; }
+  .tiles li, .flow li { padding: 9px 11px; }
+  .tip { padding: 7px 12px; font-size: 16px; }
+  .screen-explain h1 { font-size: 24px; }
+  .screen-explain .lede { line-height: 1.35; }
+  .kicker { font-size: 14px; margin-bottom: 1px; }
+  .people, .tiles { gap: 6px; }
+  .people li, .tiles li, .flow li { font-size: 15.5px; line-height: 1.4; }
+  .total { margin-top: 8px; padding: 5px 12px; font-size: 16px; }
+  .fraction { padding: 12px 8px; font-size: 18px; }
+  .funnel-step { margin-bottom: 5px; padding: 6px 14px; font-size: 16px; }
+  .working { padding-bottom: 8px; font-size: 16px; }
+  .working h2 { margin-top: 4px; font-size: 17px; }
+  .working p { margin-top: 1px; }
+  .gem-steps { gap: 8px; }
+  .gem-steps li { padding: 9px 12px; }
+  .gem-steps h2 { font-size: 17px; }
+  .gem-steps h2::before { width: 24px; height: 24px; font-size: 14px; }
+  .gem-art { margin: 7px 0; font-size: 16px; }
+  .phones svg { flex-basis: 38px; }
+  .bag { max-width: 168px; }
+  .gem-label { font-size: 15.5px; line-height: 1.35; }
+  .gem-note { margin: 0; font-size: 14px; }
+  .journey { gap: 10px; margin: 8px 0 10px; }
+  .clue { padding: 9px 13px; font-size: 16px; line-height: 1.4; }
+  .clue-done .mascot { width: 62px; }
+  .pool { gap: 6px; margin-top: 8px; }
+  .pool .btn-outline { min-height: 38px; padding: 2px 12px; font-size: 15.5px; }
+  .slots { grid-template: repeat(4, auto) / 1fr 1fr; grid-auto-flow: column; }
+  .slots li { gap: 6px; min-height: 34px; padding: 3px 8px; font-size: 13.5px; line-height: 1.2; }
+  .levels-head h1 { font-size: 24px; }
+  .screen-about { font-size: 16px; }
+  .screen-about h2 { margin-top: 10px; }
+  .ticks li { margin: 2px 0; }
+  .split .side-mascot { width: 92px; margin-top: 4px; }
+  .levels-head { gap: 4px 10px; }
+  .results-head .mascot { width: 84px; }
+  .stats { gap: 8px; margin: 12px 0 8px; }
+  .stats div { padding: 5px 12px; }
+  .stats dd { font-size: 22px; }
+  .topics { gap: 10px; margin-top: 10px; }
+  .topics .card { padding: 10px 14px; }
+  .topics ul { margin-top: 2px; font-size: 16px; }
 }
 
 @media (min-width: 760px) {
-  .reply-face { display: none; }
+  .reply-face, .reply.idle { display: none; }
   .desk { padding: 14px 16px 16px 30px; }
   .notebook { min-height: calc(100dvh - 30px); }
   .spiral { left: -20px; width: 58px; top: 26px; bottom: 34px; background-size: 58px 36px; }
@@ -381,15 +471,19 @@ button.chest:hover { background: var(--marker); }
   .hud .icon-btn[data-sound] { order: 4; }
   .hud-progress { margin-right: 14px; }
 
-  .part { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-  .part-action { margin: 0; justify-content: flex-end; flex: none; max-width: 56%; }
+  .trail { max-width: 1000px; margin-top: 4px; }
+  .map-phone { display: none; }
+  .map-laptop { display: block; }
+  .spot { --d: 84px; left: calc(var(--bx) * 100%); top: calc(var(--by) * 100%); }
+  .node { font-size: 34px; }
+  .spot-name { font-size: 17px; }
+  .stander { width: 96px; bottom: calc(var(--d) / 2 - 13px); }
 
   .question-layout { display: grid; grid-template-columns: 1fr 210px; gap: 36px; margin: 34px 0 auto; }
   .question-layout .side-mascot { margin-top: 76px; }
   .question h1 { font-size: 28px; }
   .question .btn-primary { width: auto; min-width: 170px; }
   .side-mascot { width: 100%; margin: 0 auto; }
-  .tag { max-width: none; }
 
   .screen-explain { justify-content: center; }
   .explain-body { grid-template-columns: 1fr 1fr; gap: 34px; align-items: center; }
@@ -408,6 +502,33 @@ button.chest:hover { background: var(--marker); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Short phones, such as an iPhone SE. */
+@media (max-width: 759px) and (max-height: 700px) {
+  .page { padding-bottom: 28px; }
+  .hero { gap: 12px; }
+  .hero h1 { font-size: 33px; }
+  .hero .lede { margin: 8px 0 14px; }
+  .hero-art svg { max-width: 235px; }
+  .question h1 { font-size: 20px; }
+  .options { gap: 7px; margin-top: 9px; }
+  .option { min-height: 44px; padding: 5px 10px; }
+  .screen-explain h1 { font-size: 22px; }
+  .explain-body { gap: 9px; margin: 8px 0; }
+  .funnel figcaption { margin-bottom: 4px; font-size: 15px; }
+  .funnel-step { margin-bottom: 4px; padding: 3px 13px; font-size: 15px; }
+  .working { padding-bottom: 2px; font-size: 15px; line-height: 1.4; }
+  .working h2 { margin-top: 2px; font-size: 16px; }
+  .flow li { padding: 5px 10px; }
+  .tip { padding: 5px 11px; font-size: 15px; line-height: 1.4; }
+  .tip-face { width: 38px; }
+}
+
+/* Slimmer spiral rings on narrow phones. */
+@media (max-width: 399px) {
+  .spiral { left: -8px; width: 27px; background-size: 27px 18px; }
+  .page { padding-left: 25px; }
 }
 
 /* Keep the header on one line on very small phones and on tablets. */

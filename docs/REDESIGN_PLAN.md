@@ -5,6 +5,9 @@ Agreed December 2026. The live settings are in `public/config.js`.
 - **Look:** a spiral notebook card on an aqua `#85CED1` background, with a border of background on every side, phones included. Navy text. Kalam for headings, Nunito for reading.
 - **Mascot:** the chameleon only, with four faces (cool, happy, oops, thinking) and a trophy pose. He turns gold at 3 in a row.
 - **Page turn:** forward peels from the bottom-right corner to the left. Going back, the previous page comes in from the bottom-left. Both take 560 ms with the paper sound; reduced motion gets a fade.
+- **Levels page:** a pen-drawn path. Done is green with a tick, current is yellow with the mascot standing on it, locked is a dashed outline. Tapping a circle opens a card with Start or Retake.
+- **Small phones:** checked at 375×667 and 390×844. Every question fits without scrolling, before and after answering. Long explanations scroll, with the Next button always in view.
+- **Vibration:** 30 ms for right, 40-60-40 for wrong, 60-40-120 for a finished level. The sound button turns it off too. iPhones do not support it.
 - **Name:** LearnWise for now, set once in `public/config.js`.
 - **Timer per question:** Level 1 20s, Level 2 35s, Level 3 45s. Time out counts as wrong.
 - **Unlock:** 70% opens the next level.

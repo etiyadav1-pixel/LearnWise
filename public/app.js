@@ -79,8 +79,11 @@
     tryAgain: [[0, 0.22, 392, 0.1, 'triangle'], [0.14, 0.35, 440, 0.1, 'triangle']],
     chest: [[0, 0.12, 784, 0.1, 'sine'], [0.07, 0.12, 988, 0.1, 'sine'], [0.14, 0.12, 1319, 0.1, 'sine'], [0.21, 0.5, 1976, 0.1, 'sine']]
   };
+  // Vibration in milliseconds: buzz, pause, buzz. Phones that cannot vibrate skip it.
+  var BUZZ = { ding: 30, thud: [40, 60, 40], fanfare: [60, 40, 120] };
   function play(name) {
-    if (!soundOn) return;
+    if (!soundOn) return; // mute turns off sound and vibration together
+    if (BUZZ[name] && navigator.vibrate) navigator.vibrate(BUZZ[name]);
     try {
       openAudio();
       SOUNDS[name].forEach(function (n) {
@@ -97,7 +100,7 @@
     } catch (e) { /* no sound available */ }
   }
   function soundButton() {
-    return '<button type="button" class="icon-btn" data-sound aria-pressed="' + soundOn + '" aria-label="Sound">' + icon(soundOn ? 'sound' : 'mute') + '</button>';
+    return '<button type="button" class="icon-btn" data-sound aria-pressed="' + soundOn + '" aria-label="Sound and vibration">' + icon(soundOn ? 'sound' : 'mute') + '</button>';
   }
 
   // ---------- Motion ----------
@@ -314,12 +317,81 @@
     };
   }
 
-  function levelButton(p, key) {
-    var level = content.byKey(key), info = p.levels[key], open = isOpen(p, key), tries = attemptsOf(p, key);
-    if (!open) return '<span class="locked">' + icon('lock') + 'Score ' + config.unlockPercent + '% in ' + esc(content.levels[ORDER.indexOf(key) - 1].name) + ' to open</span>';
-    return (tries ? '<span class="best">Best ' + info.best + '% · ' + num(info.points) + ' XP</span>' : (info ? '<span class="best">Passed before</span>' : '')) +
-      '<button type="button" class="' + (info && info.passed ? 'btn-outline' : 'btn-primary') + '" data-play="' + key + '" aria-label="' +
-      (tries ? 'Retake ' : 'Start ') + esc(level.name) + '">' + (tries ? 'Retake' : 'Start') + '</button>';
+  // Where each circle sits on the Levels page, and the size of the drawing: phones first, then laptops.
+  var MAPS = {
+    phone: { size: [320, 392], at: [[72, 82], [238, 138], [84, 212], [236, 276], [88, 342]],
+      doodles: [['star', 176, 34], ['spark', 296, 214], ['swirl', 24, 282], ['star', 176, 372]] },
+    laptop: { size: [1000, 350], at: [[90, 236], [296, 150], [506, 252], [716, 160], [908, 262]],
+      doodles: [['star', 196, 74], ['swirl', 398, 316], ['spark', 610, 80], ['star', 812, 318]] }
+  };
+  var DOODLES = {
+    star: '<path d="M0 -11L3 -3L11 -3L5 2L7 10L0 5L-7 10L-5 2L-11 -3L-3 -3Z"/>',
+    spark: '<path d="M0 -12V-5M0 5V12M-12 0H-5M5 0H12M-8 -8L-5 -5M8 8L5 5"/>',
+    swirl: '<path d="M0 0C4 -4 8 2 3 6C-4 11 -12 3 -8 -5C-3 -14 12 -13 14 -1"/>'
+  };
+  // The pen line between two circles: it swings out sideways, then drifts into the next one.
+  function penLine(a, b, wobble) {
+    var dx = b[0] - a[0], dy = b[1] - a[1];
+    return 'M' + a[0] + ' ' + a[1] + 'C' + [a[0] + dx * 0.62, a[1] - 14 + wobble, b[0] - dx * 0.66, b[1] + 16 - wobble + dy * 0.05, b[0], b[1]].map(Math.round).join(' ');
+  }
+  function mapDrawing(kind, doneCount) {
+    var map = MAPS[kind], lines = '';
+    for (var i = 0; i + 1 < map.at.length; i++) {
+      var a = map.at[i], b = map.at[i + 1];
+      if (i < doneCount) lines += '<path class="walked" d="' + penLine(a, b, 0) + '"/>';
+      lines += '<path d="' + penLine(a, b, 0) + '"/><path class="again-line" d="' + penLine([a[0] + 2, a[1] + 2], [b[0] - 1, b[1] + 3], 5) + '"/>';
+    }
+    return '<svg class="map map-' + kind + '" viewBox="0 0 ' + map.size.join(' ') + '" aria-hidden="true">' + lines +
+      '<g class="doodles">' + map.doodles.map(function (d) { return '<g transform="translate(' + d[1] + ' ' + d[2] + ')">' + DOODLES[d[0]] + '</g>'; }).join('') + '</g></svg>';
+  }
+  var RING = '<svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><path class="fill" d="M52 5C80 4 96 25 95 51C94 79 76 96 49 95C21 94 4 77 5 49C6 23 24 6 52 5Z"/>' +
+    '<path class="pen" d="M40 8C68 0 95 20 95 50C96 78 74 97 47 95C20 93 3 74 5 47C7 22 28 5 58 5"/></svg>';
+
+  var openCard = null; // the circle whose card is showing
+
+  function levelCard(p, key) {
+    var level = content.byKey(key), info = p.levels[key], tries = attemptsOf(p, key);
+    var html;
+    if (!level) {
+      html = '<h2 id="card-title">Level 4</h2><p>Coming soon.</p>';
+    } else {
+      html = '<h2 id="card-title">' + esc(level.name) + ': ' + esc(level.title) + '</h2>' +
+        '<p>' + level.questions.length + ' questions, ' + config.timers[key] + ' seconds each.</p>' +
+        (isOpen(p, key)
+          ? '<p class="best">' + (tries ? 'Best score ' + info.best + '% · ' + num(info.points) + ' XP' : info ? 'Passed before' : 'No score yet') + '</p>' +
+            '<button type="button" class="' + (info && info.passed ? 'btn-outline' : 'btn-primary') + '" data-play="' + key + '" aria-label="' +
+            (tries ? 'Retake ' : 'Start ') + esc(level.name) + '">' + (tries ? 'Retake' : 'Start') + '</button>'
+          : '<p class="locked">' + icon('lock') + 'Score ' + config.unlockPercent + '% in ' + esc(content.levels[ORDER.indexOf(key) - 1].name) + ' to open</p>');
+    }
+    return html + '<button type="button" class="icon-btn card-close" data-close-card aria-label="Close">' + icon('close') + '</button>';
+  }
+
+  function showCard(key, focus) {
+    var old = $('.level-card'), was = openCard;
+    if (old) old.remove();
+    main.querySelectorAll('.node').forEach(function (n) { n.setAttribute('aria-expanded', n.dataset.node === key); });
+    openCard = key;
+    if (!key) { if (focus && was) $('[data-node="' + was + '"]').focus(); return; }
+    var node = $('[data-node="' + key + '"]'), card = document.createElement('div');
+    card.className = 'level-card card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-labelledby', 'card-title');
+    card.innerHTML = levelCard(progress(), key);
+    var trail = $('.trail');
+    trail.append(card);
+    // Under the circle if there is room, otherwise above it, and never past the sides.
+    var area = trail.getBoundingClientRect(), spot = node.getBoundingClientRect();
+    var x = spot.left - area.left + spot.width / 2, below = spot.bottom - area.top + 30; // clear of the name
+    var left = Math.max(0, Math.min(trail.clientWidth - card.offsetWidth, x - card.offsetWidth / 2));
+    var under = area.top + below + card.offsetHeight <= document.getElementById('notebook').getBoundingClientRect().bottom - 10;
+    card.classList.toggle('above', !under);
+    card.style.left = left + 'px';
+    card.style.top = (under ? below : spot.top - area.top - card.offsetHeight - 12) + 'px';
+    card.style.setProperty('--point', x - left + 'px');
+    if (focus) {
+      (card.querySelector('[data-play]') || card.querySelector('[data-close-card]')).focus({ preventScroll: true });
+      card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
   }
 
   function renderLevels() {
@@ -333,21 +405,32 @@
 
     function draw(message) {
       var p = progress();
-      var stops = [1, 2, 3].map(function (n) {
-        var parts = content.levels.filter(function (l) { return l.level === n; });
-        var done = parts.every(function (l) { return p.levels[l.key] && p.levels[l.key].passed; });
-        return '<li class="stop' + (done ? ' done' : isOpen(p, parts[0].key) ? ' open' : '') + '"><span class="stop-num">' + (done ? icon('check') : n) + '</span>' +
-          '<div class="card">' + (parts.length > 1 ? '<h2>Level ' + n + '</h2>' : '') + parts.map(function (l) {
-            return '<section class="part"><div>' + (parts.length > 1 ? '<h3>' + esc(l.name.split(' · ')[1]) + ': ' + esc(l.title) + '</h3>' : '<h2>Level ' + n + ': ' + esc(l.title) + '</h2>') +
-              '<p>' + esc(l.blurb) + ' ' + l.questions.length + ' questions, ' + config.timers[l.key] + ' seconds each.</p></div><div class="part-action">' + levelButton(p, l.key) + '</div></section>';
-          }).join('') + '</div></li>';
+      var passed = function (key) { return Boolean(p.levels[key] && p.levels[key].passed); };
+      // The learner is on the first open level not passed yet, or on the last one once everything is passed.
+      var current = ORDER.filter(function (key) { return isOpen(p, key) && !passed(key); })[0] || ORDER[ORDER.length - 1];
+      var walked = 0;
+      while (walked < ORDER.length && passed(ORDER[walked])) walked += 1;
+      var nodes = ORDER.concat('4').map(function (key, i) {
+        var level = content.byKey(key), open = level && isOpen(p, key);
+        var name = level ? level.name : 'Level 4', here = key === current;
+        var state = level && passed(key) ? 'done' : open ? 'open' : 'locked';
+        var small = MAPS.phone, big = MAPS.laptop;
+        return '<li class="spot ' + state + (here ? ' current' : '') + '" style="--x:' + small.at[i][0] / small.size[0] + ';--y:' + small.at[i][1] / small.size[1] +
+          ';--bx:' + big.at[i][0] / big.size[0] + ';--by:' + big.at[i][1] / big.size[1] + '">' +
+          (here ? '<div class="stander">' + LW.mascot('happy') + '</div>' : '') +
+          '<button type="button" class="node" data-node="' + key + '" aria-haspopup="dialog" aria-expanded="false" aria-label="' + esc(name) + ', ' +
+          { done: 'passed', open: here ? 'your current level' : 'open', locked: level ? 'locked' : 'coming soon' }[state] + '">' + RING +
+          '<span>' + (state === 'done' ? icon('check') : state === 'locked' ? icon('lock') : level.level) + '</span></button>' +
+          '<span class="spot-name" aria-hidden="true">' + esc(name) + '</span></li>';
       }).join('');
+      var reopen = shownPage === 'levels' ? openCard : null;
       show('levels',
         '<div class="levels-head"><h1>Hi, ' + esc(api.session.name || 'there') + '!</h1><div class="chips">' +
         '<span class="chip">' + icon('flame') + '<b>' + p.daily_streak + '</b> day streak</span>' +
         '<span class="chip">' + icon('star') + '<b>' + num(p.total_points) + '</b> XP</span></div></div>' +
         (message ? '<p class="notice" role="status">' + esc(message) + '</p>' : '') +
-        '<ol class="path">' + stops + '<li class="stop"><span class="stop-num">4</span><div class="card"><h2>Level 4</h2><p>Coming soon.</p></div></li></ol>');
+        '<div class="trail">' + mapDrawing('phone', walked) + mapDrawing('laptop', walked) + '<ol>' + nodes + '</ol></div>');
+      showCard(reopen);
     }
   }
 
@@ -412,17 +495,28 @@
     }).join('');
   }
 
+  // The tick or cross on an option once it is answered.
+  function mark(right) {
+    return '<span class="mark">' + icon(right ? 'check' : 'close') + '<span class="sr-only">' + (right ? 'Right answer' : 'Your answer') + '</span></span>';
+  }
+
+  // The mascot with a message beside him. On laptops he stands in the margin instead, so only the message shows.
+  function reply(face, message, idle) {
+    return '<div class="reply' + (idle ? ' idle' : '') + '"><div class="reply-face">' + face + '</div><div>' + message + '</div></div>';
+  }
+
   function askQuestion() {
     run.phase = 'question';
     var q = question();
     var share = rules.attemptMultiplier(run.attemptNo);
+    var face = LW.mascot('think', run.combo >= config.goldCombo);
+    var worth = '<p class="worth">Worth ' + Math.round(rules.questionPoints(run.combo) * share) + ' XP' + (share < 1 ? ' (retake)' : '') + '</p>';
     var turnMs = show('question',
       '<div class="question-layout"><form class="question" novalidate><fieldset><legend><h1>' + esc(q.question) + '</h1></legend>' +
       '<div class="options">' + optionList(q, 'answer') + '</div></fieldset>' +
-      '<div id="feedback" role="status"></div>' +
+      '<div id="feedback" role="status">' + reply(face, worth, true) + '</div>' +
       '<button class="btn-primary" type="submit" disabled>Submit</button></form>' +
-      '<div class="side-mascot"><div id="face">' + LW.mascot('think', run.combo >= config.goldCombo) + '</div><p class="worth">Worth ' +
-      Math.round(rules.questionPoints(run.combo) * share) + ' XP' + (share < 1 ? ' (retake)' : '') + '</p></div></div>');
+      '<div class="side-mascot"><div id="face">' + face + '</div>' + worth + '</div></div>');
 
     var form = $('form');
     form.onchange = function () { form.querySelector('[type=submit]').disabled = false; };
@@ -469,19 +563,16 @@
       el.querySelector('input').disabled = true;
       if (el.dataset.key === q.correct && ok) el.insertAdjacentHTML('beforeend', '<span class="xp-float">+' + earned + ' XP</span>');
       if (el.dataset.key === choice) el.classList.add(ok ? 'pop' : 'shake');
-      if (el.dataset.key === q.correct) { el.classList.add('right'); el.insertAdjacentHTML('beforeend', '<span class="tag">Right answer</span>'); }
-      else if (el.dataset.key === choice) { el.classList.add('wrong'); el.insertAdjacentHTML('beforeend', '<span class="tag">Your answer</span>'); }
+      if (el.dataset.key === q.correct) { el.classList.add('right'); el.insertAdjacentHTML('beforeend', mark(true)); }
+      else if (el.dataset.key === choice) { el.classList.add('wrong'); el.insertAdjacentHTML('beforeend', mark(false)); }
     });
     var text = ok
       ? '<b>Correct!</b> +' + earned + ' XP.'
       : '<b>' + (choice ? 'Not quite.' : "Time's up.") + '</b> The answer is ' + q.correct + '. Your combo starts again.';
     var face = '<div class="' + (ok ? 'cheer' : 'wince') + '">' + LW.mascot(ok ? 'happy' : 'oops', gold) + '</div>';
-    // On phones he moves next to the feedback, where the learner is looking.
-    $('#feedback').innerHTML = '<div class="reply"><div class="reply-face">' + face + '</div><div>' +
-      (gold ? '<p class="streak-banner">' + icon('flame') + run.combo + ' in a row!</p>' : '') +
-      '<p class="feedback ' + (ok ? 'good' : 'bad') + '">' + text + '</p></div></div>';
+    $('#feedback').innerHTML = reply(face, (gold ? '<p class="streak-banner">' + icon('flame') + run.combo + ' in a row!</p>' : '') +
+      '<p class="feedback ' + (ok ? 'good' : 'bad') + '">' + text + '</p>');
     $('#face').innerHTML = face;
-    $('.question-layout').classList.add('answered');
     $('.worth').hidden = true;
     var button = $('[type=submit]');
     button.disabled = false;
@@ -493,7 +584,7 @@
     bar.style.width = (run.index / run.level.questions.length) * 100 + '%';
     void bar.offsetWidth; // let the browser see the old width, so the bar slides to the new one
     bar.style.width = full;
-    if (window.innerWidth < 760) button.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    $('.reply').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     play(ok ? 'ding' : 'thud');
   }
 
@@ -613,12 +704,14 @@
       var ok = picked.value === item.correct;
       main.querySelectorAll('.option').forEach(function (el) {
         el.querySelector('input').disabled = true;
-        if (el.dataset.key === item.correct) el.classList.add('right');
-        else if (el.dataset.key === picked.value) el.classList.add('wrong');
+        if (el.dataset.key === item.correct) { el.classList.add('right'); el.insertAdjacentHTML('beforeend', mark(true)); }
+        else if (el.dataset.key === picked.value) { el.classList.add('wrong'); el.insertAdjacentHTML('beforeend', mark(false)); }
         if (el.dataset.key === picked.value) el.classList.add(ok ? 'pop' : 'shake');
       });
-      $('#feedback').innerHTML = '<p class="feedback ' + (ok ? 'good' : 'bad') + '"><b>' + (ok ? 'You got it!' : 'Not this time.') + '</b> ' + esc(item.why) + '</p>';
-      $('#face').innerHTML = '<div class="' + (ok ? 'cheer' : 'wince') + '">' + LW.mascot(ok ? 'happy' : 'oops') + '</div>';
+      var face = '<div class="' + (ok ? 'cheer' : 'wince') + '">' + LW.mascot(ok ? 'happy' : 'oops') + '</div>';
+      $('#feedback').innerHTML = reply(face, '<p class="feedback ' + (ok ? 'good' : 'bad') + '"><b>' + (ok ? 'You got it!' : 'Not this time.') + '</b> ' + esc(item.why) + '</p>');
+      $('#face').innerHTML = face;
+      $('.reply').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       button.innerHTML = nextLabel() + ' ' + icon('arrow');
       button.focus({ preventScroll: true });
       play(ok ? 'ding' : 'thud');
@@ -800,10 +893,13 @@
 
   document.addEventListener('click', function (event) {
     var el = event.target.closest('button');
+    if (screen === 'levels' && openCard && !event.target.closest('.level-card, .node')) showCard(null);
     if (!el) return;
     if (el.dataset.play) startLevel(el.dataset.play);
     else if (el.dataset.tab) pickTab(el.dataset.tab);
     else if ('askLeave' in el.dataset) askToLeave('#levels');
+    else if (el.dataset.node) showCard(el.dataset.node === openCard ? null : el.dataset.node, true);
+    else if ('closeCard' in el.dataset) showCard(null, true);
     else if ('chest' in el.dataset) openChest();
     else if ('stay' in el.dataset) dialog.close();
     else if ('leave' in el.dataset) {
@@ -821,6 +917,10 @@
       player = result = null;
       if (screen === 'home') renderHome(); else location.hash = '#home';
     }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && screen === 'levels' && openCard) showCard(null, true);
   });
 
   // Arrow keys move between leaderboard tabs.
