@@ -24,14 +24,16 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-body {
-  margin: 0;
-  color: var(--ink);
-  font: 500 17px/1.5 var(--body);
+body, .desk-copy {
   background-color: var(--aqua);
   background-image:
     radial-gradient(ellipse 34vmax 20vmax at 0 0, rgba(255, 255, 255, .22) 0 70%, transparent 71%),
     radial-gradient(ellipse 32vmax 18vmax at 100% 100%, rgba(255, 255, 255, .22) 0 70%, transparent 71%);
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 500 17px/1.5 var(--body);
   background-attachment: fixed;
 }
 
@@ -71,6 +73,7 @@ main { flex: 1; display: flex; flex-direction: column; padding-top: 18px; }
 /* ---------- Page turn: a copy of the old page peels away from its bottom-right corner (see notebook.js) ---------- */
 
 .turning { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.desk-copy { position: absolute; inset: 0; }
 .turning .sheet { position: absolute; display: flex; }
 .fold { position: absolute; inset: 0; width: 100%; height: 100%; }
 

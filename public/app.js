@@ -211,13 +211,36 @@
 
   // ---------- Screens outside a level ----------
 
+  // Which way a page turns. Screens later in this list come after the earlier ones.
+  var PLACE = ['home', 'login', 'levels', 'about', 'leaderboard', 'question', 'results'];
+  var here = 0;             // position in the browser history
+  var historyMove = null;   // 'back' or 'forward' after the browser's own buttons, otherwise null
+  function isBack(name) {
+    if (run) return false; // starting and playing a level always goes forward
+    if (historyMove) return historyMove === 'back';
+    if (name === 'login') return false;
+    var from = PLACE.indexOf(screen);
+    return PLACE.indexOf(name) < (from < 0 ? PLACE.indexOf('question') : from); // the other quiz pages count as 'question'
+  }
+  // Numbers each history entry, so the browser's back button can be told apart from a link.
+  function trackHistory() {
+    var n = history.state && history.state.page;
+    if (typeof n === 'number') {
+      historyMove = n < here ? 'back' : n > here ? 'forward' : null;
+      here = n;
+    } else {
+      historyMove = null;
+      here += 1;
+      history.replaceState({ page: here }, '');
+    }
+  }
+
   // Draws a screen. Turns the page if it is a different one, and returns how long the turn takes in ms.
   function show(name, html) {
     var page = name + (run ? run.index : ''), turnMs = 0;
     if (shownPage && page !== shownPage) {
-      turnMs = LW.turnPage();
-      // Sound only where the mute button is: in a level, and on the way to its results.
-      if (run || name === 'results') paperSound();
+      turnMs = LW.turnPage(isBack(name));
+      paperSound();
     }
     // A redraw of the page already on show must not replay its entrance.
     main.className = 'screen screen-' + name + (page === shownPage ? ' again' : '');
@@ -705,7 +728,7 @@
       '<div class="topics">' + topicList('Mastered', 'mastered', g.mastered, 'Nothing here yet. Your next try can change that.') +
       topicList('To work on', 'work-on', g.to_work_on, 'Nothing. You got everything right!') + '</div>' +
       '<div class="row">' +
-      (next && (g.passed || isOpen(p, next.key)) ? '<button type="button" class="btn-primary" data-play="' + next.key + '">Next: ' + esc(next.name) + ' ' + icon('arrow') + '</button>' : '') +
+      (next && (g.passed || isOpen(p, next.key)) ? '<button type="button" class="btn-primary" data-forward data-play="' + next.key + '">Next: ' + esc(next.name) + ' ' + icon('arrow') + '</button>' : '') +
       '<button type="button" class="' + (g.passed ? 'btn-outline' : 'btn-primary') + '" data-play="' + result.level.key + '">Retake</button>' +
       '<a class="btn-outline" href="#levels">All levels</a></div>');
     if (!first) return;
@@ -742,7 +765,7 @@
   LW.nextPage = function () {
     var button = null;
     if (screen === 'home') button = $('.btn-primary');
-    else if (screen === 'results') button = $('a[href="#levels"]');
+    else if (screen === 'results') button = $('[data-forward]');
     else if (screen === 'explain' || screen === 'activity') button = $('[data-next]:not([hidden])');
     else if ((screen === 'question' || screen === 'quick') && $('.option input:disabled')) button = $('[type=submit]');
     if (button) button.click();
@@ -766,7 +789,8 @@
     if (run) {
       if (name === 'play') { if (screen === 'levels' || screen === 'results') askQuestion(); return; }
       // Back button or a link pressed in the middle of a level: check first.
-      history.pushState(null, '', '#play');
+      here += 1;
+      history.pushState({ page: here }, '', '#play');
       askToLeave('#' + name);
       return;
     }
@@ -808,10 +832,11 @@
     pickTab(TABS[(i + step + TABS.length) % TABS.length][0], true);
   });
 
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', function () { trackHistory(); route(); });
   window.addEventListener('beforeunload', function (event) { if (run) event.preventDefault(); });
   window.addEventListener('online', function () { if (api.session.id) sync().catch(function () { /* try again later */ }); });
 
   if (api.session.id) loadCachedPlayer();
+  trackHistory();
   route();
 })(window.LW);

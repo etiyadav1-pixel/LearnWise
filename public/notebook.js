@@ -41,6 +41,7 @@
   // ---------- Page turn ----------
   // The old page is copied, then its bottom-right corner is pulled up and to the left. Everything past the
   // crease is cut away from the copy and drawn again, mirrored, as the curling back of the paper.
+  // Going back plays the other way: the new page unrolls from the bottom-left corner over the copy of the old one.
 
   var TURN_MS = 560, FADE_MS = 180;
   var layer = null;
@@ -75,7 +76,7 @@
   }
 
   // Call it just before the new screen is drawn. Returns how long the turn takes in milliseconds.
-  window.LW.turnPage = function () {
+  window.LW.turnPage = function (goingBack) {
     if (layer) layer.remove();
     layer = null;
     if (!book.animate) return 0;
@@ -96,7 +97,10 @@
     mine.className = 'turning';
     mine.inert = true;
     mine.setAttribute('aria-hidden', 'true');
-    mine.append(sheet, rings);
+    // The desk around the old page, so a taller new page cannot peek out before the turn reaches it.
+    var desk = document.createElement('div');
+    desk.className = 'desk-copy';
+    mine.append(desk, sheet, rings);
     // It is only a picture of the old page: no ids, and nothing to focus, press or read out.
     mine.querySelectorAll('[id], [name], [role]').forEach(function (el) {
       ['id', 'name', 'role'].forEach(function (a) { el.removeAttribute(a); });
@@ -121,15 +125,27 @@
       '<g fill="none" stroke="#0E1B3D" stroke-linejoin="round"><path stroke-width="30" stroke-opacity=".03"/><path stroke-width="17" stroke-opacity=".045"/><path stroke-width="7" stroke-opacity=".07"/></g>' +
       '<path fill="url(#fold-back)"/></svg>');
     var svg = mine.lastChild, cast = svg.querySelector('#fold-cast'), back = svg.querySelector('#fold-back');
-    var paths = svg.querySelectorAll('path'), flap = paths[4];
+    var paths = svg.querySelectorAll('path');
 
-    // The part of the page on screen. A long page peels from the bottom of what the learner can see.
-    var left = box.left, right = box.right, topY = Math.max(0, box.top), bottom = Math.min(box.bottom, innerHeight);
-    var page = [[left, topY], [right, topY], [right, bottom], [left, bottom]];
-    var ear = curl.clientWidth, across = 2 * box.width + 80;
-    var rise = Math.max(ear * 1.5, Math.min(across / Math.PI, (bottom - topY) * 0.45));
-    // Start exactly where the lifted corner already is.
-    var p0 = ear / across, bend = Math.log(Math.asin(ear / rise) / Math.PI) / Math.log(p0);
+    var right, bottom, page, across, rise, p0, bend;
+    // The part of a page on screen. A long page peels from the bottom of what the learner can see.
+    function onScreen(b) {
+      var t = Math.max(0, b.top), e = Math.min(b.bottom, innerHeight);
+      return [[b.left, t], [b.right, t], [b.right, e], [b.left, e]];
+    }
+    // Sets which page curls: the old one going forward, the new one going back.
+    function measure(b) {
+      page = onScreen(b);
+      right = b.right; bottom = page[2][1];
+      var ear = curl.clientWidth;
+      across = 2 * b.width + 80;
+      rise = Math.max(ear * 1.5, Math.min(across / Math.PI, (bottom - page[0][1]) * 0.45));
+      // At p0 the fold is exactly the lifted corner every page has at rest.
+      p0 = ear / across;
+      bend = Math.log(Math.asin(ear / rise) / Math.PI) / Math.log(p0);
+    }
+    var oldPage = onScreen(box), view = onScreen({ left: 0, top: 0, right: innerWidth, bottom: innerHeight });
+    measure(box);
 
     function setLine(gradient, a, b) {
       gradient.setAttribute('x1', a[0]); gradient.setAttribute('y1', a[1]);
@@ -139,11 +155,24 @@
       var dx = across * p, dy = rise * Math.sin(Math.PI * Math.pow(p, bend));
       var pulled = Math.hypot(dx, dy), dir = [dx / pulled, dy / pulled];
       var mid = [right - dx / 2, bottom - dy / 2]; // the crease runs through here, square to the pull
+      if (goingBack) {
+        // Lean the crease the other way at first, so the bottom-left comes in ahead of the top.
+        var s = Math.min(1, Math.max(0, (p - p0) / (0.6 - p0)));
+        s = s * s * (3 - 2 * s);
+        var angle = Math.atan2(dy, dx) * (1 - s) - 0.32 * s;
+        mid = [mid[0] - dy * dy / (2 * dx), bottom];
+        dir = [Math.cos(angle), Math.sin(angle)];
+      }
       var bulge = Math.min(26, pulled * 0.06);
 
-      sheet.style.clipPath = 'polygon(' + (cut(page, mid, dir, 0, false).map(function (q) {
-        return (q[0] - box.left).toFixed(1) + 'px ' + (q[1] - box.top).toFixed(1) + 'px';
-      }).join(',') || '0 0') + ')';
+      // What is left of the old page: before the crease going forward, past it going back.
+      function clip(el, area, x, y) {
+        el.style.clipPath = 'polygon(' + (cut(area, mid, dir, 0, Boolean(goingBack)).map(function (q) {
+          return (q[0] - x).toFixed(1) + 'px ' + (q[1] - y).toFixed(1) + 'px';
+        }).join(',') || '0 0') + ')';
+      }
+      clip(sheet, oldPage, box.left, box.top);
+      clip(desk, view, 0, 0);
 
       var lifted = cut(page, mid, dir, 0, true), depth = 0, onCrease = [];
       var mirrored = lifted.map(function (q) {
@@ -152,24 +181,27 @@
         onCrease.push(d < 0.01);
         return [q[0] - 2 * d * dir[0], q[1] - 2 * d * dir[1]];
       });
-      if (mirrored.length < 3) { svg.style.display = 'none'; return; }
+      svg.style.display = mirrored.length < 3 ? 'none' : '';
+      if (mirrored.length < 3) return;
       var outline = flapPath(mirrored, onCrease, dir, bulge);
       for (var i = 1; i < 5; i++) paths[i].setAttribute('d', outline);
       var reach = Math.min(depth, 340);
       setLine(back, [mid[0] + dir[0] * bulge, mid[1] + dir[1] * bulge], [mid[0] - dir[0] * reach, mid[1] - dir[1] * reach]);
 
-      // Shadow the curl throws on the new page.
+      // Shadow the curl throws on the page underneath.
       var shade = Math.min(90, 14 + pulled * 0.14), strip = cut(lifted, mid, dir, shade, false);
       paths[0].setAttribute('d', strip.length > 2 ? 'M' + strip.map(xy).join('L') + 'Z' : '');
       setLine(cast, mid, [mid[0] + dir[0] * shade, mid[1] + dir[1] * shade]);
     }
 
-    drawTurn(p0);
+    drawTurn(goingBack ? 1 : p0);
     var started = performance.now();
     requestAnimationFrame(function frame(now) {
       if (layer !== mine) return;
+      if (goingBack) measure(book.getBoundingClientRect()); // the new screen is drawn by now
       var t = Math.min(1, Math.max(0, now - started) / TURN_MS);
-      drawTurn(p0 + (1 - p0) * (1 - Math.pow(1 - t, 1.9))); // ease-out
+      var eased = (1 - p0) * (1 - Math.pow(1 - t, 1.9)); // ease-out
+      drawTurn(goingBack ? 1 - eased : p0 + eased);
       if (t < 1) requestAnimationFrame(frame);
     });
     return endAfter(TURN_MS);
