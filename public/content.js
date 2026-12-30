@@ -280,6 +280,31 @@ var levels = [
         }
       },
       {
+        // Added later, so its id is out of order. Ids tie saved answers to questions: never renumber them.
+        id: "Q12",
+        topic: "CPM",
+        question: "What does CPM mean?",
+        options: { A: "Cost paid for each click on the ad.", B: "Cost paid for every 1,000 impressions of the ad.", C: "Cost paid for each conversion (purchase) from the ad.", D: "Cost paid for each landing page view from the ad." },
+        correct: "B",
+        explain: {
+          title: "CPM (Cost per 1,000 impressions)",
+          lead: "What we pay Meta for every 1,000 times our ad is shown.",
+          visual: {
+            type: "gems",
+            shown: { title: "Every time the ad is shown = 1 impression", label: "4 ads shown = 4 impressions = 4 gems", note: "1 impression = 1 gem" },
+            pack: { title: "Meta sells impressions in packs of 1,000", tag: "1,000 gems", price: "₹150", label: "This pack of 1,000 impressions costs ₹150 → CPM = ₹150" },
+            why: { title: "Why a pack, not one gem?", text: "One gem costs a tiny fraction of a rupee. A pack price is easier to compare.", formula: "CPM = Spend ÷ Impressions × 1,000" }
+          },
+          tip: "CPM is the price of a pack of 1,000 impressions, not of one."
+        },
+        quick: {
+          question: "1,000 impressions cost you ₹200. What is your CPM?",
+          options: { A: "₹0.20", B: "₹200", C: "₹2,00,000", D: "₹20" },
+          correct: "B",
+          why: "CPM is the cost of 1,000 impressions, and that is exactly what you paid ₹200 for."
+        }
+      },
+      {
         id: "Q11",
         topic: "CPC & CPA",
         question: "How do CPC and CPA evaluate campaign efficiency?",

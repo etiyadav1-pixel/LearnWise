@@ -40,13 +40,13 @@ const finish = (id, level, extra = {}) => call('POST', '/api/complete-level', {
 test('retakes add 100%, 50%, 25%, and a repeated save counts once', async () => {
   const id = await signup('Asha');
   const key = crypto.randomUUID();
-  assert.strictEqual((await finish(id, '1', { attempt_key: key })).data.points, 385);
+  assert.strictEqual((await finish(id, '1', { attempt_key: key })).data.points, 450);
   assert.strictEqual((await finish(id, '1', { attempt_key: key })).data.attempt_no, 1);
-  assert.strictEqual((await finish(id, '1')).data.points, 193);
-  assert.strictEqual((await finish(id, '1')).data.points, 96);
+  assert.strictEqual((await finish(id, '1')).data.points, 225);
+  assert.strictEqual((await finish(id, '1')).data.points, 113);
   const { data } = await call('GET', '/api/player', { id });
-  assert.strictEqual(data.total_points, 385 + 193 + 96);
-  assert.deepStrictEqual(data.levels['1'], { attempts: 3, best: 100, points: 674, passed: true });
+  assert.strictEqual(data.total_points, 450 + 225 + 113);
+  assert.deepStrictEqual(data.levels['1'], { attempts: 3, best: 100, points: 788, passed: true });
 });
 
 test('two saves at the same moment get different attempt numbers', async () => {

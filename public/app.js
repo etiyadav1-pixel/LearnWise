@@ -420,7 +420,46 @@
 
   var FUNNEL = [['spend', 'Spend'], ['impressions', 'Impressions'], ['clicks', 'Clicks'], ['conversions', 'Conversions']];
 
+  // Gems stand for impressions: yellow, red, blue, green.
+  var GEMS = ['#FFD21F', '#F0533F', '#3E8EED', '#4DB848'];
+  function gem(x, y, r, i) {
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + GEMS[i % 4] + '" stroke="#0E1B3D" stroke-width="1.5"/>' +
+      '<circle cx="' + (x - r * 0.3) + '" cy="' + (y - r * 0.35) + '" r="' + r * 0.25 + '" fill="#FFF" opacity=".8"/>';
+  }
+  function phoneWithGem(i) {
+    return '<svg viewBox="0 0 48 106" aria-hidden="true"><rect x="3" y="2" width="42" height="74" rx="7" fill="#FFF" stroke="#0E1B3D" stroke-width="2.5"/>' +
+      '<path d="M20 8h8" stroke="#0E1B3D" stroke-width="2" stroke-linecap="round"/>' +
+      '<rect x="8" y="14" width="32" height="34" rx="3" fill="#B9E3E5"/><text x="24" y="36" text-anchor="middle" font-size="14" font-weight="800" fill="#0E1B3D">Ad</text>' +
+      '<path d="M10 54h20" stroke="#8A92A3" stroke-width="2.5" stroke-linecap="round"/><rect x="8" y="60" width="32" height="9" rx="4.5" fill="#2F8389"/>' +
+      gem(24, 93, 10, i) + '</svg>';
+  }
+  function bagOfGems(tag, price) {
+    var gems = '', n = 0;
+    for (var row = 0; row < 7; row++) {
+      for (var x = 34 + (row % 2) * 7.5; x <= 146; x += 15) {
+        var y = 152 - row * 13;
+        if (Math.pow((x - 90) / 59, 2) + Math.pow((y - 116) / 45, 2) <= 1) gems += gem(x, y, 7.5, n++ * 3 + row);
+      }
+    }
+    return '<svg class="bag" viewBox="0 0 240 170" role="img" aria-label="' + esc('A bag of coloured gems. Tag: ' + tag + '. Price: ' + price) + '">' +
+      '<path d="M68 48C22 72 4 164 46 164H134C176 164 158 72 112 48Z" fill="#E3F4F4"/>' + gems +
+      '<path d="M68 48C22 72 4 164 46 164H134C176 164 158 72 112 48Z" fill="none" stroke="#0E1B3D" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M68 42L56 16Q68 24 78 14Q90 24 102 14Q112 24 124 16L112 42Z" fill="#B9E3E5" stroke="#0E1B3D" stroke-width="3" stroke-linejoin="round"/>' +
+      '<rect x="62" y="40" width="56" height="10" rx="5" fill="#2F8389" stroke="#0E1B3D" stroke-width="2.5"/>' +
+      '<path d="M118 45Q132 44 142 36M118 46Q150 54 164 88" fill="none" stroke="#0E1B3D" stroke-width="2"/>' +
+      '<rect x="140" y="20" width="96" height="30" rx="7" fill="#FFF" stroke="#0E1B3D" stroke-width="2.5"/><text x="188" y="41" text-anchor="middle" font-size="16" font-weight="800" fill="#0E1B3D">' + esc(tag) + '</text>' +
+      '<path d="M156 104L170 86H232V122H170Z" fill="#FFE23D" stroke="#0E1B3D" stroke-width="2.5" stroke-linejoin="round"/><circle cx="170" cy="104" r="3" fill="#FFF" stroke="#0E1B3D" stroke-width="1.5"/>' +
+      '<text x="203" y="111" text-anchor="middle" font-size="21" font-weight="800" fill="#0E1B3D">' + esc(price) + '</text></svg>';
+  }
+  function gemSteps(v) {
+    return '<ol class="gem-steps"><li><h2>' + esc(v.shown.title) + '</h2><div class="gem-art phones">' + [0, 1, 2, 3].map(phoneWithGem).join('') + '</div>' +
+      '<p class="gem-label">' + esc(v.shown.label) + '</p><p class="gem-note">' + esc(v.shown.note) + '</p></li>' +
+      '<li><h2>' + esc(v.pack.title) + '</h2><div class="gem-art">' + bagOfGems(v.pack.tag, v.pack.price) + '</div><p class="gem-label">' + esc(v.pack.label) + '</p></li>' +
+      '<li><h2>' + esc(v.why.title) + '</h2><div class="gem-art"><p>' + esc(v.why.text) + '</p></div><p class="total">' + esc(v.why.formula) + '</p></li></ol>';
+  }
+
   function visual(v) {
+    if (v.type === 'gems') return gemSteps(v);
     if (v.type === 'funnel') {
       return '<figure class="funnel">' + (v.note ? '<figcaption>' + esc(v.note) + ':</figcaption>' : '') +
         FUNNEL.map(function (f, i) {
@@ -456,7 +495,7 @@
     show('explain',
       '<p class="kicker">Why the answer is ' + q.correct + '</p><h1>' + esc(e.title) + '</h1>' +
       (e.lead ? '<p class="lede">' + esc(e.lead) + '</p>' : '') +
-      '<div class="explain-body"><div class="visual">' + visual(e.visual) + '</div><div>' +
+      '<div class="explain-body' + (e.visual.type === 'gems' ? ' wide' : '') + '"><div class="visual">' + visual(e.visual) + '</div><div>' +
       (e.formula ? '<div class="working"><h2>Formula</h2>' + e.formula.map(function (f) { return '<p><b>' + esc(f) + '</b></p>'; }).join('') +
         '<h2>Working</h2>' + e.working.map(function (w) { return '<p>' + esc(w) + '</p>'; }).join('') + '</div>' : '') +
       '<div class="tip"><span class="tip-face">' + LW.mascotHead() + '</span><p>' + esc(e.tip) + '</p></div></div></div>' +

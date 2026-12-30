@@ -232,6 +232,20 @@ legend { padding: 0; }
 .sum .hot { background: var(--marker); }
 .sum i { font-style: normal; font-weight: 800; font-size: 22px; }
 
+/* CPM: three steps told with gems. Stacked on phones, side by side on laptops. */
+.gem-steps { list-style: none; counter-reset: gem; margin: 0; padding: 0; display: grid; gap: 14px; }
+.gem-steps li { counter-increment: gem; display: flex; flex-direction: column; min-width: 0; padding: 14px; background: var(--aqua-soft); border-radius: 14px; }
+.gem-steps h2 { display: flex; gap: 9px; font-size: 19px; }
+.gem-steps h2::before { content: counter(gem); display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 50%; background: #FFF; font-size: 16px; }
+.gem-art { flex: 1; display: flex; align-items: center; justify-content: center; margin: 12px 0; }
+.gem-art svg { display: block; }
+.phones { gap: 10px; }
+.phones svg { flex: 0 1 58px; min-width: 0; }
+.bag { width: 100%; max-width: 250px; }
+.gem-label { font-weight: 800; text-align: center; text-wrap: balance; }
+.gem-note { margin-top: 2px; font-size: 15px; font-weight: 700; color: var(--ink-soft); text-align: center; }
+.gem-steps .total { margin-top: 0; text-wrap: balance; }
+
 /* ---------- User journey ---------- */
 
 .journey { display: grid; gap: 18px; margin: 14px 0 18px; }
@@ -323,6 +337,8 @@ legend { padding: 0; }
 
   .screen-explain { justify-content: center; }
   .explain-body { grid-template-columns: 1fr 1fr; gap: 34px; align-items: center; }
+  .explain-body.wide { grid-template-columns: 1fr; gap: 18px; }
+  .gem-steps { grid-template-columns: repeat(3, 1fr); }
   .flow { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 26px; }
   .flow li + li { margin: 0; }
   .flow li + li::before { content: '→'; top: 50%; left: -24px; right: auto; translate: 0 -50%; }
