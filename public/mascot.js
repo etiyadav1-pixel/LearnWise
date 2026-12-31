@@ -27,7 +27,7 @@
 
   // Decorative: the words beside him always say the same thing, so screen readers skip him.
   LW.mascot = function (pose) {
-    return '<img class="mascot" src="' + LW.mascotSrc(pose) + '" alt="" draggable="false">';
+    return '<img class="mascot" src="' + LW.mascotSrc(pose) + '" width="363" height="303" alt="" draggable="false">';
   };
 
   var loaded = null;

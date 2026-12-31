@@ -5,6 +5,7 @@
   var paper = document.getElementById('paper');
   var curl = document.getElementById('curl');
   var corner = document.getElementById('corner');
+  var stack = book.querySelector('.stack');
 
   // Fixed pseudo-random steps, so the edge looks torn but never flickers between redraws.
   function wobble(i) {
@@ -100,6 +101,9 @@
     // The desk around the old page, so a taller new page cannot peek out before the turn reaches it.
     var desk = document.createElement('div');
     desk.className = 'desk-copy';
+    var pile = stack.cloneNode(true);
+    pile.style.cssText = place;
+    desk.append(pile);
     mine.append(desk, sheet, rings);
     // It is only a picture of the old page: no ids, and nothing to focus, press or read out.
     mine.querySelectorAll('[id], [name], [role]').forEach(function (el) {
@@ -193,6 +197,13 @@
       paths[0].setAttribute('d', strip.length > 2 ? 'M' + strip.map(xy).join('L') + 'Z' : '');
       setLine(cast, mid, [mid[0] + dir[0] * shade, mid[1] + dir[1] * shade]);
     }
+
+    // Every sheet moves up one place: the new page rises from the top of the stack, or the stack sinks as one goes back on.
+    var step = parseFloat(getComputedStyle(stack).getPropertyValue('--gap'));
+    (goingBack ? [stack] : [stack, paper.parentNode, curl, book.querySelector('.page')]).forEach(function (el) {
+      var shift = (goingBack ? -step : step) + 'px';
+      el.animate([{ translate: shift + ' ' + shift }, { translate: '0 0' }], { duration: TURN_MS, easing: 'ease-out' });
+    });
 
     drawTurn(goingBack ? 1 : p0);
     var started = performance.now();

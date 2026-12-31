@@ -24,6 +24,8 @@
 <body>
   <div class="desk">
     <div class="notebook" id="notebook">
+      <!-- The pages still to come, and the back cover. -->
+      <div class="stack" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><i></i></div>
       <div class="paper-shadow"><div class="paper" id="paper"></div></div>
       <svg class="curl" id="curl" viewBox="0 0 80 80" aria-hidden="true">
         <defs>
@@ -39,6 +41,14 @@
         <path class="curl-flap" d="M80 0C58 11 34 9 13 13C9 34 11 58 0 80C33 61 61 33 80 0Z" fill="url(#curl-shade)"/>
       </svg>
       <div class="spiral" aria-hidden="true"></div>
+      <nav class="dividers" id="dividers" aria-label="Main">
+        <div>
+          <a href="#home">Home</a>
+          <a href="#levels">Levels</a>
+          <a href="#about">About</a>
+          <a href="#leaderboard">Leaderboard</a>
+        </div>
+      </nav>
       <div class="page">
         <header id="top"></header>
         <main id="main" tabindex="-1"></main>
@@ -63,6 +73,7 @@
   <script src="mascot.js"></script>
   <script src="api-client.js"></script>
   <script src="notebook.js"></script>
+  <script src="fit.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

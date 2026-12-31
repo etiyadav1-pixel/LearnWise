@@ -5,6 +5,7 @@
   var config = LW.config, rules = LW.rules, content = LW.content, api = LW.api;
   var top = document.getElementById('top');
   var main = document.getElementById('main');
+  var dividers = document.getElementById('dividers');
   var dialog = document.getElementById('leave-dialog');
 
   var player = null;      // progress from the server
@@ -268,20 +269,25 @@
 
   function brand() {
     return '<a class="brand" href="#home"><span class="brand-mark">' + LW.mascot('head') + '</span>' +
-      '<span class="brand-name">' + esc(config.brand) + (screen === 'home' ? '<small>' + esc(config.tagline) + '</small>' : '') + '</span></a>';
+      '<span class="brand-name">' + esc(config.brand) + '</span></a>';
   }
 
   function renderNav() {
-    var links = [['home', 'Home'], ['about', 'About'], ['leaderboard', 'Leaderboard']];
-    if (api.session.id) links.splice(1, 0, ['levels', 'Levels']);
     top.className = 'nav';
     top.innerHTML = brand() +
-      '<nav aria-label="Main">' + links.map(function (l) {
-        return '<a class="nav-pill" href="#' + l[0] + '"' + (screen === l[0] ? ' aria-current="page"' : '') + '>' + l[1] + '</a>';
-      }).join('') + '</nav>' +
       (api.session.id
         ? '<button type="button" class="btn-outline" data-logout>' + icon('user') + 'Log out</button>'
         : '<a class="btn-outline" href="#login">' + icon('user') + 'Log in</a>');
+  }
+
+  // The divider tabs on the right edge. They tuck in during a level and the story, so nobody taps one by accident.
+  function markDividers() {
+    var tucked = Boolean(run) || screen === 'story';
+    dividers.classList.toggle('tucked', tucked);
+    dividers.inert = tucked;
+    dividers.querySelectorAll('a').forEach(function (tab) {
+      if (tab.hash === '#' + screen) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+    });
   }
 
   function livePoints() { return Math.round(run.points * rules.attemptMultiplier(run.attemptNo)); }
@@ -292,12 +298,12 @@
     top.className = 'hud';
     top.innerHTML =
       '<button type="button" class="icon-btn" data-ask-leave aria-label="Leave this level">' + icon('close') + '</button>' +
-      '<div class="hud-progress"><span>' + esc(run.level.name) + ' · ' + (run.index + 1) + ' of ' + total + '</span>' +
+      '<div class="hud-progress"><span><span class="word">' + esc(run.level.name) + ' · </span>' + (run.index + 1) + ' of ' + total + '</span>' +
       '<div class="bar"><i style="width:' + ((run.index + (asking ? 0 : 1)) / total) * 100 + '%"></i></div></div>' +
       soundButton() +
       '<div class="hud-stats">' +
       (asking ? '<span class="chip chip-time" id="timer" role="timer">' + icon('clock') + '<b></b></span>' : '') +
-      '<span class="chip chip-combo' + (run.combo > 1 ? ' hot' : '') + '">' + icon('flame') + 'Combo <b>' + run.combo + '</b></span>' +
+      '<span class="chip chip-combo' + (run.combo > 1 ? ' hot' : '') + '">' + icon('flame') + '<span class="word">Combo </span><b>' + run.combo + '</b></span>' +
       '<span class="chip">' + icon('star') + '<b id="xp">' + num(livePoints()) + '</b> XP</span></div>';
   }
 
@@ -343,6 +349,8 @@
     screen = name;
     main.innerHTML = html;
     if (run) renderHud(); else if (name === 'story') renderStoryTop(); else renderNav();
+    markDividers();
+    LW.fit();
     window.scrollTo(0, 0);
     var title = main.querySelector('h1');
     document.title = (title && name !== 'home' ? title.textContent + ' · ' : '') + config.brand;
@@ -350,10 +358,34 @@
     return turnMs;
   }
 
+  // Turns to the next or previous part of a screen that does not fit in one go. See fit.js.
+  function turnLeaf(step) {
+    if (!LW.hasPart(step)) return false;
+    LW.turnPage(step < 0);
+    paperSound();
+    LW.turnPart(step);
+    window.scrollTo(0, 0);
+    main.focus({ preventScroll: true });
+    return true;
+  }
+  function leafButtons() {
+    return '<div class="leaves" hidden><button type="button" class="icon-btn back" data-leaf="-1" aria-label="Previous page">' + icon('arrow') + '</button>' +
+      '<span role="status"></span><button type="button" class="icon-btn" data-leaf="1" aria-label="Next page">' + icon('arrow') + '</button></div>';
+  }
+  function leafChanged(part, total) {
+    var bar = $('.leaves');
+    if (!bar) return;
+    bar.hidden = total < 2;
+    bar.querySelector('span').textContent = 'Page ' + (part + 1) + ' of ' + total;
+    bar.querySelector('.back').disabled = part === 0;
+    bar.querySelector('[data-leaf="1"]').disabled = part === total - 1;
+  }
+  function all(selector) { return Array.from(main.querySelectorAll(selector)); }
+
   function renderHome() {
     show('home',
       '<div class="hero"><div>' +
-      '<h1>Learn the Language of <span class="marker">Digital Marketing.</span></h1>' +
+      '<h1>' + esc(config.tagline).replace('your ad numbers.', '<span class="marker">$&</span>') + '</h1>' +
       '<p class="lede">Short quizzes on CTR, CPM, CPA and the rest. No more nodding along.</p>' +
       '<a class="btn-primary big" href="#' + (api.session.id ? 'levels' : 'login') + '">Start Learning ' + icon('arrow') + '</a>' +
       '</div><div class="hero-art">' + LW.mascot('default') + '</div></div>');
@@ -363,17 +395,18 @@
     show('about',
       '<div class="split"><div><h1>About ' + esc(config.brand) + '</h1>' +
       '<p class="lede">' + esc(config.brand) + ' teaches you what ad numbers mean, then makes you use them. ' + esc(config.mascot) + ' keeps you company.</p>' +
-      '<h2>Who it is for</h2><p>Students and anyone starting out in digital marketing. No experience needed.</p>' +
-      '<h2>What the colours mean</h2><p class="hues"><span class="hue healthy">Green: healthy</span> <span class="hue watch">Amber: watch</span> <span class="hue fix">Red: fix</span></p>' +
-      '<h2>How it works</h2><ul class="ticks">' +
+      '<section><h2>Who it is for</h2><p>Students and anyone starting out in digital marketing. No experience needed.</p></section>' +
+      '<section><h2>What the colours mean</h2><p class="hues"><span class="hue healthy">Green: healthy</span> <span class="hue watch">Amber: watch</span> <span class="hue fix">Red: fix</span></p></section>' +
+      '<section><h2>How it works</h2><ul class="ticks">' +
       '<li>Answer each question before the timer runs out.</li>' +
       '<li>A right answer earns ' + config.basePoints + ' XP. Each one in a row adds ' + config.comboStep + ' more.</li>' +
       '<li>After every question you see why the answer is right.</li>' +
       '<li>Score ' + config.unlockPercent + '% to open the next level.</li>' +
       '<li>You can retake a level for ' + config.attemptMultipliers[1] * 100 + '% of the XP, then ' + config.attemptMultipliers[2] * 100 + '% after that.</li>' +
-      '<li>Finish a level each day to grow your daily streak.</li></ul>' +
-      '<p><a class="replay" href="#story">' + esc(LW.story.replay) + '</a></p></div>' +
+      '<li>Finish a level each day to grow your daily streak.</li></ul></section>' +
+      '<p><a class="replay" href="#story">' + esc(LW.story.replay) + '</a></p>' + leafButtons() + '</div>' +
       '<div class="side-mascot">' + LW.mascot('default') + '</div></div>');
+    LW.fit({ items: all('.split .lede, .split section'), changed: leafChanged });
   }
 
   function renderLogin(mode) {
@@ -560,21 +593,28 @@
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-labelledby', 'card-title');
     card.innerHTML = levelCard(progress(), key);
-    var trail = $('.trail');
-    trail.append(card);
+    $('.trail').append(card);
+    placeCard();
+    if (focus) (card.querySelector('[data-play]') || card.querySelector('[data-close-card]')).focus({ preventScroll: true });
+  }
+  function placeCard() {
+    var trail = $('.trail'), card = $('.level-card'), node = $('[data-node="' + openCard + '"]');
+    // Browsers disagree on whether positions include the page's zoom, so measure it.
+    var zoom = trail.getBoundingClientRect().width / trail.offsetWidth;
+    function box(el) {
+      var r = el.getBoundingClientRect();
+      return { left: r.left / zoom, top: r.top / zoom, bottom: r.bottom / zoom, width: r.width / zoom };
+    }
     // Under the circle if there is room, otherwise above it, and never past the sides.
-    var area = trail.getBoundingClientRect(), spot = node.getBoundingClientRect();
+    var area = box(trail), spot = box(node), paper = box(trail.closest('.page'));
     var x = spot.left - area.left + spot.width / 2, below = spot.bottom - area.top + 30; // clear of the name
     var left = Math.max(0, Math.min(trail.clientWidth - card.offsetWidth, x - card.offsetWidth / 2));
-    var under = area.top + below + card.offsetHeight <= document.getElementById('notebook').getBoundingClientRect().bottom - 10;
+    var lowest = paper.bottom - area.top - card.offsetHeight - 10, highest = paper.top - area.top + 8;
+    var under = below <= lowest;
     card.classList.toggle('above', !under);
     card.style.left = left + 'px';
-    card.style.top = (under ? below : spot.top - area.top - card.offsetHeight - 12) + 'px';
+    card.style.top = (under ? below : Math.max(highest, spot.top - area.top - card.offsetHeight - 12)) + 'px';
     card.style.setProperty('--point', x - left + 'px');
-    if (focus) {
-      (card.querySelector('[data-play]') || card.querySelector('[data-close-card]')).focus({ preventScroll: true });
-      card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
   }
 
   function renderLevels() {
@@ -614,6 +654,14 @@
         (message ? '<p class="notice" role="status">' + esc(message) + '</p>' : '') +
         '<div class="trail">' + mapDrawing('phone', walked) + mapDrawing('laptop', walked) + '<ol>' + nodes + '</ol></div>');
       showCard(reopen);
+      LW.fit({
+        probe: function () { // the card floats over the page, so it does not count
+          var card = $('.level-card');
+          if (card) card.hidden = true;
+          return function () { if (card) card.hidden = false; };
+        },
+        after: function () { if (openCard) placeCard(); }
+      });
     }
   }
 
@@ -641,14 +689,16 @@
         (data.rows.length
           ? '<ol class="board">' + data.rows.map(function (r) {
             return '<li class="' + (r.is_me ? 'me' : '') + '"><span class="rank">' + r.rank + '</span><span class="who">' + esc(r.name) + (r.is_me ? ' (you)' : '') + '</span><b>' + num(r.points) + '</b></li>';
-          }).join('') + '</ol>'
+          }).join('') + '</ol>' + leafButtons()
           : '<div class="empty">' + LW.mascot('default') + '<p>No XP here yet. Finish a level to be the first.</p></div>');
     } catch (e) {
       if (e.code === 'login_needed') { api.logout(); player = null; renderNav(); if (screen === 'leaderboard') loadBoard(); return; }
       html = '<div class="empty">' + LW.mascot('nervous') + '<p>' +
         esc(e.code === 'setup_needed' ? 'The leaderboard is not switched on yet.' : e.message) + '</p></div>';
     }
-    if (screen === 'leaderboard' && board.tab === tab) $('#board').innerHTML = html;
+    if (screen !== 'leaderboard' || board.tab !== tab) return;
+    $('#board').innerHTML = html;
+    LW.fit({ items: all('.board li'), changed: leafChanged });
   }
 
   function pickTab(tab, focus) {
@@ -711,7 +761,17 @@
       var picked = form.querySelector('input:checked');
       if (picked) answer(picked.value);
     };
+    keepRoom(reply(face, '<p class="streak-banner">' + icon('flame') + '9 in a row!</p><p class="feedback">' + content.lines.wrongAgain + '</p>'));
     startTimer(config.timers[run.level.key], turnMs);
+  }
+
+  // Fits the page as if the feedback were already there, so nothing changes size when it arrives.
+  function keepRoom(tallest) {
+    LW.fit({ probe: function () {
+      var box = $('#feedback'), before = Array.from(box.childNodes);
+      box.innerHTML = tallest;
+      return function () { box.replaceChildren.apply(box, before); };
+    } });
   }
 
   // Changes his pose without replaying his entrance.
@@ -780,7 +840,7 @@
     bar.style.width = (run.index / run.level.questions.length) * 100 + '%';
     void bar.offsetWidth; // let the browser see the old width, so the bar slides to the new one
     bar.style.width = full;
-    $('.reply').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    LW.checkFit();
     play(ok ? 'ding' : 'thud');
   }
 
@@ -872,13 +932,24 @@
     show('explain',
       '<div class="explain-head"><div><p class="kicker">Why the answer is ' + q.correct + '</p><h1>' + esc(e.title) + '</h1>' +
       (e.lead ? '<p class="lede">' + esc(e.lead) + '</p>' : '') + '</div>' + LW.mascot('explaining') + '</div>' +
-      '<div class="explain-body' + (e.visual.type === 'gems' ? ' wide' : '') + '"><div class="visual">' + visual(e.visual) + '</div><div>' +
+      '<div class="explain-body' + (e.visual.type === 'gems' ? ' wide' : '') + '"><div class="visual" data-wrap>' + visual(e.visual) + '</div><div data-wrap>' +
       (e.formula ? '<div class="working"><h2>Formula</h2>' + e.formula.map(function (f) { return '<p><b>' + esc(f) + '</b></p>'; }).join('') +
         '<h2>Working</h2>' + e.working.map(function (w) { return '<p>' + esc(w) + '</p>'; }).join('') + '</div>' : '') +
       (e.health ? healthCheck(e.health) : '') +
       '<div class="tip"><span class="tip-face">' + LW.mascot('head') + '</span><p>' + esc(e.tip) + '</p></div></div></div>' +
-      '<button type="button" class="btn-primary" data-next>' + next + ' ' + icon('arrow') + '</button>');
+      '<div class="turner"><button type="button" class="btn-outline back" data-leaf="-1" aria-label="Previous page" hidden>' + icon('arrow') + '</button>' +
+      '<button type="button" class="btn-primary" data-leaf="1" hidden>More <small></small> ' + icon('arrow') + '</button>' +
+      '<button type="button" class="btn-primary" data-next>' + next + ' ' + icon('arrow') + '</button></div>');
     $('[data-next]').onclick = function () { if (run.wasRight) next_(); else quickCheck(); };
+    LW.fit({
+      items: all(e.visual.type === 'gems' ? '.explain-head .lede, .gem-steps li, .tip' : '.explain-head .lede, .visual > *, .working, .health, .tip'),
+      changed: function (part, total) {
+        $('.turner .back').hidden = part === 0;
+        $('.turner [data-leaf="1"]').hidden = part === total - 1;
+        $('.turner [data-next]').hidden = part < total - 1;
+        $('.turner small').textContent = (part + 1) + ' of ' + total;
+      }
+    });
   }
 
   function activityIsNext() { return run.level.activityAfter === question().id; }
@@ -901,6 +972,7 @@
       '<fieldset><legend><h1>' + esc(item.question) + '</h1></legend><div class="options">' + optionList(item, 'quick') + '</div></fieldset>' +
       '<div id="feedback" role="status">' + reply(LW.mascot('head'), note, true) + '</div><button class="btn-primary" type="submit" disabled>Check</button></form>' +
       '<div class="side-mascot"><div id="face">' + LW.mascot('head') + '</div>' + note + '</div></div>');
+    keepRoom(reply(LW.mascot('head'), '<p class="feedback"><b>Not this time.</b> ' + esc(item.why) + '</p>'));
     var form = $('form'), button = $('[type=submit]'), done = false;
     form.onchange = function () { button.disabled = false; };
     form.onsubmit = function (event) {
@@ -919,7 +991,7 @@
       var face = '<div class="' + (ok ? 'cheer' : 'wince') + '">' + LW.mascot('head') + '</div>';
       $('#feedback').innerHTML = reply(face, '<p class="feedback ' + (ok ? 'good' : 'bad') + '"><b>' + (ok ? 'You got it!' : 'Not this time.') + '</b> ' + esc(item.why) + '</p>');
       $('#face').innerHTML = face;
-      $('.reply').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      LW.checkFit();
       button.innerHTML = nextLabel() + ' ' + icon('arrow');
       button.focus({ preventScroll: true });
       play(ok ? 'ding' : 'thud');
@@ -942,6 +1014,7 @@
     function showClue(prefix) {
       slots.forEach(function (li, i) { li.classList.toggle('now', i === at); });
       clue.innerHTML = '<b>Step ' + (at + 1) + ' of ' + steps.length + '</b><p>' + (prefix || '') + esc(steps[at][1]) + '</p>';
+      LW.checkFit();
     }
     $('.pool').onclick = function (event) {
       var button = event.target.closest('[data-metric]');
@@ -964,6 +1037,7 @@
       clue.innerHTML = '<div class="clue-done">' + LW.mascot('happy') + '<p><b>That is the full journey!</b> Compare each step with the next to see where people drop off.</p></div>';
       var next = $('[data-next]');
       next.hidden = false;
+      LW.checkFit();
       next.focus({ preventScroll: true });
       next.onclick = advance;
     };
@@ -1024,16 +1098,20 @@
       content.lines.results[g.percentage === 100 ? 'perfect' : g.passed ? 'passed' : 'notYet'] + '</p></div></div>' +
       '<dl class="stats"><div class="ring" style="--score:' + g.percentage + '%"><dt>Score</dt><dd><span id="score">' + g.percentage + '</span>%</dd></div>' +
       '<div><dt>XP earned</dt><dd id="earned">' + num(xp) + '</dd></div>' +
-      '<div><dt>Streak kept</dt><dd>' + plural(result.streak, 'day') + '</dd></div><div><dt>Best combo</dt><dd>' + g.best_combo + '</dd></div></dl>' +
+      '<div><dt>Streak</dt><dd>' + plural(result.streak, 'day') + '</dd></div><div><dt>Best combo</dt><dd>' + g.best_combo + '</dd></div></dl>' +
       (result.bonus ? '<div id="chest">' + chest() + '</div>' : '') +
       (g.multiplier < 1 ? '<p class="muted">Retakes earn ' + g.multiplier * 100 + '% of the XP.</p>' : '') +
       (result.status ? '<p class="notice" role="status">' + esc(result.status) + '</p>' : '') +
-      '<div class="topics">' + topicList('Mastered', 'mastered', g.mastered, 'Nothing here yet. Your next try can change that.') +
-      topicList('To work on', 'work-on', g.to_work_on, 'Nothing. You got everything right!') + '</div>' +
+      '<div class="topics" data-wrap>' + topicList('Mastered', 'mastered', g.mastered, 'Nothing here yet. Your next try can change that.') +
+      topicList('To work on', 'work-on', g.to_work_on, 'Nothing. You got everything right!') + '</div>' + leafButtons() +
       '<div class="row">' +
       (next && (g.passed || isOpen(p, next.key)) ? '<button type="button" class="btn-primary" data-forward data-play="' + next.key + '">Next: ' + esc(next.name) + ' ' + icon('arrow') + '</button>' : '') +
       '<button type="button" class="' + (g.passed ? 'btn-outline' : 'btn-primary') + '" data-play="' + result.level.key + '">Retake</button>' +
       '<a class="btn-outline" href="#levels">All levels</a></div>');
+    LW.fit({
+      items: all('.results-head, .stats, #chest, .screen-results > .muted, .screen-results > .notice, .topics > section'), part: result.part,
+      changed: function (part, total) { result.part = part; leafChanged(part, total); }
+    });
     if (!first) return;
     if (turnMs) $('#earned').textContent = $('#score').textContent = '0';
     setTimeout(function () {
@@ -1059,6 +1137,7 @@
   function openChest() {
     result.chestOpen = true;
     $('#chest').innerHTML = chest();
+    LW.checkFit();
     countUp($('#earned'), result.grade.points, result.grade.points + result.bonus);
     play('chest');
   }
@@ -1067,6 +1146,7 @@
 
   // The page corner does the same as this page's forward button. It never picks or submits an answer.
   LW.nextPage = function () {
+    if (turnLeaf(1)) return true;
     var button = null;
     if (screen === 'home') button = $('.btn-primary');
     else if (screen === 'story') button = $('[data-story-next]');
@@ -1109,6 +1189,7 @@
     if (!el) return;
     if ('storyNext' in el.dataset) turnStory(1);
     else if ('storySkip' in el.dataset) skipStory();
+    else if (el.dataset.leaf) turnLeaf(Number(el.dataset.leaf));
     else if (el.dataset.play) startLevel(el.dataset.play);
     else if (el.dataset.tab) pickTab(el.dataset.tab);
     else if ('askLeave' in el.dataset) askToLeave('#levels');

@@ -46,9 +46,21 @@ main:focus { outline: none; }
 
 /* ---------- Notebook: a card with background on all four sides ---------- */
 
-.desk { min-height: 100vh; min-height: 100dvh; display: flex; padding: 8px 8px 9px 14px; }
+.desk { overflow-x: clip; min-height: 100vh; min-height: 100dvh; display: flex; padding: 8px 20px 16px 14px; }
 
-.notebook { position: relative; display: flex; width: 100%; margin: auto; min-height: calc(100dvh - 17px); }
+.notebook { position: relative; display: flex; width: 100%; margin: auto; min-height: calc(100dvh - 24px); }
+
+/* The pages underneath: five thin edges to the right and below, then a thicker back cover. */
+.stack { --gap: 1.3px; position: absolute; inset: 0; }
+.stack i, .stack b { position: absolute; inset: 4px 0 0 3px; border-radius: 2px 5px 5px 3px; }
+.stack i { background: #F7F5EC; border: solid rgba(14, 27, 61, .24); border-width: 0 1px 1px 0; }
+.stack i:nth-child(odd) { background: #EDEADD; }
+.stack b { translate: calc(var(--gap) * 5 + 3.5px) calc(var(--gap) * 5 + 3.5px); border-radius: 4px 8px 8px 6px; background: #35757B; box-shadow: inset -1px -1px 0 #1F5057, 0 3px 5px rgba(17, 74, 80, .22), 0 8px 16px rgba(17, 74, 80, .26); }
+.stack i:nth-child(2) { translate: calc(var(--gap) * 5) calc(var(--gap) * 5); }
+.stack i:nth-child(3) { translate: calc(var(--gap) * 4) calc(var(--gap) * 4); }
+.stack i:nth-child(4) { translate: calc(var(--gap) * 3) calc(var(--gap) * 3); }
+.stack i:nth-child(5) { translate: calc(var(--gap) * 2) calc(var(--gap) * 2); }
+.stack i:nth-child(6) { translate: var(--gap) var(--gap); }
 
 .paper-shadow, .paper { position: absolute; inset: 0; }
 .paper-shadow { filter: drop-shadow(0 1px 1px rgba(14, 27, 61, .1)) drop-shadow(0 3px 6px rgba(17, 74, 80, .2)); }
@@ -72,10 +84,32 @@ main:focus { outline: none; }
 .page { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 14px 16px 44px 34px; }
 main { flex: 1; display: flex; flex-direction: column; padding-top: 18px; }
 
+/* ---------- Divider tabs on the right edge. They follow the screen on a long page, and stop above the page corner. ---------- */
+
+.dividers { --over: 11px; --out: 16px; --tall: 52px; --text: 13px; position: absolute; z-index: 6; top: 0; bottom: 50px; left: 100%; width: 0; }
+.dividers div { position: sticky; top: calc(75vh - 128px); top: calc(75dvh - 128px); display: grid; gap: 3px; width: 0; margin-left: calc(var(--over) * -1); }
+.dividers a {
+  position: relative; display: grid; place-items: center; width: calc(var(--over) + var(--out)); min-height: var(--tall); padding: 7px 0;
+  writing-mode: vertical-rl; border: 1.5px solid var(--ink); border-radius: 3px 9px 9px 3px; background: var(--tab); box-shadow: 0 2px 3px rgba(14, 27, 61, .18);
+  font: 800 var(--text)/1 var(--body); letter-spacing: .02em; text-decoration: none; transition: width .18s ease-out, background-color .18s, translate .18s, clip-path .18s;
+}
+.dividers a::after { content: ''; position: absolute; inset: -1px -4px -1px -2px; } /* easier to hit: reaches the edge of the screen */
+.dividers a:nth-child(1) { --tab: #A9B9D2; --lit: #8FB2EC; }
+.dividers a:nth-child(2) { --tab: #B3C8A3; --lit: #A3DB7F; }
+.dividers a:nth-child(3) { --tab: #DDC896; --lit: #FFD566; }
+.dividers a:nth-child(4) { --tab: #D6ACA3; --lit: #F5A294; }
+.dividers a:hover { background: var(--lit); }
+.dividers [aria-current] { z-index: 1; width: calc(var(--over) + var(--out) + 4px); background: var(--lit); box-shadow: 0 3px 6px rgba(14, 27, 61, .3); }
+.dividers [aria-current]::after { right: 0; }
+.dividers.tucked a::after { content: none; }
+.dividers.tucked a { width: calc(var(--over) + var(--out) - 1px); color: transparent; clip-path: inset(0 0 0 calc(var(--over) + var(--under))); }
+.dividers { --under: 10px; } /* how far the stack and cover stick out */
+
 /* ---------- Page turn: a copy of the old page peels away from its bottom-right corner (see notebook.js) ---------- */
 
 .turning { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
 .desk-copy { position: absolute; inset: 0; }
+.desk-copy .stack { position: absolute; inset: auto; }
 .turning .sheet { position: absolute; display: flex; }
 .fold { position: absolute; inset: 0; width: 100%; height: 100%; }
 
@@ -118,11 +152,6 @@ p { margin: 0; }
 .brand { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; margin-right: auto; }
 .brand-mark .mascot { width: 50px; }
 .brand-name { font-family: var(--hand); font-weight: 700; font-size: 25px; line-height: 1; padding-top: 4px; }
-.brand-name small { display: block; max-width: 116px; margin-top: 2px; font: 700 13px/1.25 var(--body); color: var(--ink-soft); }
-.nav nav { order: 3; width: 100%; display: flex; gap: 2px; margin-left: -8px; }
-.nav-pill { padding: 6px 9px; border-radius: 999px; font-family: var(--hand); font-weight: 700; font-size: 16px; text-decoration: none; }
-.nav-pill:hover { background: var(--aqua-soft); }
-.nav-pill[aria-current] { background: var(--aqua); }
 
 .hud { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .hud .icon-btn:first-child { margin-left: -10px; }
@@ -148,7 +177,8 @@ p { margin: 0; }
 /* ---------- Home, about, log in ---------- */
 
 .hero { margin: auto 0; display: grid; gap: 22px; }
-.hero h1 { font-size: clamp(35px, 10.5vw, 44px); line-height: 1.15; }
+.hero h1 .marker { white-space: nowrap; }
+.hero h1 { font-size: clamp(28px, 9.4vw, 44px); line-height: 1.15; }
 .hero .lede { margin: 14px 0 22px; max-width: 34ch; }
 .hero-art { width: 100%; max-width: 330px; margin: 0 auto; padding: 26px 22px 30px; background: #FDEDB8; border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%; }
 .split { display: grid; gap: 10px; margin: auto 0; }
@@ -254,7 +284,13 @@ legend { padding: 0; }
 /* ---------- Explanation ---------- */
 
 .explain-body { display: grid; gap: 18px; margin: 18px 0; }
-.explain-body + .btn-primary { align-self: flex-start; }
+/* The buttons under a screen that has more than one part. */
+.turner { display: flex; gap: 10px; align-self: flex-start; }
+.turner small { font: 800 14px/1 var(--body); }
+.turner .back, .leaves .back { flex: none; }
+.back .icon { rotate: 180deg; }
+.leaves { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+.leaves button:disabled { opacity: .3; cursor: default; }
 .total { margin-top: 12px; padding: 8px 14px; background: var(--marker); border-radius: var(--sketch); font-weight: 800; text-align: center; }
 .people, .tiles, .flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .people li { display: grid; grid-template-columns: 1fr auto; padding: 8px 14px; background: var(--aqua-soft); border-radius: 12px; }
@@ -308,7 +344,10 @@ legend { padding: 0; }
 
 /* CPM: three steps told with gems. Stacked on phones, side by side on laptops. */
 .gem-steps { list-style: none; counter-reset: gem; margin: 0; padding: 0; display: grid; gap: 14px; }
-.gem-steps li { counter-increment: gem; display: flex; flex-direction: column; min-width: 0; padding: 14px; background: var(--aqua-soft); border-radius: 14px; }
+.gem-steps li:nth-child(1) { counter-set: gem 1; } /* set, not counted, because a step may be on another page */
+.gem-steps li:nth-child(2) { counter-set: gem 2; }
+.gem-steps li:nth-child(3) { counter-set: gem 3; }
+.gem-steps li { display: flex; flex-direction: column; min-width: 0; padding: 14px; background: var(--aqua-soft); border-radius: 14px; }
 .gem-steps h2 { display: flex; gap: 9px; font-size: 19px; }
 .gem-steps h2::before { content: counter(gem); display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 50%; background: #FFF; font-size: 16px; }
 .gem-art { flex: 1; display: flex; align-items: center; justify-content: center; margin: 12px 0; }
@@ -448,9 +487,9 @@ button.chest:hover { background: var(--marker); }
   .option { gap: 10px; min-height: 46px; padding: 6px 10px; border-width: 1.5px; font-size: 15px; line-height: 1.3; }
   .letter { width: 27px; height: 27px; border-width: 1.5px; font-size: 15px; }
   /* The main button stays on screen, even on a long page. */
-  .question .btn-primary, .screen-explain > .btn-primary { position: sticky; bottom: 12px; z-index: 2; width: 100%; margin-top: 10px; }
-  /* A rim of paper, so text scrolling past never touches the button. */
-  .screen-explain > .btn-primary { box-shadow: 0 4px 0 var(--ink), 0 0 0 7px var(--paper), 0 16px 0 7px var(--paper); }
+  .question .btn-primary { position: sticky; bottom: 12px; z-index: 2; width: 100%; margin-top: 10px; }
+  .turner { align-self: stretch; margin-top: auto; }
+  .turner .btn-primary { flex: 1; }
   .hud { gap: 2px 8px; }
   .hud-stats .chip { font-size: 13.5px; padding: 1px 9px; }
   .explain-body { gap: 12px; margin: 12px 0; }
@@ -498,13 +537,25 @@ button.chest:hover { background: var(--marker); }
   .health { gap: 5px; margin-bottom: 10px; }
   .topics { gap: 10px; margin-top: 10px; }
   .topics .card { padding: 10px 14px; }
-  .topics ul { margin-top: 2px; font-size: 16px; }
+  /* Topics run on as one line of text, so a long list stays short. */
+  .topics ul { margin-top: 2px; padding: 0; font-size: 15.5px; line-height: 1.4; }
+  .topics li { display: inline; }
+  .topics li:not(:last-child)::after { content: ' · '; font-weight: 800; }
+  .screen-results > .row { margin-top: auto; padding-top: 10px; gap: 10px 8px; }
+  .screen-results .leaves { margin-top: 6px; }
+  .screen-about .leaves { margin-top: 8px; }
+  .board li { padding: 7px 12px; }
+  .hero-art { max-width: min(330px, max(110px, 100dvh - 400px)); }
 }
 
 @media (min-width: 760px) {
   .reply-face, .reply.idle { display: none; }
-  .desk { padding: 14px 16px 16px 30px; }
-  .notebook { min-height: calc(100dvh - 30px); }
+  .desk { padding: 14px 34px 28px 30px; }
+  .notebook { min-height: calc(100dvh - 42px); }
+  .stack { --gap: 2px; }
+  .stack b { translate: 15px 15px; }
+  .dividers { --over: 14px; --out: 27px; --under: 15px; --tall: 60px; --text: 15px; bottom: 66px; }
+  .dividers div { top: calc(75dvh - 145px); }
   .spiral { left: -20px; width: 58px; top: 26px; bottom: 34px; background-size: 58px 36px; }
   /* On wide screens the paper fills the window and the words stay a comfortable width in the middle. */
   .page { padding: 24px max(56px, calc((100% - 1160px) / 2)) 56px max(70px, calc((100% - 1160px) / 2)); }
@@ -512,8 +563,6 @@ button.chest:hover { background: var(--marker); }
   h1 { font-size: 36px; }
   h2 { font-size: 23px; }
 
-  .nav nav { order: 0; width: auto; margin: 0; gap: 4px; }
-  .nav-pill { font-size: 18px; padding: 5px 14px; }
   .brand-mark .mascot { width: 62px; }
   .brand-name { font-size: 30px; }
 
@@ -562,7 +611,6 @@ button.chest:hover { background: var(--marker); }
   .stats { grid-template-columns: auto repeat(3, 1fr); align-items: center; gap: 16px; }
   .stats .ring { grid-row: auto; width: 164px; height: 164px; }
   .stats div:not(.ring) { display: block; padding: 14px 18px; }
-  .brand-name small { max-width: none; font-size: 14px; }
   .topics { grid-template-columns: 1fr 1fr; }
   .results-head .mascot { width: 130px; }
   .tabs { max-width: 560px; }
@@ -573,13 +621,97 @@ button.chest:hover { background: var(--marker); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* A phone whose browser bars leave little height. */
+@media (max-width: 759px) and (max-height: 620px) {
+  .hud-stats { order: 1; width: auto; flex-wrap: nowrap; }
+  .hud .icon-btn[data-sound] { order: 2; width: 36px; }
+  .hud .icon-btn:first-child { width: 36px; }
+  .hud-progress { font-size: 12.5px; white-space: nowrap; }
+  .hud .word { display: none; }
+  .hud-stats .chip-time { min-width: 60px; }
+  .hud-stats .chip { padding: 1px 7px; }
+  .split .side-mascot { display: none; }
+  .auth { gap: 3px; padding: 12px 16px; }
+  .auth input { min-height: 44px; }
+  .art { min-height: 70px; }
+  .explain-head .kicker { display: none; }
+}
+
+/* A phone held sideways: little height, so things sit next to each other. */
+@media (min-width: 560px) and (max-height: 480px) {
+  .desk { padding: 6px 30px 14px 16px; }
+  .notebook { min-height: calc(100dvh - 20px); }
+  .stack { --gap: 1.3px; }
+  .stack b { translate: 10px 10px; }
+  .dividers { --over: 11px; --out: 24px; --under: 10px; --tall: 44px; --text: 12px; bottom: 34px; }
+  .dividers div { top: 40px; }
+  .page { padding: 6px 26px 12px 46px; }
+  main { padding-top: 6px; }
+  h1, .question h1, .screen-explain h1 { font-size: 21px; }
+  .brand-mark .mascot { width: 40px; }
+  .hud-stats { order: 1; width: auto; flex-wrap: nowrap; }
+  .hud .icon-btn[data-sound] { order: 2; }
+  .hero { grid-template-columns: 1.3fr 1fr; align-items: center; }
+  .hero h1 { font-size: 34px; }
+  .hero-art { max-width: 210px; padding: 16px 18px 20px; }
+  .split { grid-template-columns: 1fr; }
+  .split .side-mascot, .question-layout .side-mascot { display: none; }
+  .auth { padding: 10px 18px; gap: 3px; max-width: 460px; width: 100%; margin: 0 auto; }
+  .question-layout { display: block; margin: 0; }
+  .options { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .option { min-height: 44px; padding: 5px 10px; font-size: 15px; line-height: 1.3; }
+  .question .btn-primary { min-height: 42px; margin-top: 8px; }
+  .reply, .reply.idle { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .reply-face { display: block; flex: none; width: 62px; }
+  .reply > :last-child { flex: 1; }
+  .explain-body { grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0; align-items: center; }
+  .explain-body > [hidden] + div, .explain-body > div:has(+ [hidden]) { grid-column: 1 / -1; }
+  .explain-head .mascot { width: 76px; }
+  .gem-steps { grid-template-columns: 1fr; }
+  .gem-steps li { padding: 8px 12px; }
+  .gem-art { margin: 5px 0; }
+  .bag { max-width: 150px; }
+  .phones svg { flex-basis: 34px; }
+  .funnel figcaption { margin-bottom: 3px; font-size: 15px; }
+  .funnel-step { margin-bottom: 3px; padding: 2px 13px; font-size: 15px; }
+  .total { margin-top: 6px; padding: 4px 12px; font-size: 15px; }
+  .working { padding-bottom: 4px; font-size: 15px; }
+  .working h2 { margin-top: 2px; font-size: 16px; }
+  .tip { padding: 5px 12px; font-size: 15px; }
+  .turner .btn-primary, .turner .btn-outline { min-height: 40px; }
+  .slots { gap: 4px; }
+  .slots li { min-height: 28px; padding: 2px 10px; font-size: 14px; }
+  .clue { padding: 6px 12px; font-size: 15px; }
+  .clue-done .mascot { width: 56px; }
+  .pool { gap: 6px; margin-top: 8px; }
+  .pool .btn-outline { min-height: 36px; padding: 2px 12px; font-size: 15px; }
+  .trail { max-width: min(100%, 210dvh); }
+  .map-phone { display: none; }
+  .map-laptop { display: block; }
+  .spot { --d: 52px; left: calc(var(--bx) * 100%); top: calc(var(--by) * 100%); }
+  .node { font-size: 24px; }
+  .stander { width: 66px; bottom: calc(var(--d) / 2 - 8px); }
+  .spot-name { font-size: 13px; }
+  .comic { max-width: none; grid-template: 1fr / 1fr 1fr; gap: 12px; }
+  .panel { flex-direction: column; align-items: stretch; gap: 0; padding: 7px; }
+  .panel figcaption { flex: none; padding: 4px 10px 3px; font-size: 15px; }
+  .panel .speech { margin: 0 3px 5px; }
+  .panel .speech::after { left: var(--tail); bottom: -9px; translate: -50% 0; rotate: 45deg; }
+  .art { width: auto; min-height: 90px; }
+  .screen-story > .btn-primary { margin-top: 8px; min-height: 40px; }
+  .stats { grid-template-columns: auto repeat(3, 1fr); gap: 12px; margin: 8px 0; align-items: center; }
+  .stats .ring { grid-row: auto; width: 116px; height: 116px; }
+  .results-head .mascot { width: 84px; }
+  .journey { grid-template-columns: 1.2fr 1fr; gap: 16px; margin: 6px 0; }
+}
+
 /* Short phones, such as an iPhone SE. */
 @media (max-width: 759px) and (max-height: 700px) {
   .page { padding-bottom: 28px; }
   .hero { gap: 12px; }
-  .hero h1 { font-size: 33px; }
+  .hero h1 { font-size: min(33px, 9.4vw); }
   .hero .lede { margin: 8px 0 14px; }
-  .hero-art { max-width: 235px; padding: 16px 18px 20px; }
+  .hero-art { padding: 16px 18px 20px; }
   .question h1 { font-size: 20px; }
   .options { gap: 7px; margin-top: 9px; }
   .option { min-height: 44px; padding: 5px 10px; }
@@ -607,14 +739,17 @@ button.chest:hover { background: var(--marker); }
   .brand-name { font-size: 20px; }
   .nav .btn-outline { padding: 5px 11px; font-size: 15px; }
   .nav .btn-outline .icon { display: none; }
-  .nav-pill { font-size: 14.5px; padding: 6px 7px; }
 }
 @media (min-width: 760px) and (max-width: 1023px) {
   .page { padding: 24px 34px 56px 54px; }
   .nav { gap: 6px; }
-  .nav nav { gap: 0; }
-  .nav-pill { font-size: 16px; padding: 5px 9px; }
   .brand-mark .mascot { width: 50px; }
   .brand-name { font-size: 25px; }
   .nav .btn-outline { padding: 5px 12px; font-size: 16px; }
+}
+
+/* The narrowest phones: the timer and XP explain themselves, so their icons make room for the progress bar. */
+@media (max-width: 339px) and (max-height: 620px) {
+  .hud-stats .chip-time .icon, .hud-stats .chip:last-child .icon { display: none; }
+  .hud-stats .chip-time { min-width: 44px; justify-content: center; }
 }
