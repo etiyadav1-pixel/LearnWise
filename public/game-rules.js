@@ -14,13 +14,16 @@
     return m[Math.min(attemptNo, m.length) - 1];
   }
 
-  // answers: { questionId: 'A'..'D' or null when time ran out }
+  // answers: { questionId: the letters picked, in order }. 'A' is right or wrong at the first try, 'BA' is B and then A.
+  // null means time ran out. A right answer at the second try counts, but starts the combo again.
   function gradeLevel(level, answers, attemptNo) {
     var combo = 0, bestCombo = 0, raw = 0, correct = 0;
     var topics = [], topicOk = {};
     level.questions.forEach(function (q) {
-      var ok = answers[q.id] === q.correct;
+      var picks = String(answers[q.id] || '');
+      var ok = picks.length <= config.tries && picks.slice(-1) === q.correct;
       if (!(q.topic in topicOk)) { topics.push(q.topic); topicOk[q.topic] = true; }
+      if (picks.length > 1) combo = 0;
       if (ok) {
         raw += questionPoints(combo);
         combo += 1;

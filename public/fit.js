@@ -14,7 +14,8 @@
  */
 (function (LW) {
   'use strict';
-  var SPLIT_BELOW = 0.9; // shrink this far before splitting
+  // Shrink this far before splitting. Phones split at once, so the words stay large.
+  function splitBelow() { return window.innerWidth < 760 ? 1 : 0.9; }
   var SMALLEST = 0.6;
   var page = document.querySelector('.page'), main = document.getElementById('main');
   var now = {}, parts = [], at = 0;
@@ -26,7 +27,8 @@
     (now.items || []).forEach(function (el) { el.hidden = items.indexOf(el) < 0; });
     // A box with nothing left in it must not leave a gap.
     main.querySelectorAll('[data-wrap]').forEach(function (box) {
-      box.hidden = !(now.items || []).some(function (el) { return !el.hidden && box.contains(el); });
+      var inside = (now.items || []).filter(function (el) { return box.contains(el); });
+      box.hidden = box.childElementCount === 0 || (inside.length > 0 && inside.every(function (el) { return el.hidden; }));
     });
   }
   function tell(total) { if (now.changed) now.changed(at, total); }
@@ -63,7 +65,7 @@
     tell(1);
     reveal(items);
     parts = [items];
-    scale(SPLIT_BELOW);
+    scale(splitBelow());
     if (items.length > 1 && over() > 0) parts = split(items);
     var size = 1;
     parts.forEach(function (part, i) {
@@ -73,7 +75,10 @@
       size = Math.min(size, largest());
     });
     scale(size);
-    if (undo) undo();
+    if (undo) {
+      undo();
+      if (parts.length === 1 && over() > 0) scale(Math.min(size, largest())); // the page can be tallest before that state
+    }
     at = Math.min(wanted, parts.length - 1);
     tell(parts.length);
     reveal(parts[at]);
@@ -92,5 +97,15 @@
   LW.hasPart = function (step) { return Boolean(parts[at + step]); };
 
   window.addEventListener('resize', layOut);
-  if (document.fonts) document.fonts.ready.then(function () { layOut(); });
+  if (document.fonts) {
+    document.fonts.ready.then(function () { layOut(); });
+    document.fonts.addEventListener('loadingdone', function () { layOut(); });
+    // Leo's font is named once, in --leo-font in styles.css. It is fetched early, because he speaks on nearly every page.
+    var hand = getComputedStyle(document.documentElement).getPropertyValue('--leo-font').split(',')[0].replace(/['"]/g, '').trim();
+    var sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(hand).replace(/%20/g, '+') + '&display=swap';
+    sheet.onload = function () { document.fonts.load('18px "' + hand + '"'); };
+    document.head.append(sheet);
+  }
 })(window.LW);

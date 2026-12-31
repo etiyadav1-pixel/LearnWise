@@ -29,7 +29,8 @@ const KEY_HEADERS = SUPABASE_KEY ? {
 } : null;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const POINT_COLUMNS = { '1': 'level1_points', '2': 'level2_points', '3': 'level3_points', overall: 'total_points' };
+// Level 4 holds the questions that used to be Level 3, Parts A and B, so its points are in the level 3 column.
+const POINT_COLUMNS = { '1': 'level1_points', '2': 'level2_points', '4': 'level3_points', overall: 'total_points' };
 
 // The learner's own calendar date. Ignored if it is not within a day or so of the server's date.
 function localDate(value) {
@@ -83,7 +84,8 @@ function passedBefore(meta) {
   Object.entries(meta.level_scores || {}).forEach(([key, score]) => {
     if (key !== '3' && score && Number(score.percentage) >= 75) passed.add(key.replace('_', '').toLowerCase());
   });
-  return [...passed].filter(key => content.byKey(key));
+  if (passed.has('3a') && passed.has('3b')) passed.add('4');
+  return content.playable.map(l => l.key).filter(key => passed.has(key));
 }
 
 // One learner's totals, plus their place on a leaderboard tab.
@@ -96,19 +98,29 @@ async function standing(learner, column) {
 
 async function getPlayer(learner, today) {
   const [attempts, stats, overall] = await Promise.all([
-    db(`level_attempts?student_id=eq.${learner.id}&select=level,percentage,points&limit=1000`),
+    db(`level_attempts?student_id=eq.${learner.id}&select=level,percentage,points,total&limit=1000`),
     db(`player_stats?student_id=eq.${learner.id}`),
     standing(learner, 'total_points')
   ]);
   const levels = {};
   passedBefore(learner.meta).forEach(key => { levels[key] = { attempts: 0, best: 0, points: 0, passed: true }; });
+  const parts = { '3a': 0, '3b': 0 }; // best score in each half of the old Level 3
   attempts.rows.forEach(a => {
-    const l = levels[a.level] || (levels[a.level] = { attempts: 0, best: 0, points: 0, passed: false });
-    l.attempts += 1;
+    const key = a.level in parts ? '4' : a.level;
+    const l = levels[key] || (levels[key] = { attempts: 0, best: 0, points: 0, passed: false });
     l.points += a.points;
+    if (a.level !== '3b') l.attempts += 1; // the merged level is numbered along with 3a
+    if (a.level in parts && a.total < content.byKey('4').questions.length) {
+      parts[a.level] = Math.max(parts[a.level], a.percentage);
+      return;
+    }
     l.best = Math.max(l.best, a.percentage);
     l.passed = l.passed || a.percentage >= config.unlockPercent;
   });
+  if (parts['3a'] && parts['3b']) {
+    levels['4'].best = Math.max(levels['4'].best, Math.floor((parts['3a'] + parts['3b']) / 2));
+    levels['4'].passed = levels['4'].passed || Math.min(parts['3a'], parts['3b']) >= config.unlockPercent;
+  }
   const s = stats.rows[0] || {};
   return {
     student_name: learner.name,
@@ -122,16 +134,17 @@ async function getPlayer(learner, today) {
 
 // Mark the answers here on the server, then store the attempt. Safe to repeat with the same attempt_key.
 async function completeLevel(learner, body) {
-  const level = content.byKey(body.level);
-  if (!level) throw httpError(400, 'Unknown level.');
+  const level = content.byKey(body.level) || content.oldPart(body.level);
+  if (!level || !level.questions.length) throw httpError(400, 'Unknown level.');
   if (!UUID.test(body.attempt_key || '')) throw httpError(400, 'attempt_key required.');
+  const storedAs = level.storedAs || level.key; // the name the scores table knows it by
   const answers = body.answers || {};
   if (level.questions.some(q => !(q.id in answers))) throw httpError(400, 'Every question needs an answer.');
 
   const find = () => db(`level_attempts?attempt_key=eq.${body.attempt_key}&student_id=eq.${learner.id}`);
   let row = (await find()).rows[0];
   for (let tries = 0; !row; tries++) {
-    const previous = await db(`level_attempts?student_id=eq.${learner.id}&level=eq.${level.key}&select=attempt_no&order=attempt_no.desc&limit=1`);
+    const previous = await db(`level_attempts?student_id=eq.${learner.id}&level=eq.${storedAs}&select=attempt_no&order=attempt_no.desc&limit=1`);
     const attemptNo = previous.rows.length ? previous.rows[0].attempt_no + 1 : 1;
     const g = rules.gradeLevel(level, answers, attemptNo);
     try {
@@ -139,7 +152,7 @@ async function completeLevel(learner, body) {
         method: 'POST',
         prefer: 'return=representation',
         body: {
-          attempt_key: body.attempt_key, student_id: learner.id, level: level.key, attempt_no: attemptNo,
+          attempt_key: body.attempt_key, student_id: learner.id, level: storedAs, attempt_no: attemptNo,
           correct: g.correct, total: g.total, percentage: g.percentage,
           points: g.points + rules.chestBonus(g, body.attempt_key),
           best_combo: g.best_combo, mastered: g.mastered, to_work_on: g.to_work_on

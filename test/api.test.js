@@ -81,9 +81,9 @@ test('daily streak grows on the next day and cannot be faked with old dates', as
 
 test('leaderboard tabs rank by points and always include my own place', async () => {
   const id = await signup('Divya');
-  await finish(id, '3a');
-  const l3 = (await call('GET', '/api/leaderboard?tab=3', { id })).data;
-  assert.deepStrictEqual(l3.rows, [{ rank: 1, name: 'Divya', points: 175, is_me: true }]);
+  await finish(id, '4');
+  const l4 = (await call('GET', '/api/leaderboard?tab=4', { id })).data;
+  assert.deepStrictEqual(l4.rows, [{ rank: 1, name: 'Divya', points: 595, is_me: true }]);
   const l1 = (await call('GET', '/api/leaderboard?tab=1', { id })).data;
   assert.deepStrictEqual(l1.rows.map(r => r.name), ['Chirag', 'Asha']);
   assert.deepStrictEqual(l1.me, { name: 'Divya', points: 0, rank: 3 });
@@ -101,9 +101,31 @@ test('levels passed in the old app stay open', async () => {
   assert.strictEqual(data.total_points, 0);
 });
 
+// The scores table in Supabase only accepts the level names 1, 2, 3a and 3b.
+test('the merged level is saved under a name the scores table accepts', async () => {
+  const id = await signup('Ila');
+  assert.strictEqual((await finish(id, '4')).data.attempt_no, 1);
+  assert.strictEqual((await finish(id, '4')).data.attempt_no, 2);
+  assert.ok(fake.state.level_attempts.every(a => ['1', '2', '3a', '3b'].includes(a.level)));
+  const { data } = await call('GET', '/api/player', { id });
+  assert.deepStrictEqual(Object.keys(data.levels), ['4']);
+  assert.strictEqual(data.levels['4'].attempts, 2);
+});
+
+test('progress from the old Parts A and B carries over', async () => {
+  const id = await signup('Jai');
+  const part = key => Object.fromEntries(content.oldPart(key).questions.map(q => [q.id, q.correct]));
+  await finish(id, '3a', { answers: part('3a') });
+  let l4 = (await call('GET', '/api/player', { id })).data.levels['4'];
+  assert.deepStrictEqual(l4, { attempts: 1, best: 0, points: 175, passed: false }); // half the level is not a pass
+  await finish(id, '3b', { answers: part('3b') });
+  l4 = (await call('GET', '/api/player', { id })).data.levels['4'];
+  assert.deepStrictEqual(l4, { attempts: 1, best: 100, points: 350, passed: true });
+});
+
 test('bad requests are refused', async () => {
   const id = await signup('Farah');
-  assert.strictEqual((await finish(id, '4', { answers: {} }).catch(e => e)).status, 400);
+  assert.strictEqual((await finish(id, '3', { answers: {} }).catch(e => e)).status, 400);
   assert.strictEqual((await finish(id, '1', { answers: { Q1: 'A' } })).status, 400);
   assert.strictEqual((await finish(crypto.randomUUID(), '1')).status, 401);
   assert.strictEqual((await call('GET', '/api/leaderboard?tab=9')).status, 400);

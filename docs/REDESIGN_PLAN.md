@@ -2,12 +2,14 @@
 
 Agreed December 2026. The live settings are in `public/config.js`.
 
-- **Look:** a spiral notebook card on an aqua `#85CED1` background, with a border of background on every side, phones included. Navy text. Kalam for headings, Nunito for reading.
-- **Mascot:** Chemi the chameleon only, as 12 pictures in `public/assets/mascot/`. `public/mascot.js` lists which pose goes with which moment.
+- **Look:** a spiral notebook card on an aqua `#85CED1` background, with a border of background on every side, phones included. Gel-pen ink `#1B2A4A` for headings, questions and outlines; graphite `#2E3440` for body text. Three fonts only: Fraunces 500 for the logo, "Hi, name!", level names and explanation titles; the font in `--leo-font` (`public/styles.css`) for Leo's bubbles; Inter 400 and 500 for everything else. `public/fit.js` loads whatever Google font `--leo-font` names, so changing it is one line.
+- **Mascot:** Leo the chameleon only, as 12 pictures in `public/assets/mascot/`. `public/mascot.js` lists which pose goes with which moment.
 - **Depth:** five thin page edges and a thicker back cover show to the right of and below the open page. On a turn every sheet moves up one place, so the new page rises from the stack.
 - **Navigation:** Home, Levels, About and Leaderboard are divider tabs on the right edge, about three quarters down, each its own muted colour. The current one is brighter and sticks out further. They tuck in during a level and the story. Levels asks a logged-out visitor to log in.
 - **Page turn:** forward peels from the bottom-right corner to the left. Going back, the previous page comes in from the bottom-left. Both take 560 ms with the paper sound; reduced motion gets a fade.
-- **Levels page:** a pen-drawn path. Done is green with a tick, current is yellow with the mascot standing on it, locked is a dashed outline. Tapping a circle opens a card with Start or Retake.
+- **Learn or Pro:** Start Learning opens a choice. Learn is the levels page. Pro challenge is 10 random questions from the levels that have some, with two tries but no explanations between questions. Pro is not saved and gives no XP.
+- **Levels page:** seven stepping stones on pencil-hatched water, drawn in SVG. Done is coloured with a tick, current has a thick outline with Leo on it, locked is grey pencil. Tapping a stone shows its one-line description and Start, or "Coming soon" when it has no questions.
+- **Levels:** 1 Definitions, 2 Simple calc, 3 Read the signal, 4 Tougher numbers, 5 Where the journey breaks, 6 Campaign lab, 7 PHS card-sort. The old Level 3 (Parts A and B) was multi-step sums, so its 14 questions are now Level 4. Levels 3, 5, 6 and 7 are coming soon. Level 4 is saved in the database as `3a` (`storedAs`), because the scores table accepts only the old names; earlier 3a and 3b results count towards it. A new level needs that table's rule changed first.
 - **No scrolling:** every screen fits the window (`public/fit.js`). A long screen is split into parts that turn like pages, and anything still too tall is drawn a little smaller. Checked with the browser's own bars counted, from 320×454 (first iPhone SE) and 360×560 up to laptops, and on phones held sideways. Only an unusually short window can still scroll, because text is never drawn below 60% size.
 - **Vibration:** 30 ms for right, 40-60-40 for wrong, 60-40-120 for a finished level. The sound button turns it off too. iPhones do not support it.
 - **Results screen:** every score gets confetti for about 3 seconds, to support the learner. The sound grows with the score: a short brass ta-da below 90%, a trumpet fanfare for 90–99%, trumpets with a cheering crowd for 100%. Reduced motion gets a still burst. Below 70% still does not open the next level.
@@ -15,22 +17,24 @@ Agreed December 2026. The live settings are in `public/config.js`.
   - `good.m4a`: "Tada Fanfare A" by plasterbrain (https://freesound.org/people/plasterbrain/sounds/397355/)
   - `great.m4a`: "Success Fanfare Trumpets" by FunWithSound (https://freesound.org/people/FunWithSound/sounds/456966/)
   - `perfect.m4a`: the same trumpets with "Clapping Large Crowd at Choir Concert 18" by pluralz (https://freesound.org/people/pluralz/sounds/735578/)
-- **Opening story:** a four-page comic about Chemi, shown once after a learner's first login, with Skip on every page and a replay link on About. Learners who have already played do not get it. Words and image paths are in `public/story.js`; the pictures in `public/assets/story/` are placeholders for the final artwork.
+- **Opening story:** a four-page comic about Leo, shown once after a learner's first login, with Skip on every page and a replay link on About. Learners who have already played do not get it. Words and image paths are in `public/story.js`; the pictures in `public/assets/story/` are placeholders for the final artwork.
 - **Name:** AdHue (was LearnWise), with the tagline "Learn to read your ad numbers.", which is also the headline on Home. Both are set in `public/config.js`; `index.html` and `site.webmanifest` repeat them and a test checks they match. The repo, its folders, the saved-data keys and the sign-in addresses keep the old name, because changing those would log people out or lock them out.
-- **Voice:** playful in feedback, serious in content. Chemi is witty and dry, never babyish, and always on the learner's side. Short copy, no emoji. His lines are in `lines` in `public/content.js`. Animations stay under 400 ms, except the page turn and the confetti.
+- **Voice:** playful in feedback, serious in content. Leo is witty and dry, never babyish, and always on the learner's side. Short copy, no emoji. His lines are in `lines` in `public/content.js`. Animations stay under 400 ms, except the page turn and the confetti.
 - **Colour:** the notebook stays muted. Bright colour is for feedback.
 - **Metric colours:** green is healthy, amber is watch, red is fix, always with the word and the range. CTR: under 0.5% fix, 1% or more healthy. CVR: under 2% fix, 5% or more healthy. Frequency: up to 3 healthy, over 4 fix. These are rules of thumb drawn from published averages (WordStream, LocaliQ, agency guides), not official Meta limits. CPM, CPC and CPA stay uncoloured, because what is good depends on the product's margin.
 - **Score ring:** grey, filling with colour up to the score. A low score is never shown in red.
-- **Timer per question:** Level 1 20s, Level 2 35s, Level 3 45s. Time out counts as wrong.
+- **Timer per question:** Level 1 20s, Level 2 35s, Level 4 45s. Time out ends the question and counts as wrong.
+- **Two tries:** after a first wrong answer Leo speaks and the learner tries again. Right at the second try earns 10 XP. Wrong twice shows the right option in green with a one-line reason, gives no XP and adds the metric to "To work on".
+- **To work on:** each missed metric is a chip on the results screen. Tapping it runs the question's `steps` from `public/content.js`, one per screen, or shows its explanation card if it has none, then asks the question again with shuffled options. Right moves the chip to "Mastered". This gives no XP and is not saved. Five Level 2 sums have steps so far.
 - **Unlock:** 70% opens the next level.
 - **XP (called points in the code):** 10, then 5 more for each right answer in a row. A wrong answer starts again at 10.
-- **Retakes:** 100%, then 50%, then 25%. XP from every attempt adds up.
-- **Surprise chest:** about 1 in 5 passed levels gives 20 bonus XP, which counts on the leaderboard.
+- **Retakes:** 100%, then 50%, then 25%. XP from every attempt adds up. The percentages are not mentioned in the app.
+- **Chest:** every passed level shows a chest on the results screen. Tapping it counts up the XP with a short chime. About 1 in 5 also holds 20 bonus XP, which counts on the leaderboard.
+- **Answer sounds:** a tiny click for right, nothing for wrong. The speaker button mutes every sound and is remembered.
 - **Daily streak:** days in a row with a finished level, by the learner's own calendar.
 - **Quitting:** leaving halfway earns nothing and does not use up an attempt.
-- **Quick check:** only after a wrong answer. No XP.
+- **Quick check:** no longer shown; the second try and the walkthrough replace it. The questions are still in `public/content.js`.
 - **User journey (Level 1):** no XP.
-- **Leaderboard:** Level 1, Level 2, Level 3, Overall. Starts from zero. Your own rank always shows.
-- **Level 3** stays playable (Parts A and B). **Level 4** is coming soon.
+- **Leaderboard:** Level 1, Level 2, Level 4, Overall. Starts from zero. Your own rank always shows.
 
 Still open: the new Level 2 question list.

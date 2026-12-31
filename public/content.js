@@ -1,7 +1,17 @@
 /*
- * Every level, question, explanation and quick check. Edit the words here.
- * "correct" is the letter of the right option. "quick" is the Quick check shown after a wrong answer.
- * "health" lists readings to colour green, amber or red. The ranges are in config.js.
+ * Every level, question and explanation, and everything Leo says. Edit the words here.
+ * A level with no questions shows "Coming soon".
+ *
+ * On a question:
+ *   correct   the letter of the right option
+ *   health    readings to colour green, amber or red. The ranges are in config.js.
+ *   reason    one line shown after a second wrong answer. Without it, the explanation's own line or sum is used.
+ *   steps     the guided walkthrough opened from "To work on", one small question per screen. Optional: without
+ *             steps, the learner sees the explanation instead. Each step is
+ *               { ask: "How much did you spend?", options: ["₹6,000", "120"], answer: "₹6,000" }
+ *             The options are shuffled, and "answer" must be one of them, letter for letter.
+ *   quick     a smaller practice question. Not shown at the moment.
+ * *Stars* around a metric name in an explanation draw the yellow highlighter behind it.
  */
 (function (root) {
 'use strict';
@@ -10,8 +20,8 @@ var levels = [
     key: "1",
     level: 1,
     name: "Level 1",
-    title: "Key metrics",
-    blurb: "What the main ad numbers mean.",
+    title: "Definitions",
+    blurb: "What each ad metric means.",
     activityAfter: "Q8",
     questions: [
       {
@@ -22,7 +32,7 @@ var levels = [
         correct: "A",
         explain: {
           title: "Impressions",
-          lead: "Every time your ad appears on a screen, that is one impression.",
+          lead: "Every time your ad appears on a screen, that is one *impression*.",
           visual: {
             type: "rows",
             rows: [
@@ -49,7 +59,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Reach",
-          lead: "Reach counts people, not views.",
+          lead: "*Reach* counts people, not views.",
           visual: {
             type: "rows",
             rows: [
@@ -77,7 +87,7 @@ var levels = [
         explain: {
           title: "Frequency",
           health: { Frequency: 2 },
-          lead: "Frequency is how many times each person saw your ad, on average.",
+          lead: "*Frequency* is how many times each person saw your ad, on average.",
           visual: {
             type: "formula",
             left: "Frequency",
@@ -111,7 +121,7 @@ var levels = [
               ["Open the photo", "+1 click"],
               ["Shop Now", "+1 click"]
             ],
-            total: "4 taps = 4 clicks (all)"
+            total: "4 taps = 4 *clicks (all)*"
           },
           tip: "Clicks (all) shows how much people engage, but not all of these clicks visit your website."
         },
@@ -130,7 +140,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Link Clicks",
-          lead: "A link click takes the person to the place you chose, such as your website or app.",
+          lead: "A *link click* takes the person to the place you chose, such as your website or app.",
           visual: {
             type: "steps",
             steps: [
@@ -156,7 +166,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Unique Clicks (all)",
-          lead: "Unique clicks counts the people who clicked, not the clicks.",
+          lead: "*Unique clicks* counts the people who clicked, not the clicks.",
           visual: {
             type: "rows",
             rows: [
@@ -191,7 +201,7 @@ var levels = [
               ["Page loading", "1 person leaves"],
               ["2 page views", "page loaded"]
             ],
-            total: "3 link clicks, 2 landing page views"
+            total: "3 link clicks, 2 *landing page views*"
           },
           tip: "If link clicks are much higher than landing page views, your page may be too slow."
         },
@@ -210,7 +220,7 @@ var levels = [
         correct: "D",
         explain: {
           title: "Conversions",
-          lead: "A conversion is the action that matters to your business.",
+          lead: "A *conversion* is the action that matters to your business.",
           visual: {
             type: "cards",
             cards: [
@@ -238,7 +248,7 @@ var levels = [
         explain: {
           title: "Click-Through Rate (CTR)",
           health: { CTR: 1.2 },
-          lead: "CTR is the share of impressions that turned into a click.",
+          lead: "*CTR* is the share of impressions that turned into a click.",
           visual: {
             type: "formula",
             left: "CTR",
@@ -264,7 +274,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Conversion Rate (CVR)",
-          lead: "CVR is the share of clicks that turned into a conversion.",
+          lead: "*CVR* is the share of clicks that turned into a conversion.",
           visual: {
             type: "formula",
             left: "CVR",
@@ -286,19 +296,20 @@ var levels = [
         // Added later, so its id is out of order. Ids tie saved answers to questions: never renumber them.
         id: "Q12",
         topic: "CPM",
+        reason: "CPM is what you pay for every 1,000 times your ad is shown.",
         question: "What does CPM mean?",
         options: { A: "Cost paid for each click on the ad.", B: "Cost paid for every 1,000 impressions of the ad.", C: "Cost paid for each conversion (purchase) from the ad.", D: "Cost paid for each landing page view from the ad." },
         correct: "B",
         explain: {
-          title: "CPM (Cost per 1,000 impressions)",
-          lead: "What we pay Meta for every 1,000 times our ad is shown.",
+          title: "CPM",
           visual: {
-            type: "gems",
-            shown: { title: "Every time the ad is shown = 1 impression", label: "4 ads shown = 4 impressions = 4 gems", note: "1 impression = 1 gem" },
-            pack: { title: "Meta sells impressions in packs of 1,000", tag: "1,000 gems", price: "₹150", label: "This pack of 1,000 impressions costs ₹150 → CPM = ₹150" },
-            why: { title: "Why a pack, not one gem?", text: "One gem costs a tiny fraction of a rupee. A pack price is easier to compare.", formula: "CPM = Spend ÷ Impressions × 1,000" }
-          },
-          tip: "CPM is the price of a pack of 1,000 impressions, not of one."
+            type: "jar",
+            top: "1 impression = your ad shown once.",
+            tag: "1,000 gems",
+            price: "₹150",
+            bottom: "*CPM* = what 1,000 impressions cost you.",
+            formula: "Spend ÷ Impressions × 1,000"
+          }
         },
         quick: {
           question: "1,000 impressions cost you ₹200. What is your CPM?",
@@ -315,7 +326,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "CPC & CPA",
-          lead: "CPC is the cost of one click. CPA is the cost of one conversion.",
+          lead: "*CPC* is the cost of one click. *CPA* is the cost of one conversion.",
           visual: {
             type: "cards",
             cards: [
@@ -338,8 +349,8 @@ var levels = [
     key: "2",
     level: 2,
     name: "Level 2",
-    title: "Simple calculations",
-    blurb: "Work out CTR, CPC, CPM and more.",
+    title: "Simple calc",
+    blurb: "One-step maths on real numbers.",
     questions: [
       {
         id: "L2_Q1",
@@ -366,6 +377,11 @@ var levels = [
           },
           tip: "CTR evaluates creative appeal: out of 10,000 deliveries, 5% generated clicks."
         },
+        steps: [
+          { ask: "How many clicks did you get?", options: ["500", "10,000", "5%"], answer: "500" },
+          { ask: "How many times was the ad shown?", options: ["500", "10,000", "1,000"], answer: "10,000" },
+          { ask: "So what share of the views became clicks?", options: ["500 ÷ 10,000", "10,000 ÷ 500", "500 × 10,000"], answer: "500 ÷ 10,000" }
+        ],
         quick: {
           question: "An ad got 300 clicks from 10,000 impressions. What is the CTR?",
           options: { A: "3%", B: "30%", C: "0.3%", D: "33%" },
@@ -398,6 +414,11 @@ var levels = [
           },
           tip: "CVR measures website / landing page quality: 5% of traffic completed a purchase."
         },
+        steps: [
+          { ask: "How many people clicked?", options: ["2,000", "100", "1,900"], answer: "2,000" },
+          { ask: "How many of them converted?", options: ["100", "2,000", "200"], answer: "100" },
+          { ask: "So what share of the clicks converted?", options: ["100 ÷ 2,000", "2,000 ÷ 100", "2,000 − 100"], answer: "100 ÷ 2,000" }
+        ],
         quick: {
           question: "A page got 1,000 clicks and 40 conversions. What is the Conversion Rate?",
           options: { A: "40%", B: "2.5%", C: "4%", D: "25%" },
@@ -429,6 +450,11 @@ var levels = [
           },
           tip: "Mille means thousand. ₹2,000 for 50k impressions equals ₹40 for every 1,000 deliveries."
         },
+        steps: [
+          { ask: "How much did you spend?", options: ["₹2,000", "₹50,000", "₹1,000"], answer: "₹2,000" },
+          { ask: "How many packs of 1,000 are in 50,000 impressions?", options: ["50", "500", "5"], answer: "50" },
+          { ask: "So what is the cost of one pack?", options: ["₹2,000 ÷ 50", "50 ÷ ₹2,000", "₹2,000 × 50"], answer: "₹2,000 ÷ 50" }
+        ],
         quick: {
           question: "You spent ₹3,000 for 30,000 impressions. What is the CPM?",
           options: { A: "₹10", B: "₹100", C: "₹1,000", D: "₹90" },
@@ -460,6 +486,11 @@ var levels = [
           },
           tip: "CPC measures direct acquisition cost per click to your target website."
         },
+        steps: [
+          { ask: "How much did you spend?", options: ["₹5,000", "₹1,000", "₹6,000"], answer: "₹5,000" },
+          { ask: "How many clicks did that buy?", options: ["1,000", "5,000", "5"], answer: "1,000" },
+          { ask: "So what is the cost of one click?", options: ["₹5,000 ÷ 1,000", "1,000 ÷ ₹5,000", "₹5,000 × 1,000"], answer: "₹5,000 ÷ 1,000" }
+        ],
         quick: {
           question: "You spent ₹1,200 and got 100 clicks. What is the CPC?",
           options: { A: "₹8", B: "₹120", C: "₹10", D: "₹12" },
@@ -491,6 +522,11 @@ var levels = [
           },
           tip: "Keeping CPA below your product margin is the key to profitable advertising."
         },
+        steps: [
+          { ask: "How much did you spend?", options: ["₹6,000", "₹120", "₹50"], answer: "₹6,000" },
+          { ask: "How many sales did you get?", options: ["120", "6,000", "60"], answer: "120" },
+          { ask: "So what is the cost per sale?", options: ["₹6,000 ÷ 120", "120 ÷ ₹6,000", "₹6,000 × 120"], answer: "₹6,000 ÷ 120" }
+        ],
         quick: {
           question: "You spent ₹4,000 and got 50 conversions. What is the CPA?",
           options: { A: "₹80", B: "₹125", C: "₹50", D: "₹200" },
@@ -657,11 +693,21 @@ var levels = [
     ]
   },
   {
-    key: "3a",
+    key: "3",
     level: 3,
-    name: "Level 3 · Part A",
-    title: "Multi-step problems",
-    blurb: "Combine two or more metrics.",
+    name: "Level 3",
+    title: "Read the signal",
+    blurb: "Is this number good or bad?",
+    questions: []
+  },
+  {
+    // These questions used to be Level 3, Parts A and B. The scores table still files them under those names.
+    key: "4",
+    storedAs: "3a",
+    level: 4,
+    name: "Level 4",
+    title: "Tougher numbers",
+    blurb: "Multi-step calculations.",
     questions: [
       {
         id: "L3_A_Q1",
@@ -877,16 +923,7 @@ var levels = [
           correct: "A",
           why: "2,000 × 5% = ₹100"
         }
-      }
-    ]
-  },
-  {
-    key: "3b",
-    level: 3,
-    name: "Level 3 · Part B",
-    title: "Working backwards",
-    blurb: "Start from the result and find the cost.",
-    questions: [
+      },
       {
         id: "L3_B_Q1",
         topic: "Clicks from Conversions & CVR",
@@ -1091,7 +1128,10 @@ var levels = [
         }
       }
     ]
-  }
+  },
+  { key: "5", level: 5, name: "Level 5", title: "Where the journey breaks", blurb: "Find the weak step in the funnel.", questions: [] },
+  { key: "6", level: 6, name: "Level 6", title: "Campaign lab", blurb: "Make calls on a full campaign.", questions: [] },
+  { key: "7", level: 7, name: "Level 7", title: "PHS card-sort", blurb: "Sort metrics into the right box.", questions: [] }
 ];
 
 // The user-journey activity in Level 1: metrics in the right order, with a clue for each.
@@ -1106,18 +1146,24 @@ var journey = [
   ["Conversions", "People do the thing you wanted, such as buying. What is that called?"]
 ];
 
-// What Chemi says around a question. Short and dry, and always on the learner's side.
-// {answer} is the letter of the right option.
+// What Leo says, by moment. One line is picked at random, never the same one twice running.
+// {seconds} is the time for this question. A line with "only" is skipped unless it is true at that moment.
 var lines = {
-  right: "Correct!",
-  wrong: "<b>Not quite.</b> It's {answer}. Fresh combo from here.",
-  wrongAgain: "<b>Tricky patch.</b> It's {answer}. The next page clears it up.",
-  timeUp: "<b>Time's up.</b> It's {answer}. I dozed off too.",
-  results: {
-    perfect: "I have no notes.",
-    passed: "The numbers are starting to respect you.",
-    notYet: "The numbers aren't going anywhere. Neither am I."
-  }
+  firstVisit: ["Welcome! I'm Leo. Numbers get me excited.", "Welcome! I'm Leo. Cold-blooded, but numbers warm me up.", "Welcome! I'm Leo. Let me help your ad numbers make sense."],
+  returning: ["You're back. The numbers missed you.", "Ready to speak marketer?", "Let's pick up where you left off."],
+  proStart: ["No hints in here. Just you and the numbers.", "Ten questions. Show me what you've got."],
+  thinking: [{ text: "Take your time. Well, {seconds} seconds of it.", only: "timed" }, "Read it twice. Answer once.", "I'd help, but I'm a lizard."],
+  step: ["Same idea, smaller question."],
+  lastSeconds: ["Tick tock. Budgets burn slower.", "Five seconds. Commit!", "Panic is not a strategy."],
+  right: ["Nailed it.", "Correct. Stay humble.", "Someone's been paying attention."],
+  combo: [{ text: "Three in a row? Who are you, the algorithm?", only: "three" }, "Going gold. Don't stop now.", "You came back. Retention: excellent."],
+  wrongOnce: ["Close. Let's see why.", "Happens to the best of us.", "Wrong one, right effort.", "Second chance. Don't waste it."],
+  wrongTwice: ["Jokes aside, this one's tricky.", "Let's go step by step.", "Every expert got this wrong once.", "You've got this."],
+  timeUp: ["Time's up. Budget's spent.", "I went grey waiting.", "Too slow. Even for a chameleon."],
+  explain: ["Here's the simple version.", "Simpler than it looks. Promise.", "This is the bit interviews ask."],
+  cleared: ["Level cleared! Return on effort: excellent.", { text: "Unlocked. You earned it.", only: "unlocked" }, "Your nodding-along days are numbered."],
+  below: ["Great campaigns need a second run.", "Every A/B test needs a B.", "Iterate. That's literally the job."],
+  mastered: ["Logged. That one's yours now.", "See? Not so scary up close."]
 };
 
 function byKey(key) {
@@ -1125,7 +1171,22 @@ function byKey(key) {
   return null;
 }
 
-var content = { levels: levels, journey: journey, lines: lines, byKey: byKey };
+// Results from before Level 3 became one level can still arrive from a phone that was offline.
+function oldPart(key) {
+  var start = { '3a': 'L3_A_', '3b': 'L3_B_' }[key];
+  return start ? { key: key, questions: byKey('4').questions.filter(function (q) { return q.id.indexOf(start) === 0; }) } : null;
+}
+
+// The one line shown after a second wrong answer.
+function reason(q) {
+  var sums = (q.explain.working || []).filter(function (w) { return w.indexOf('=') > 0; });
+  return (q.reason || sums[sums.length - 1] || q.explain.lead).replace(/\*/g, '');
+}
+
+var content = {
+  levels: levels, journey: journey, lines: lines, byKey: byKey, oldPart: oldPart, reason: reason,
+  playable: levels.filter(function (l) { return l.questions.length; })
+};
 if (typeof module !== 'undefined' && module.exports) module.exports = content;
 else root.LW.content = content;
 })(this);

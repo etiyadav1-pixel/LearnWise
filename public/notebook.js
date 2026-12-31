@@ -122,11 +122,11 @@
     }
 
     mine.insertAdjacentHTML('beforeend', '<svg class="fold"><defs>' +
-      '<linearGradient id="fold-cast" gradientUnits="userSpaceOnUse">' + stops([[0, '#0E1B3D', 0.34], [0.35, '#0E1B3D', 0.14], [1, '#0E1B3D', 0]]) + '</linearGradient>' +
+      '<linearGradient id="fold-cast" gradientUnits="userSpaceOnUse">' + stops([[0, '#1B2A4A', 0.34], [0.35, '#1B2A4A', 0.14], [1, '#1B2A4A', 0]]) + '</linearGradient>' +
       '<linearGradient id="fold-back" gradientUnits="userSpaceOnUse">' +
       stops([[0, '#B4C0CB', 1], [0.05, '#E9EEF1', 1], [0.13, '#FFFFFF', 1], [0.3, '#F4F6F6', 0.98], [0.62, '#DFE6EA', 0.95], [1, '#F8F9F7', 0.93]]) + '</linearGradient></defs>' +
       '<path fill="url(#fold-cast)"/>' +
-      '<g fill="none" stroke="#0E1B3D" stroke-linejoin="round"><path stroke-width="30" stroke-opacity=".03"/><path stroke-width="17" stroke-opacity=".045"/><path stroke-width="7" stroke-opacity=".07"/></g>' +
+      '<g fill="none" stroke="#1B2A4A" stroke-linejoin="round"><path stroke-width="30" stroke-opacity=".03"/><path stroke-width="17" stroke-opacity=".045"/><path stroke-width="7" stroke-opacity=".07"/></g>' +
       '<path fill="url(#fold-back)"/></svg>');
     var svg = mine.lastChild, cast = svg.querySelector('#fold-cast'), back = svg.querySelector('#fold-back');
     var paths = svg.querySelectorAll('path');

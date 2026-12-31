@@ -28,7 +28,7 @@ The site runs on Vercel. In Project Settings > Environment Variables, set `SUPAB
 | To change | Edit |
 |---|---|
 | App name, timers, points, unlock score | `public/config.js` |
-| Questions, explanations, quick checks | `public/content.js` |
+| Questions, explanations, walkthrough steps, Leo's lines | `public/content.js` |
 | How points and streaks are worked out | `public/game-rules.js` |
 | Screens | `public/app.js` |
 | Look | `public/styles.css` |

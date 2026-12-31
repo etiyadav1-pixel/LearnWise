@@ -8,7 +8,7 @@ const answer = (level, wrong = []) => Object.fromEntries(level.questions.map((q,
   [q.id, wrong.includes(i) ? (q.correct === 'A' ? 'B' : 'A') : q.correct]));
 
 test('settings match the agreed rules', () => {
-  assert.deepStrictEqual(config.timers, { '1': 20, '2': 35, '3a': 45, '3b': 45 });
+  assert.deepStrictEqual(config.timers, { '1': 20, '2': 35, '4': 45 });
   assert.strictEqual(config.unlockPercent, 70);
 });
 
@@ -19,6 +19,16 @@ test('points go 10, 15, 20 and reset after a wrong answer', () => {
   const g = rules.gradeLevel(l1, answer(l1, [3]), 1); // 3 right, 1 wrong, 8 right
   assert.strictEqual(g.raw_points, 45 + 220);
   assert.strictEqual(g.best_combo, 8);
+});
+
+test('a right answer at the second try counts, but the combo starts again', () => {
+  const l1 = content.byKey('1');
+  const g = rules.gradeLevel(l1, { ...answer(l1), Q3: 'AB' }, 1); // 2 right, then B at the second try, then 9 right
+  assert.strictEqual(g.correct, 12);
+  assert.strictEqual(g.raw_points, 25 + 325);
+  assert.deepStrictEqual(g.to_work_on, []);
+  assert.deepStrictEqual(rules.gradeLevel(l1, { ...answer(l1), Q3: 'AC' }, 1).to_work_on, ['Frequency']);
+  assert.strictEqual(rules.gradeLevel(l1, { ...answer(l1), Q3: 'ACB' }, 1).correct, 11); // no third try
 });
 
 test('running out of time counts as wrong', () => {
@@ -46,7 +56,7 @@ test('scores round to the nearest percent', () => {
 });
 
 test('a topic is mastered only if every question on it was right', () => {
-  const b = content.byKey('3b');
+  const b = content.byKey('4');
   const i = b.questions.findIndex(q => q.topic === 'CPA from CPM, CTR & CVR');
   const g = rules.gradeLevel(b, answer(b, [i]), 1);
   assert.ok(g.to_work_on.includes('CPA from CPM, CTR & CVR'));
@@ -74,13 +84,17 @@ test('CPM sits between CVR and CPC & CPA', () => {
 
 test('every question and quick check is complete', () => {
   const all = content.levels.flatMap(l => l.questions);
-  assert.deepStrictEqual(content.levels.map(l => l.questions.length), [12, 10, 7, 7]);
+  assert.deepStrictEqual(content.levels.map(l => l.questions.length), [12, 10, 0, 14, 0, 0, 0]);
   assert.strictEqual(new Set(all.map(q => q.id)).size, 36);
   for (const q of all) {
     for (const item of [q, q.quick]) {
       assert.strictEqual(new Set(Object.values(item.options)).size, 4, q.id);
       assert.ok(item.options[item.correct], q.id);
     }
-    assert.ok(q.explain.title && q.explain.visual && q.explain.tip && q.quick.why, q.id);
+    assert.ok(q.explain.title && q.explain.visual && q.quick.why, q.id);
+    assert.ok(content.reason(q) && !content.reason(q).includes('*'), q.id);
+    for (const step of q.steps || []) {
+      assert.ok(step.ask && step.options.includes(step.answer) && new Set(step.options).size === step.options.length, q.id + ': ' + step.ask);
+    }
   }
 });

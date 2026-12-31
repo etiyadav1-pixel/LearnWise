@@ -1,5 +1,5 @@
 /*
- * Chemi the chameleon: one picture for each moment. To change a pose, replace its file or change its name here.
+ * Leo the chameleon: one picture for each moment. To change a pose, replace its file or change its name here.
  * The pictures are transparent and bottom-aligned, so he never jumps when the pose changes.
  * LW.mascot(pose)      an <img> of that pose
  * LW.loadMascots()     fetches every pose early, so none appears late in a level
