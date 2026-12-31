@@ -1,4 +1,4 @@
-# LearnWise
+# AdHue
 
 A quiz app for learning the language of digital marketing: timed questions, combos, daily streaks and a leaderboard.
 

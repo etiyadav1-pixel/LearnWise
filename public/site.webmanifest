@@ -1,0 +1,10 @@
+{
+  "name": "AdHue",
+  "short_name": "AdHue",
+  "description": "Learn to read your ad numbers.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#85CED1",
+  "theme_color": "#85CED1",
+  "icons": [{ "src": "assets/icons/app-icon.png", "sizes": "512x512", "type": "image/png" }]
+}

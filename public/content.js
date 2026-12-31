@@ -1,6 +1,7 @@
 /*
  * Every level, question, explanation and quick check. Edit the words here.
  * "correct" is the letter of the right option. "quick" is the Quick check shown after a wrong answer.
+ * "health" lists readings to colour green, amber or red. The ranges are in config.js.
  */
 (function (root) {
 'use strict';
@@ -75,6 +76,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Frequency",
+          health: { Frequency: 2 },
           lead: "Frequency is how many times each person saw your ad, on average.",
           visual: {
             type: "formula",
@@ -235,6 +237,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Click-Through Rate (CTR)",
+          health: { CTR: 1.2 },
           lead: "CTR is the share of impressions that turned into a click.",
           visual: {
             type: "formula",
@@ -346,6 +349,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "CTR (Click-Through Rate) Calculation",
+          health: { CTR: 5 },
           formula: [
             "CTR = (Clicks ÷ Impressions) × 100"
           ],
@@ -377,6 +381,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Conversion Rate (CVR) Calculation",
+          health: { CVR: 5 },
           formula: [
             "CVR = (Conversions ÷ Clicks) × 100"
           ],
@@ -501,6 +506,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Average Frequency Calculation",
+          health: { Frequency: 3 },
           formula: [
             "Frequency = Impressions ÷ Reach"
           ],
@@ -531,6 +537,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Reach Calculation",
+          health: { Frequency: 4 },
           formula: [
             "Reach = Impressions ÷ Frequency"
           ],
@@ -561,6 +568,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Impressions Calculation",
+          health: { Frequency: 3 },
           formula: [
             "Impressions = Reach × Frequency"
           ],
@@ -622,6 +630,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Conversions from CVR",
+          health: { CVR: 4 },
           formula: [
             "Conversions = Clicks × CVR"
           ],
@@ -693,6 +702,7 @@ var levels = [
         correct: "A",
         explain: {
           title: "CPA from CPC & Conversion Rate",
+          health: { CVR: 8 },
           formula: [
             "CPA = CPC ÷ Conversion Rate"
           ],
@@ -725,6 +735,7 @@ var levels = [
         correct: "D",
         explain: {
           title: "Filtering Essential vs Distractor Metrics",
+          health: { CTR: 0.5, CVR: 20 },
           formula: [
             "CPA = CPC ÷ Conversion Rate"
           ],
@@ -755,6 +766,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "CPA Calculation Direct Path",
+          health: { CTR: 1.5, CVR: 10 },
           formula: [
             "CPA = CPC ÷ Conversion Rate"
           ],
@@ -785,6 +797,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Two-Step Conversions Calculation",
+          health: { CVR: 10 },
           formula: ["Clicks = Spend ÷ CPC", "Conversions = Clicks × Conversion Rate"],
           working: ["Clicks = 20,000 ÷ 100 = 200", "Conversions = 200 × 10% = 20"],
           visual: {
@@ -812,6 +825,7 @@ var levels = [
         correct: "A",
         explain: {
           title: "Conversions from Budget & Rates",
+          health: { CVR: 5 },
           formula: ["Clicks = Spend ÷ CPC", "Conversions = Clicks × Conversion Rate"],
           working: ["Clicks = 12,000 ÷ 60 = 200", "Conversions = 200 × 5% = 10"],
           visual: {
@@ -839,6 +853,7 @@ var levels = [
         correct: "D",
         explain: {
           title: "Maximum Allowable CPC (Bid Cap Planning)",
+          health: { CVR: 9 },
           formula: [
             "Max CPC = Max Target CPA × Conversion Rate"
           ],
@@ -880,6 +895,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Clicks from Conversions & CVR",
+          health: { CVR: 10 },
           formula: [
             "Clicks = Conversions ÷ Conversion Rate"
           ],
@@ -909,6 +925,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Clicks from Spend, CPM & CTR",
+          health: { CTR: 2 },
           formula: ["Impressions = (Spend ÷ CPM) × 1,000", "Clicks = Impressions × CTR"],
           working: ["Impressions = (10,000 ÷ 250) × 1,000 = 40,000", "Clicks = 40,000 × 2% = 800"],
           visual: {
@@ -936,6 +953,7 @@ var levels = [
         correct: "A",
         explain: {
           title: "Bridging CPM to CPA",
+          health: { CTR: 2, CVR: 5 },
           formula: ["CPC = CPM ÷ (1,000 × CTR)", "CPA = CPC ÷ Conversion Rate"],
           working: ["CPC = 200 ÷ (1,000 × 0.02) = ₹10", "CPA = 10 ÷ 0.05 = ₹200"],
           visual: {
@@ -964,6 +982,7 @@ var levels = [
         correct: "D",
         explain: {
           title: "CPM to CPA Calculation",
+          health: { CTR: 1.5, CVR: 5 },
           formula: ["CPC = CPM ÷ (1,000 × CTR)", "CPA = CPC ÷ Conversion Rate"],
           working: ["CPC = 600 ÷ (1,000 × 0.015) = ₹40", "CPA = 40 ÷ 0.05 = ₹800"],
           visual: {
@@ -992,6 +1011,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "CPM to CPA Calculation",
+          health: { CTR: 4, CVR: 2 },
           formula: ["CPC = CPM ÷ (1,000 × CTR)", "CPA = CPC ÷ Conversion Rate"],
           working: ["CPC = 500 ÷ (1,000 × 0.04) = ₹12.50", "CPA = 12.50 ÷ 0.02 = ₹625"],
           visual: {
@@ -1020,6 +1040,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Reverse Diagnostic: Calculating CPM",
+          health: { CTR: 2, CVR: 4 },
           formula: ["CPC = CPA × Conversion Rate", "CPM = CPC × CTR × 1,000"],
           working: ["CPC = 500 × 4% = ₹20", "CPM = 20 × 0.02 × 1,000 = ₹400"],
           visual: {
@@ -1048,6 +1069,7 @@ var levels = [
         correct: "D",
         explain: {
           title: "Reverse Diagnostic: Calculating CPM",
+          health: { CTR: 2, CVR: 5 },
           formula: ["CPC = CPA × Conversion Rate", "CPM = CPC × CTR × 1,000"],
           working: ["CPC = 500 × 5% = ₹25", "CPM = 25 × 0.02 × 1,000 = ₹500"],
           visual: {
@@ -1084,12 +1106,26 @@ var journey = [
   ["Conversions", "People do the thing you wanted, such as buying. What is that called?"]
 ];
 
+// What Chemi says around a question. Short and dry, and always on the learner's side.
+// {answer} is the letter of the right option.
+var lines = {
+  right: "Correct!",
+  wrong: "<b>Not quite.</b> It's {answer}. Fresh combo from here.",
+  wrongAgain: "<b>Tricky patch.</b> It's {answer}. The next page clears it up.",
+  timeUp: "<b>Time's up.</b> It's {answer}. I dozed off too.",
+  results: {
+    perfect: "I have no notes.",
+    passed: "The numbers are starting to respect you.",
+    notYet: "The numbers aren't going anywhere. Neither am I."
+  }
+};
+
 function byKey(key) {
   for (var i = 0; i < levels.length; i++) if (levels[i].key === key) return levels[i];
   return null;
 }
 
-var content = { levels: levels, journey: journey, byKey: byKey };
+var content = { levels: levels, journey: journey, lines: lines, byKey: byKey };
 if (typeof module !== 'undefined' && module.exports) module.exports = content;
 else root.LW.content = content;
 })(this);

@@ -1,8 +1,8 @@
 @echo off
-title LearnWise Server
+title AdHue Server
 cd /d "%~dp0"
 echo ========================================================
-echo Starting LearnWise...
+echo Starting AdHue...
 echo Access at: http://localhost:3000
 echo ========================================================
 start "" "http://localhost:3000"

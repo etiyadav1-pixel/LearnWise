@@ -55,6 +55,21 @@
     return grade.passed && parseInt(attemptKey.slice(0, 8), 16) % config.chestOneIn === 0 ? config.chestXp : 0;
   }
 
+  // 'healthy', 'watch' or 'fix', plus the three ranges in words.
+  function health(metric, value) {
+    var h = config.health[metric], u = h.unit;
+    if ('healthyTo' in h) {
+      return {
+        state: value <= h.healthyTo ? 'healthy' : value <= h.fixAbove ? 'watch' : 'fix',
+        ranges: { healthy: 'up to ' + h.healthyTo + u, watch: h.healthyTo + '–' + h.fixAbove + u, fix: 'over ' + h.fixAbove + u }
+      };
+    }
+    return {
+      state: value >= h.healthyFrom ? 'healthy' : value >= h.fixBelow ? 'watch' : 'fix',
+      ranges: { fix: 'under ' + h.fixBelow + u, watch: h.fixBelow + '–' + h.healthyFrom + u, healthy: h.healthyFrom + u + ' or more' }
+    };
+  }
+
   // Whole days from date a to date b, both 'YYYY-MM-DD'.
   function daysBetween(a, b) {
     return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
@@ -78,6 +93,7 @@
     attemptMultiplier: attemptMultiplier,
     gradeLevel: gradeLevel,
     chestBonus: chestBonus,
+    health: health,
     daysBetween: daysBetween,
     nextStreak: nextStreak,
     visibleStreak: visibleStreak
