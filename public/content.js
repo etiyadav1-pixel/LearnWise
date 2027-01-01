@@ -1968,7 +1968,7 @@ var pro = {
           total: "The same people kept seeing the ad, so fewer of them clicked."
         },
         tipScreen: true,
-        tip: "Frequency up, CTR down? Check how old your ad is."
+        tip: "Frequency up, CTR down? Your audience may be tired. Show them something new."
       },
       quick: {
         question: "Frequency rose from 2 to 7 and CTR fell. What is the likely reason?",
@@ -1983,7 +1983,7 @@ var pro = {
       pair: true,
       topic: "Matching the ad and page",
       question: "Problem: After a new \"70% off\" ad, CTR rose from 1% to 3%, but conversion rate fell from 5% to 1%.",
-      options: { A: "The page loads slowly → Compress images", B: "People are tired of the ad → Show the ad more often", C: "The budget is too small → Raise the budget", D: "The page doesn't match the ad's promise → Make the ad and page show the same offer" },
+      options: { A: "The page loads slowly → Compress images", B: "People are tired of the ad → Show the ad more often", C: "The budget is too small → Raise the budget", D: "The page doesn't match the ad → Show the same offer in both" },
       correct: "D",
       explain: {
         title: "Keeping the ad's promise",
@@ -1992,8 +1992,8 @@ var pro = {
           type: "steps",
           steps: [
             ["Problem", "More clicks, but fewer of them buy"],
-            ["Hypothesis", "The page doesn't match the ad's promise"],
-            ["Solution", "Make the ad and page show the same offer"]
+            ["Hypothesis", "The page doesn't match the ad"],
+            ["Solution", "Show the same offer in both"]
           ],
           total: "The new ad won the click, but the page didn't win the sale."
         },
