@@ -33,7 +33,7 @@
     close: '<path d="M5 5l14 14M19 5L5 19"/>',
     clock: '<circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 2h6"/>',
     star: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>',
-    flame: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2.5-6.5C10 9 11 7 12 3z"/>',
+    flame: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2.5-6.5C10 9 11 7 12 3z"/><path d="M12 20.5a3 3 0 0 1-3-3c0-2 3-4.5 3-4.5s3 2.5 3 4.5a3 3 0 0 1-3 3z"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     check: '<path d="M4 13l5 5L20 6"/>',
     sound: '<path d="M4 9v6h4l5 4V5L8 9zM17 9c1.5 2 1.5 4 0 6"/>',
@@ -590,44 +590,89 @@
     if (event.key === 'ArrowLeft') turnStory(-1);
   });
 
-  // Where each stone sits on the water, and the size of the drawing: phones first, then laptops.
-  var MAPS = {
-    phone: { size: [320, 460], at: [[98, 88], [232, 143], [94, 198], [236, 253], [108, 308], [236, 363], [106, 415]] },
-    laptop: { size: [1000, 330], at: [[80, 210], [220, 118], [360, 214], [500, 122], [640, 216], [780, 120], [920, 208]] }
-  };
+  // The map: rocks zigzag across a pencil sea. Phones run downwards; laptops run across, at these [x, y] shares.
+  var WIDE = [[.08, .68], [.22, .36], [.36, .68], [.5, .36], [.64, .68], [.78, .36], [.92, .68]];
   // Steady "random" numbers, so the sketch is the same on every visit.
   function jitter(i) { var x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }
 
-  // Water: faint slanted pencil strokes inside a loose patch.
-  function water(kind) {
-    var w = MAPS[kind].size[0], h = MAPS[kind].size[1], n = 0, soft = '', firm = '', edge = [];
-    for (var c = -h * 0.6; c < w + 10; c += 7) {
-      var y = h - 6 - jitter(n++) * 10;
-      while (y > 8) {
-        var long = 26 + jitter(n++) * 70, end = Math.max(6, y - long), x1 = c + (h - y) * 0.6, x2 = c + (h - end) * 0.6;
-        var trim = 5 + jitter(n++) * 9; // an uneven edge, like shading that stops by hand
-        if (x1 > trim && x2 < w - trim) {
-          var d = 'M' + x1.toFixed(1) + ' ' + y.toFixed(1) + 'Q' + ((x1 + x2) / 2 + jitter(n) * 3).toFixed(1) + ' ' + ((y + end) / 2).toFixed(1) + ' ' + x2.toFixed(1) + ' ' + end.toFixed(1);
-          if (jitter(n++) > 0.6) firm += d; else soft += d;
-        }
-        y = end - 3 - jitter(n++) * 9;
-      }
-    }
-    return '<svg class="water water-' + kind + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + soft + '"/><path class="firm" d="' + firm + '"/></svg>';
+  var ROCKS = [
+    'M11 61C6 46 20 29 37 18C53 7 79 3 99 10C121 16 134 29 143 49C150 66 139 77 119 79C91 84 53 84 30 80C18 77 14 71 11 61Z',
+    'M7 57C10 40 23 31 37 22C51 10 67 5 87 8C104 10 113 19 127 28C141 38 148 55 142 69C134 83 104 81 74 82C46 82 17 83 10 73C6 68 6 62 7 57Z',
+    'M11 50C20 34 31 13 58 9C80 3 101 8 115 19C131 29 145 45 141 63C137 79 117 80 92 81C65 81 40 85 23 77C8 70 5 61 11 50Z'
+  ];
+  // One rock: ripples on the water, the stone, its shaded underside, a pencil outline and a little moss.
+  function rock(n) {
+    var d = ROCKS[n % ROCKS.length];
+    return '<svg class="rock" viewBox="0 0 150 86" aria-hidden="true">' +
+      '<g class="ripples"><path d="M-7 66C-9 80 8 89 30 91"/><path d="M45 94C68 97 96 96 112 93"/><path d="M122 89C141 85 155 76 154 64"/><path d="M14 98C28 101 40 102 52 102"/></g>' +
+      '<g' + (n % 2 ? ' transform="matrix(-1 0 0 1 150 0)"' : '') + '><path class="body" d="' + d + '"/>' +
+      '<path class="under" d="M13 66C40 75 108 76 141 61C141 74 131 78 119 79C91 84 53 84 30 80C20 78 16 73 13 66Z"/>' +
+      '<path class="edge" d="' + d + '"/><path class="edge again-edge" d="' + d + '" transform="translate(1.6 1.2) rotate(-.7 75 45)"/>' +
+      '<path class="moss" transform="translate(6 24) scale(.7)" d="M17 68C22 63 27 70 32 68C37 67 38 74 44 74C49 74 50 79 57 81C45 83 32 82 25 79C20 76 18 73 17 68Z"/></g></svg>';
   }
 
-  // One flat stone: a rim, a top, pencil shading and an outline drawn twice.
-  function stone(n) {
-    var shade = '';
-    for (var k = -44; k <= 56; k += 5) { // slanted lines cut to the oval of the stone
-      var a = 41, b = 19, m = 0.7, A = m * m / (a * a) + 1 / (b * b), B = 2 * k * m / (a * a), C = k * k / (a * a) - 1, D = B * B - 4 * A * C;
-      if (D <= 0) continue;
-      var s1 = (-B - Math.sqrt(D)) / (2 * A) + jitter(n * 31 + k) * 3, s2 = (-B + Math.sqrt(D)) / (2 * A) - jitter(n * 17 + k) * 3;
-      if (s2 > s1) shade += 'M' + (50 + k + m * s1).toFixed(1) + ' ' + (26 - s1).toFixed(1) + 'L' + (50 + k + m * s2).toFixed(1) + ' ' + (26 - s2).toFixed(1);
+  // Signs standing in the water.
+  var SIGNS = {
+    ctr: '<svg viewBox="0 0 70 58"><path class="post" d="M32 34L30 55L38 55L38 34Z"/><path class="board-wood" d="M5 8L65 4L67 34L7 38Z"/><text x="36" y="26" transform="rotate(-4 36 21)">CTR ↑?</text><path class="wave" d="M17 55C27 58 43 58 53 54"/></svg>',
+    // ROAS has fallen in: a life ring with a tag across it.
+    roas: '<svg class="bob" viewBox="0 0 70 52"><ellipse class="ring-white" cx="35" cy="23" rx="24" ry="16"/><ellipse class="ring-red" cx="35" cy="23" rx="24" ry="16" pathLength="80" stroke-dasharray="10 10" stroke-dashoffset="5"/>' +
+      '<ellipse class="ring-line" cx="35" cy="23" rx="29.5" ry="21.5"/><ellipse class="ring-line" cx="35" cy="23" rx="18.5" ry="10.5"/><rect class="board-wood paper-tag" x="9" y="18" width="52" height="14" rx="4"/><text x="35" y="29">ROAS ↓</text>' +
+      '<path class="wave" d="M4 44C9 49 17 50 24 49M46 49C54 50 63 48 67 42"/></svg>',
+    // CAC is circling: a fin and its wake, with a wooden tag beside it.
+    cac: '<svg viewBox="0 0 88 48"><path class="post" d="M15 30L14 43L20 43L19 30Z"/><path class="board-wood" d="M0 16L37 14L38 31L1 33Z"/><text x="19" y="27.5">CAC ↑</text>' +
+      '<g class="drift"><path class="fin" d="M41 40C43 24 53 10 70 4C64 17 65 30 72 40Z"/><path class="wave" d="M38 41C48 44 62 39 74 41M73 36C78 37 81 40 87 40M70 45C75 44 79 47 84 46"/></g></svg>'
+  };
+
+  // Is there painted water at public/map-water.png? Looked for once; the drawn sea stands in without it.
+  var waterArt = null;
+  function findWaterArt() {
+    if (waterArt !== null) return;
+    waterArt = false;
+    var img = new Image();
+    img.onload = function () {
+      waterArt = true;
+      var trail = $('.trail');
+      if (trail) trail.classList.add('painted');
+    };
+    img.src = 'map-water.png';
+  }
+
+  // The sea, the dashed path and the signs are drawn once the rocks have their places.
+  function drawSea() {
+    var trail = $('.trail');
+    if (!trail) return;
+    var w = trail.clientWidth, h = trail.clientHeight;
+    var at = Array.from(trail.querySelectorAll('.spot'), function (s) { return { x: s.offsetLeft, y: s.offsetTop }; });
+    var wide = at[1].x - at[0].x < w / 3; // laid out across the page
+    // A wash of blue with a wandering edge, then some short pencil strokes lying flat on it.
+    var edge = [], n = 0, i;
+    function point(x, y) { edge.push([x + jitter(n++) * 20 - 10, y + jitter(n++) * 20 - 10]); }
+    for (i = 0; i <= 6; i++) point(w * i / 6, 6);
+    for (i = 1; i <= 10; i++) point(w + 3, h * i / 10);
+    for (i = 5; i >= 0; i--) point(w * i / 6, h - 4);
+    for (i = 9; i >= 1; i--) point(-3, h * i / 10);
+    // Rounded from middle to middle, so the shore has no corners.
+    var mid = edge.map(function (p, i) { var q = edge[(i + 1) % edge.length]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; });
+    var wash = 'M' + mid[mid.length - 1] + edge.map(function (p, i) { return 'Q' + p + ' ' + mid[i]; }).join('') + 'Z';
+    var strokes = '';
+    for (var y = 22; y < h - 12; y += 17) {
+      for (var x = jitter(n++) * 50; x < w - 34; x += 62 + jitter(n++) * 60) {
+        strokes += 'M' + x.toFixed(1) + ' ' + (y + jitter(n++) * 9).toFixed(1) + 'q' + (9 + jitter(n++) * 6).toFixed(1) + ' -3 ' + (18 + jitter(n++) * 12).toFixed(1) + ' 0';
+      }
     }
-    var top = 'M49 4C74 1 96 11 95 26C95 41 75 48 48 48C22 48 5 40 5 26C5 12 24 6 49 4Z';
-    return '<svg class="stone" viewBox="0 0 100 60" aria-hidden="true"' + (n % 2 ? ' style="scale:-1 1"' : '') + '><path class="rim" d="M5 27C5 46 22 56 48 56C76 56 95 47 95 27Z"/><path class="top" d="' + top + '"/>' +
-      '<path class="shade" d="' + shade + '"/><path class="line" d="' + top + '"/><path class="line again-line" d="M38 5C66 0 94 9 96 24C98 41 74 50 46 49C20 48 3 38 4 25C5 13 22 6 44 5"/></svg>';
+    var route = at.slice(1).map(function (b, i) { var a = at[i]; return 'M' + a.x + ' ' + a.y + 'Q' + (a.x + (b.x - a.x) * .8) + ' ' + (a.y + (b.y - a.y) * .2) + ' ' + b.x + ' ' + b.y; }).join('');
+    $('.sea').setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    $('.sea').innerHTML = '<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="2" seed="4"/>' +
+      '<feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 -1.1"/><feComposite in="SourceGraphic" operator="in"/></filter>' +
+      '<g class="drawn"><path class="shore" d="' + wash + '"/><path class="wash" d="' + wash + '"/><path class="grain" d="' + wash + '" filter="url(#grain)"/><path class="strokes" d="' + strokes + '"/></g>' +
+      '<path class="route" d="' + route + '"/>';
+    // CTR near the top left, ROAS halfway down on the right, CAC in the bottom corner: always in open water.
+    var spots = wide ? [[at[0].x, at[1].y - 70], [at[4].x, at[1].y - 70], [at[5].x + 8, at[0].y + 34]]
+      : [[at[0].x - 10, at[1].y + 4], [at[1].x + 8, at[4].y - 6], [at[1].x, at[6].y + 4]];
+    trail.querySelectorAll('.sign').forEach(function (sign, i) {
+      sign.style.left = spots[i][0] + 'px';
+      sign.style.top = Math.max(32, spots[i][1]) + 'px';
+    });
   }
 
   var openCard = null; // the stone whose card is showing
@@ -668,7 +713,7 @@
     }
     // Under the stone if there is room, otherwise above it, and never past the sides.
     var area = box(trail), spot = box(node), paper = box(trail.closest('.page'));
-    var x = spot.left - area.left + spot.width / 2, below = spot.bottom - area.top + 36; // clear of the name
+    var x = spot.left - area.left + spot.width / 2, below = spot.bottom - area.top + 14; // clear of the ripples
     var left = Math.max(0, Math.min(trail.clientWidth - card.offsetWidth, x - card.offsetWidth / 2));
     var lowest = paper.bottom - area.top - card.offsetHeight - 10, highest = paper.top - area.top + 8;
     var under = below <= lowest;
@@ -695,14 +740,12 @@
       var nodes = content.levels.map(function (level, i) {
         var key = level.key, soon = !level.questions.length, here = key === current;
         var state = passed(key) ? 'done' : isOpen(p, key) ? 'open' : 'locked';
-        var small = MAPS.phone, big = MAPS.laptop;
-        return '<li class="spot ' + state + (here ? ' current' : '') + '" style="--hue:' + i % 4 + ';--x:' + small.at[i][0] / small.size[0] + ';--y:' + small.at[i][1] / small.size[1] +
-          ';--bx:' + big.at[i][0] / big.size[0] + ';--by:' + big.at[i][1] / big.size[1] + '">' +
-          '<button type="button" class="node hue-' + i % 4 + '" data-node="' + key + '" aria-haspopup="dialog" aria-expanded="false" aria-label="Level ' + level.level + ', ' + esc(level.title) + ', ' +
-          (soon ? 'coming soon' : { done: 'passed', open: here ? 'your current level' : 'open', locked: 'locked' }[state]) + '">' + stone(i) +
-          '<span>' + (state === 'done' ? icon('check') : state === 'locked' && !soon ? icon('lock') : '') + '</span></button>' +
+        return '<li class="spot ' + state + (here ? ' current' : '') + '" style="--t:' + i / (content.levels.length - 1) + ';--bx:' + WIDE[i][0] + ';--by:' + WIDE[i][1] + '">' +
           (here ? '<div class="stander">' + LW.mascot('default') + '</div>' : '') +
-          '<span class="spot-name level-name" aria-hidden="true">' + level.level + ' ' + esc(level.title) + (soon ? '<small>Coming soon</small>' : '') + '</span></li>';
+          '<button type="button" class="node" data-node="' + key + '" aria-haspopup="dialog" aria-expanded="false" aria-label="Level ' + level.level + ', ' + esc(level.title) + ', ' +
+          (soon ? 'coming soon' : { done: 'passed', open: here ? 'your current level' : 'open', locked: 'locked' }[state]) + '">' + rock(i) +
+          '<span class="rock-words" aria-hidden="true"><b class="level-name">' + level.level + '</b><span>' + esc(level.title) + '</span>' + (soon ? '<small>Coming soon</small>' : '') + '</span>' +
+          (state === 'open' ? '' : '<span class="badge" aria-hidden="true">' + icon(state === 'done' ? 'check' : 'lock') + '</span>') + '</button></li>';
       }).join('');
       var reopen = shownPage === 'levels' ? openCard : null;
       show('levels',
@@ -710,7 +753,10 @@
         '<span class="chip">' + icon('flame') + '<b>' + p.daily_streak + '</b> day streak</span>' +
         '<span class="chip">' + icon('star') + '<b>' + num(p.total_points) + '</b> XP</span></div></div>' +
         (message ? '<p class="notice" role="status">' + esc(message) + '</p>' : '') +
-        '<div class="trail">' + water('phone') + water('laptop') + '<ol>' + nodes + '</ol></div>');
+        '<div class="trail' + (waterArt ? ' painted' : '') + '"><svg class="sea" aria-hidden="true"></svg>' +
+        Object.keys(SIGNS).map(function (name) { return '<div class="sign sign-' + name + '" aria-hidden="true">' + SIGNS[name] + '</div>'; }).join('') + '<ol>' + nodes + '</ol></div>');
+      findWaterArt();
+      drawSea();
       showCard(reopen);
       LW.fit({
         probe: function () { // the card floats over the page, so it does not count
@@ -718,7 +764,7 @@
           if (card) card.hidden = true;
           return function () { if (card) card.hidden = false; };
         },
-        after: function () { if (openCard) placeCard(); }
+        after: function () { drawSea(); if (openCard) placeCard(); }
       });
     }
   }

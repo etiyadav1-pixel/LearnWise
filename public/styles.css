@@ -440,41 +440,61 @@ button.chest:hover { background: var(--marker); }
 .pro { background: #FFF6CC; }
 .screen-start .leo { --leo: 170px; }
 
-/* ---------- Stepping stones on pencil water. Stones sit at --x/--y on phones, --bx/--by on laptops. ---------- */
+/* ---------- The level map: rocks on pencil water. Phones place them by --t (0 to 1, top to bottom), laptops by --bx/--by. ---------- */
 
-.trail { position: relative; width: 100%; max-width: 420px; height: clamp(330px, 100dvh - 196px, 610px); margin: 6px auto 0; }
+.trail { position: relative; isolation: isolate; width: 100%; max-width: 380px; height: clamp(500px, 100dvh - 190px, 660px); margin: 4px auto 0; }
 .trail ol { list-style: none; margin: 0; padding: 0; }
-.water { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #A5D3EC; stroke-width: 1.5; stroke-linecap: round; opacity: .55; }
-.water .firm { stroke: #86C2E4; stroke-width: 1.9; }
-.water-laptop { display: none; }
-.spot { --stone: 92px; position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); }
-.node { position: absolute; width: var(--stone); height: calc(var(--stone) * .6); translate: -50% -50%; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; font-size: 23px; color: var(--ink); transition: scale .15s; }
-.node:hover { scale: 1.05; }
-.node span { position: absolute; inset: 0 0 12% 0; display: grid; place-items: center; }
-.hue-0 { --stone-pen: #6DBFC4; --stone-fill: #BFE6E8; }
-.hue-1 { --stone-pen: #86C563; --stone-fill: #CDEBB9; }
-.hue-2 { --stone-pen: #E3B93A; --stone-fill: #FBE9A6; }
-.hue-3 { --stone-pen: #E58B77; --stone-fill: #F9CFC5; }
-.stone { display: block; width: 100%; height: 100%; overflow: visible; stroke-linecap: round; stroke-linejoin: round; }
-.stone .rim { fill: #D9DEE4; stroke: var(--ink); stroke-width: 1.6; }
-.stone .top { fill: #FFF; }
-.stone .shade { fill: none; stroke: transparent; stroke-width: 2; }
-.stone .line { fill: none; stroke: var(--ink); stroke-width: 2; }
-.stone .again-line { stroke-width: 1; opacity: .55; }
-.done .top { fill: var(--stone-fill); }
-.done .shade { stroke: var(--stone-pen); }
-.current .line { stroke-width: 3.4; }
-.current .again-line { stroke-width: 1.6; opacity: .8; }
-.locked .top { fill: #F1F3F5; }
-.locked .shade { stroke: #C3C9D1; stroke-width: 1.6; }
-.locked .rim { fill: #E3E6EA; stroke: #9AA2AE; }
-.locked .line { stroke: #9AA2AE; stroke-width: 1.7; }
-.spot.locked .node { color: #6B7280; font-size: 18px; }
-.spot-name { position: absolute; top: calc(var(--stone) * .3 - 1px); translate: -50% 0; padding: 0 5px; border-radius: 6px; background: rgba(253, 253, 251, .86); color: var(--ink); font-size: 15px; line-height: 1.2; text-align: center; white-space: nowrap; }
-.spot-name small { display: block; font: 400 12.5px/1.1 var(--body); color: var(--ink-soft); }
-.spot.locked .spot-name { color: #4B5260; }
-.current .spot-name { background: var(--marker); }
-.stander { position: absolute; bottom: 2px; z-index: 1; width: 112px; translate: -50% 0; pointer-events: none; }
+.sea { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; }
+.sea .shore { stroke: #D9EFF7; stroke-width: 18; opacity: .5; }
+.sea .wash { fill: #D9EFF7; }
+.sea .grain { fill: #A9D8EC; opacity: .6; }
+.sea .strokes { stroke: #fff; stroke-width: 1.8; opacity: .85; }
+.sea .route { stroke: var(--ink); stroke-width: 1.8; stroke-dasharray: 6 6; opacity: .65; }
+.painted { background: url('map-water.png') center / cover no-repeat; border-radius: 14px; }
+.painted .drawn { display: none; }
+.spot { --w: min(144px, 45vw - 30px); position: absolute; left: 24.5%; top: calc(98px + var(--t) * (100% - 148px)); }
+.spot:nth-child(even) { left: 75.5%; }
+.spot.current { --w: min(154px, 47vw - 30px); }
+.node { position: absolute; z-index: 2; width: var(--w); height: calc(var(--w) * 86 / 150); translate: -50% -50%; padding: 0; background: none; border: 0; border-radius: 45%; cursor: pointer; color: var(--ink); transition: scale .15s; }
+.node:hover { scale: 1.04; }
+.rock { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.rock .ripples { stroke: #5FA9CB; stroke-width: 1.5; opacity: .7; }
+.rock .body { fill: #ECEEEF; }
+.rock .under { fill: #2E3440; opacity: .09; }
+.rock .edge { stroke: #454E5E; stroke-width: 1.8; }
+.rock .again-edge { stroke-width: .8; opacity: .45; }
+.rock .moss { fill: #9DBF7C; stroke: #6F9453; stroke-width: .9; }
+.done .rock .body { fill: #DDEDD3; }
+.current .rock .body { fill: #FFEDAE; }
+.locked .rock .body { fill: #E3E5E8; }
+.locked .rock .edge { stroke: #7C8492; }
+.rock-words { position: absolute; inset: 9px 6px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 500 13.5px/1.15 var(--body); text-align: center; text-wrap: balance; }
+.rock-words b { font: 500 18px/1.1 var(--title); }
+.spot:nth-child(4) .rock-words > span { max-width: 6em; } /* two lines: on one it reaches the rock's edge */
+.rock-words small { font: 400 11.5px/1.25 var(--body); color: var(--ink-soft); }
+.locked .rock-words { color: #525968; }
+.locked .rock-words small { color: #5F6673; }
+.badge { position: absolute; top: 4%; right: 10%; display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid #7C8492; border-radius: 50%; background: #FFF; color: #5F6673; font-size: 12px; }
+.done .badge { border-color: var(--good-line); background: var(--good); color: var(--good-line); }
+.stander { position: absolute; z-index: 1; bottom: 17px; width: 100px; translate: -50% 0; pointer-events: none; }
+.stander .mascot { display: block; width: 100%; height: auto; }
+.sign { position: absolute; width: 66px; translate: -50% -50%; opacity: .78; pointer-events: none; }
+.sign svg { display: block; width: 100%; height: auto; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sign .post, .sign .board-wood { fill: #E6CFA4; stroke: #7A6344; stroke-width: 1.6; }
+.sign text { fill: #4F3F28; font: 500 13px var(--body); text-anchor: middle; }
+.sign-roas { width: 66px; opacity: .92; }
+.sign .paper-tag + text, .sign-cac text { font-size: 11.5px; }
+.sign-cac { width: 86px; opacity: .92; }
+.sign .ring-white { stroke: #F7F3EC; stroke-width: 11; }
+.sign .ring-red { stroke: #C46A60; stroke-width: 11; stroke-linecap: butt; }
+.sign .ring-line { stroke: #6E4A48; stroke-width: 1.4; }
+.sign .paper-tag { fill: #FFF; stroke: #6E4A48; }
+.sign .fin { fill: #56657C; stroke: #333F55; stroke-width: 1.6; }
+.bob { animation: bob 3.6s ease-in-out infinite alternate; }
+.drift { animation: drift 5s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: translateY(-1.5px); } to { transform: translateY(1.5px); } }
+@keyframes drift { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
+.sign .wave { stroke: #5FA9CB; stroke-width: 1.5; }
 
 /* ---------- Explanation: Leo, the title and its underline, the highlighter ---------- */
 
@@ -751,12 +771,25 @@ button.topic:hover { background: var(--marker); }
   .jar { gap: 14px; }
   .topics .card { padding: 9px 12px; }
 }
-/* Upright phones: each name sits beside its stone, in the gap across the water, so Leo never covers one. */
-@media (max-width: 759px) and (min-height: 401px) {
-  .spot:nth-child(odd) { --x: .19 !important; }
-  .spot:nth-child(even) { --x: .84 !important; }
-  .spot-name { top: 0; z-index: 2; translate: calc(var(--stone) * .5 + 2px) -50%; text-align: left; }
-  .spot:nth-child(even) .spot-name { translate: calc(-100% - var(--stone) * .5 - 2px) -50%; text-align: right; }
+/* Short phones: smaller rocks, so the signs and Leo keep their own water. */
+@media (max-width: 759px) and (max-height: 740px) {
+  .spot { --w: min(115px, 45vw - 30px); top: calc(82px + var(--t) * (100% - 122px)); }
+  .spot.current { --w: min(123px, 47vw - 30px); }
+  .rock-words { inset: 7px 3px 1px; font-size: 12px; line-height: 1.08; }
+  .rock-words b { font-size: 15px; }
+  .rock-words b { line-height: 1; }
+  .rock-words small { font-size: 10.5px; line-height: 1.15; }
+  .badge { width: 19px; height: 19px; font-size: 10px; }
+  .stander { width: 78px; bottom: 13px; }
+  .sign { width: 52px; }
+  .sign-roas { width: 54px; }
+  .sign-cac { width: 70px; }
+}
+/* The shortest phones: the signs shrink, so the water round them stays clear. */
+@media (max-width: 759px) and (max-height: 660px) {
+  .sign { width: 45px; }
+  .sign-roas { width: 42px; }
+  .sign-cac { width: 66px; }
 }
 @media (max-width: 759px) and (max-height: 700px) {
   .explain-head .leo { --leo: 126px; }
@@ -771,8 +804,6 @@ button.topic:hover { background: var(--marker); }
   .reason { margin-top: 5px; line-height: 1.35; }
   .modes { gap: 10px; margin: 10px 0 14px; }
   .mode { padding: 12px 16px; }
-  .spot { --stone: 80px; }
-  .stander { width: 92px; }
   .bag { max-width: 200px; }
   .hero-art .leo-face { width: 150px; }
 }
@@ -785,13 +816,12 @@ button.topic:hover { background: var(--marker); }
   .bubble { font-size: 22px; }
   .hero-art .leo-face { width: min(100%, 460px, 100dvh - 260px); }
 
-  .trail { max-width: 1060px; height: clamp(300px, 100dvh - 230px, 440px); margin-top: 60px; }
-  .water-phone { display: none; }
-  .water-laptop { display: block; }
-  .spot { --stone: 128px; left: calc(var(--bx) * 100%); top: calc(var(--by) * 100%); }
-  .node { font-size: 32px; }
-  .spot-name { font-size: 16px; }
-  .stander { width: 165px; bottom: 4px; }
+  .trail { max-width: 1060px; height: clamp(360px, 100dvh - 230px, 460px); margin-top: 40px; }
+  .spot, .spot:nth-child(even) { --w: clamp(108px, 11vw, 148px); left: calc(var(--bx) * 100%); top: calc(var(--by) * 100%); }
+  .spot.current { --w: clamp(116px, 12vw, 158px); }
+  .stander { width: 110px; }
+  .sign { width: 74px; }
+  .sign-cac { width: 86px; }
 
   /* The question on the left, Leo on the right with his bubble above him. */
   .question { display: grid; grid-template: auto 1fr / 1fr 315px; gap: 18px 40px; margin: 26px 0 auto; }
@@ -815,12 +845,13 @@ button.topic:hover { background: var(--marker); }
   .modes { grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0 10px; }
   .mode { padding: 10px 16px; }
   .hero-art .leo-face { width: 190px; }
-  .trail { max-width: 100%; height: max(200px, 100dvh - 110px); margin-top: 14px; }
-  .water-phone { display: none; }
-  .water-laptop { display: block; }
-  .spot { --stone: 82px; left: calc(var(--bx) * 100%); top: calc(var(--by) * 100%); }
-  .spot-name { font-size: 13px; }
-  .stander { width: 98px; }
+  .trail { max-width: 100%; height: max(250px, 100dvh - 110px); margin-top: 10px; }
+  .spot, .spot:nth-child(even) { --w: 112px; left: calc(var(--bx) * 100%); top: calc(var(--by) * 100%); }
+  .spot.current { --w: 118px; }
+  .rock-words { font-size: 12px; }
+  .rock-words b { font-size: 15px; }
+  .rock-words small { font-size: 10.5px; }
+  .stander { width: 74px; }
   .question { display: grid; grid-template: auto 1fr / 1fr 190px; gap: 8px 16px; margin: 0; }
   .question .leo { --leo: 130px; grid-area: 1 / 2 / 3 / 3; flex-direction: column-reverse; justify-content: flex-end; gap: 10px; margin: 0; }
   .question .leo-say { flex: none; min-height: 90px; }
