@@ -13,9 +13,6 @@
     // Seconds allowed per question in a Pro challenge. "table" is for questions with a table to read.
     proTimers: { normal: 60, table: 90 },
 
-    // Tries at each question.
-    tries: 2,
-
     // Questions in a Pro challenge.
     proQuestions: 10,
 

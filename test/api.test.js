@@ -134,6 +134,16 @@ test('Level 4 is scored on the 6 questions served, and refuses any other set', a
   assert.strictEqual((await finish(id, '4', { answers: five })).status, 400);
 });
 
+test('the server counts only one answer to each question', async () => {
+  const id = await signup('Tara');
+  const answers = right('3');
+  const [first, second, third, fourth] = Object.keys(answers);
+  for (const q of [first, second, third, fourth]) answers[q] = (answers[q] === 'A' ? 'B' : 'A') + answers[q]; // wrong, then right
+  await finish(id, '3', { answers });
+  const saved = fake.state.level_attempts.find(a => a.student_id === id);
+  assert.deepStrictEqual([saved.correct, saved.total, saved.percentage], [6, 10, 60]);
+});
+
 test('results finished before the new questions were added still save', async () => {
   const id = await signup('Nisha');
   const before = key => Object.fromEntries(content.byKey(key).questions.filter(q => !q.added).map(q => [q.id, q.correct]));

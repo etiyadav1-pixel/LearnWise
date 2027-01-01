@@ -22,14 +22,14 @@ test('points go 10, 15, 20 and reset after a wrong answer', () => {
   assert.strictEqual(g.best_combo, 9);
 });
 
-test('a right answer at the second try counts, but the combo starts again', () => {
+test('there is one answer to each question: a second letter never counts', () => {
   const l1 = content.byKey('1');
-  const g = rules.gradeLevel(l1, { ...answer(l1), Q3: 'AB' }, 1); // 2 right, then B at the second try, then 10 right
-  assert.strictEqual(g.correct, 13);
-  assert.strictEqual(g.raw_points, 25 + 385);
-  assert.deepStrictEqual(g.to_work_on, []);
-  assert.deepStrictEqual(rules.gradeLevel(l1, { ...answer(l1), Q3: 'AC' }, 1).to_work_on, ['Frequency']);
-  assert.strictEqual(rules.gradeLevel(l1, { ...answer(l1), Q3: 'ACB' }, 1).correct, 12); // no third try
+  const clean = rules.gradeLevel(l1, { ...answer(l1), Q3: 'A' }, 1); // Q3 is B: 2 right, a miss, then 10 right
+  assert.strictEqual(clean.correct, 12);
+  assert.strictEqual(clean.raw_points, 25 + 325);
+  assert.deepStrictEqual(clean.to_work_on, ['Frequency']);
+  for (const picks of ['AB', 'BA', 'ACB', 'BB']) assert.deepStrictEqual(rules.gradeLevel(l1, { ...answer(l1), Q3: picks }, 1), clean, picks);
+  assert.ok(!('tries' in config));
 });
 
 test('running out of time counts as wrong', () => {
@@ -112,13 +112,21 @@ test('every level has its name and the words for its own page', () => {
   }
 });
 
-test("explanations: Leo's own line on each, and a tip screen only where it is marked", () => {
+test('every question has an explanation that fills its page', () => {
+  for (const level of content.levels.concat(content.pro)) for (const q of level.questions) {
+    const e = q.explain;
+    assert.ok(e && e.title && e.leo && e.visual && e.visual.type, q.id);
+    if (!level.brief && !e.brief) assert.ok(e.formula.length && e.working.length, q.id + ' shows its formula and working');
+  }
+});
+
+test("Leo's tip screens: in Learn only, and on every worked sum", () => {
   const all = content.levels.flatMap((l) => l.questions);
   for (const q of all) assert.ok(q.explain.leo, q.id);
   const marked = all.filter((q) => q.explain.tipScreen);
-  const isNew = (q) => q.added || q.id.startsWith('L3_Q');
-  assert.deepEqual(marked.filter((q) => !isNew(q)).map((q) => q.topic).sort(), ['CPC & CPA', 'Conversion Rate (CVR)', 'Frequency', 'Landing Page Views']);
-  assert.ok(all.concat(content.pro.questions).filter((q) => isNew(q) || q.level).every((q) => q.explain.tipScreen), 'every new question has one');
+  assert.deepEqual(content.byKey('1').questions.filter((q) => q.explain.tipScreen).map((q) => q.topic), ['Frequency', 'Landing Page Views', 'Conversion Rate (CVR)', 'CPC & CPA', 'ROAS']);
+  for (const key of ['2', '3', '4']) assert.ok(content.byKey(key).questions.every((q) => q.explain.tipScreen), 'Level ' + key);
+  assert.ok(content.pro.questions.every((q) => !q.explain.tipScreen), 'none in Pro');
   const tips = all.concat(content.pro.questions).map((q) => q.explain.tip).filter(Boolean);
   assert.equal(new Set(tips).size, tips.length, 'no tip repeats');
   for (const q of marked) assert.ok(q.explain.tip, q.id);
@@ -148,7 +156,7 @@ test('a two-box question gives its mark only when both boxes are right', () => {
     for (const option of Object.values(q.options)) assert.equal(option.split(' → ').length, 2, q.id);
     const c = q.correct, w = c === 'A' ? 'B' : 'A';
     const mark = (picks) => rules.gradeLevel({ questions: [q] }, { [q.id]: picks }, 1).correct;
-    assert.deepEqual([c + c, c + w, w + c, w + c + c + c, w + c + c + w, null].map(mark), [1, 0, 0, 1, 0, 0], q.id);
+    assert.deepEqual([c + c, c + w, w + c, w + w, c, w + c + c + c, null].map(mark), [1, 0, 0, 0, 0, 0, 0], q.id);
   }
 });
 

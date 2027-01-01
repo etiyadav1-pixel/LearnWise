@@ -12,6 +12,7 @@
  * On a question:
  *   explain.leo        what Leo says on the explanation. Without it he has no bubble.
  *   explain.tipScreen  true: a "Leo's tip" screen follows the explanation, with "health" (if any) above the tip
+ *                      Without it the tip is not shown. A level that is not "brief" shows its formula and working on the explanation.
  *   correct   the letter of the right option
  *   added     true: added after the level went live. Results saved on a phone before that are marked without it.
  *   table     a small table under the question: { head: [...], rows: [[...]] }
@@ -445,6 +446,7 @@ var levels = [
             conversions: null,
             result: "CTR 5%"
           },
+          tipScreen: true,
           tip: "CTR evaluates creative appeal: out of 10,000 deliveries, 5% generated clicks."
         },
         steps: [
@@ -483,6 +485,7 @@ var levels = [
             conversions: "100",
             result: "CVR 5%"
           },
+          tipScreen: true,
           tip: "CVR measures website / landing page quality: 5% of traffic completed a purchase."
         },
         steps: [
@@ -520,6 +523,7 @@ var levels = [
             conversions: null,
             result: "CPM ₹40"
           },
+          tipScreen: true,
           tip: "Mille means thousand. ₹2,000 for 50k impressions equals ₹40 for every 1,000 deliveries."
         },
         steps: [
@@ -557,6 +561,7 @@ var levels = [
             conversions: null,
             result: "CPC ₹5"
           },
+          tipScreen: true,
           tip: "CPC measures direct acquisition cost per click to your target website."
         },
         steps: [
@@ -594,6 +599,7 @@ var levels = [
             conversions: "120",
             result: "CPA ₹50"
           },
+          tipScreen: true,
           tip: "Keeping CPA below your product margin is the key to profitable advertising."
         },
         steps: [
@@ -631,6 +637,7 @@ var levels = [
             impressions: "30,000",
             hot: "frequency"
           },
+          tipScreen: true,
           tip: "On average, each unique viewer was shown the ad 3 times."
         },
         quick: {
@@ -663,6 +670,7 @@ var levels = [
             impressions: "40,000",
             hot: "reach"
           },
+          tipScreen: true,
           tip: "Rearranging Frequency = Impressions ÷ Reach gives Reach = Impressions ÷ Frequency."
         },
         quick: {
@@ -695,6 +703,7 @@ var levels = [
             impressions: "45,000",
             hot: "impressions"
           },
+          tipScreen: true,
           tip: "Multiplying unique people reached by the average appearances per person yields total impressions."
         },
         quick: {
@@ -727,6 +736,7 @@ var levels = [
             conversions: null,
             result: "Spend ₹4,000"
           },
+          tipScreen: true,
           tip: "80,000 impressions represents 80 batches of 1,000. At ₹50 per thousand, 80 × ₹50 = ₹4,000."
         },
         quick: {
@@ -760,6 +770,7 @@ var levels = [
             conversions: "100",
             result: "100 conversions"
           },
+          tipScreen: true,
           tip: "4% of 2,500 means 4 for every 100 clicks: 25 × 4 = 100 conversions."
         },
         quick: {
@@ -1142,6 +1153,7 @@ var levels = [
             conversions: null,
             result: "50,000 impressions"
           },
+          tipScreen: true,
           tip: "CPM is cost per 1,000 impressions. Dividing spend by CPM gives thousands of impressions; multiply by 1,000 for total impressions."
         },
         quick: {
@@ -1176,6 +1188,7 @@ var levels = [
             result: "CPA ₹625",
             note: "Say you buy 100 clicks"
           },
+          tipScreen: true,
           tip: "If it takes ₹50 for 1 click and 8% of clicks convert, you need 1 ÷ 0.08 = 12.5 clicks per conversion, so 12.5 × ₹50 = ₹625."
         },
         quick: {
@@ -1208,6 +1221,7 @@ var levels = [
             result: "CPA ₹300",
             note: "Say you buy 100 clicks"
           },
+          tipScreen: true,
           tip: "Watch out for distractors in ad reports! Since cost per click is already known, CTR (creative stop rate) doesn't affect CPA calculation."
         },
         quick: {
@@ -1240,6 +1254,7 @@ var levels = [
             result: "CPA ₹800",
             note: "Say you buy 100 clicks"
           },
+          tipScreen: true,
           tip: "With a 10% conversion rate, 1 in 10 clicks converts. 10 clicks × ₹80/click = ₹800 per conversion."
         },
         quick: {
@@ -1269,6 +1284,7 @@ var levels = [
             conversions: "20",
             result: "20 conversions"
           },
+          tipScreen: true,
           tip: "Always find traffic volume (Clicks) first, then apply your funnel conversion rate to find outcome volume."
         },
         quick: {
@@ -1298,6 +1314,7 @@ var levels = [
             conversions: "10",
             result: "10 conversions"
           },
+          tipScreen: true,
           tip: "5% of 200 clicks = 200 × 0.05 = 10 conversions."
         },
         quick: {
@@ -1332,6 +1349,7 @@ var levels = [
             result: "Max CPC ₹270",
             note: "Say you buy 100 clicks"
           },
+          tipScreen: true,
           tip: "If your target CPA is ₹3,000 and 9% of clicks convert, you can afford to pay up to ₹270 per click to stay profitable."
         },
         quick: {
@@ -1363,6 +1381,7 @@ var levels = [
             conversions: "100",
             result: "1,000 clicks"
           },
+          tipScreen: true,
           tip: "If 10% of clicks convert, you need 10 clicks for every 1 conversion: 100 × 10 = 1,000 clicks. CPA is extra info!"
         },
         quick: {
@@ -1392,6 +1411,7 @@ var levels = [
             conversions: null,
             result: "800 clicks"
           },
+          tipScreen: true,
           tip: "Spend ₹10,000 at ₹250 CPM gives 40 CPM units = 40,000 impressions. 2% of 40,000 = 800 clicks."
         },
         quick: {
@@ -1422,6 +1442,7 @@ var levels = [
             result: "CPA ₹200",
             note: "Say you buy 1,000 impressions"
           },
+          tipScreen: true,
           tip: "1,000 impressions with 2% CTR yields 20 clicks for ₹200 (₹10/click). At 5% CVR, 20 clicks produce 1 conversion = ₹200 CPA!"
         },
         quick: {
@@ -1452,6 +1473,7 @@ var levels = [
             result: "CPA ₹800",
             note: "Say you buy 20,000 impressions"
           },
+          tipScreen: true,
           tip: "1,000 impressions produce 15 clicks for ₹600 (₹40 per click). At 5% CVR, you need 20 clicks for 1 conversion: 20 × ₹40 = ₹800."
         },
         quick: {
@@ -1482,6 +1504,7 @@ var levels = [
             result: "CPA ₹625",
             note: "Say you buy 10,000 impressions"
           },
+          tipScreen: true,
           tip: "1,000 impressions with 4% CTR gives 40 clicks for ₹500 (₹12.50/click). At 2% CVR, 1 conversion takes 50 clicks = 50 × ₹12.50 = ₹625."
         },
         quick: {
@@ -1512,6 +1535,7 @@ var levels = [
             result: "CPM ₹400",
             note: "Say you buy 5,000 impressions"
           },
+          tipScreen: true,
           tip: "Work backwards up the funnel: ₹500 CPA at 4% CVR means CPC is ₹20. At 2% CTR, 1,000 impressions yield 20 clicks × ₹20 = ₹400 CPM."
         },
         quick: {
@@ -1542,6 +1566,7 @@ var levels = [
             result: "CPM ₹500",
             note: "Say you buy 5,000 impressions"
           },
+          tipScreen: true,
           tip: "₹500 CPA × 5% CVR = ₹25 CPC. 2% CTR on 1,000 impressions = 20 clicks. 20 clicks × ₹25 = ₹500 CPM."
         },
         quick: {
@@ -1679,9 +1704,9 @@ var levels = [
   }
 ];
 
-// The Pro challenge: always these, in this order. Nothing here is saved.
+// The Pro challenge: always these, in this order. Nothing here is saved. There are no tip screens, so "tip" stays here unseen.
 //   level   the level to practise after a miss
-//   pair    true: each option is "hypothesis → solution", asked as two boxes, one screen each. Remove it to ask a normal question.
+//   pair    true: each option is "hypothesis → solution", asked as two boxes, checked together. Remove it to ask a normal question.
 var pro = {
   key: "pro",
   name: "Pro challenge",
@@ -1708,7 +1733,6 @@ var pro = {
           ],
           total: "The 2 clicks came from 1 person, so unique clicks is 1."
         },
-        tipScreen: true,
         tip: "Reach and unique clicks count people. Impressions count views."
       },
       quick: {
@@ -1735,7 +1759,6 @@ var pro = {
           bottom: "CTR",
           example: "300 ÷ 2% = 15,000 impressions"
         },
-        tipScreen: true,
         tip: "Know any two of clicks, CTR and impressions, and you can find the third."
       },
       quick: {
@@ -1766,7 +1789,6 @@ var pro = {
           hot: 2,
           total: "CPM ÷ CPC = clicks per 1,000 views. 20 became 10."
         },
-        tipScreen: true,
         tip: "CPM down but CPC up? Check your CTR first."
       },
       quick: {
@@ -1797,7 +1819,6 @@ var pro = {
           hot: 2,
           total: "₹20,000 ÷ 50 sales = ₹400"
         },
-        tipScreen: true,
         tip: "Go one step at a time: impressions, clicks, sales, then cost."
       },
       quick: {
@@ -1828,7 +1849,6 @@ var pro = {
           hot: 2,
           total: "II is true. I is not: clicks that don't buy can't lower CPA."
         },
-        tipScreen: true,
         tip: "See the word \"always\"? Look for one case that breaks it."
       },
       quick: {
@@ -1869,7 +1889,6 @@ var pro = {
           hot: 2,
           total: "Impressions tripled, so every step should triple. Add to carts should be 480 but is 300."
         },
-        tipScreen: true,
         tip: "Sales up? Still check every step. Growth can hide a leak."
       },
       quick: {
@@ -1906,7 +1925,6 @@ var pro = {
           hot: 1,
           total: "More people clicked, but 7 in 10 clicks never saw the page."
         },
-        tipScreen: true,
         tip: "A great CTR can't save a page that won't load."
       },
       quick: {
@@ -1937,7 +1955,6 @@ var pro = {
           hot: 2,
           total: "B paid more for each sale, but each sale was worth 3 times as much."
         },
-        tipScreen: true,
         tip: "Before picking a winner, ask what each sale is worth."
       },
       quick: {
@@ -1967,7 +1984,6 @@ var pro = {
           ],
           total: "The same people kept seeing the ad, so fewer of them clicked."
         },
-        tipScreen: true,
         tip: "Frequency up, CTR down? Your audience may be tired. Show them something new."
       },
       quick: {
@@ -1997,7 +2013,6 @@ var pro = {
           ],
           total: "The new ad won the click, but the page didn't win the sale."
         },
-        tipScreen: true,
         tip: "Promise in the ad only what your page delivers."
       },
       quick: {

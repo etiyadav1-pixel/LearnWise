@@ -40,17 +40,15 @@
   // The letters of a right answer. A pair question has two boxes, and both must be right.
   function rightPick(q) { return q.pair ? q.correct + q.correct : q.correct; }
 
-  // answers: { questionId: the letters picked, in order }. 'A' is right or wrong at the first try, 'BA' is B and then A.
-  // null means time ran out. A right answer at the second try counts, but starts the combo again.
+  // answers: { questionId: the letter picked }, or two letters for a pair question. null means time ran out.
+  // There is one answer to each question, so anything but the right pick is a miss.
   function gradeLevel(level, answers, attemptNo) {
     var combo = 0, bestCombo = 0, raw = 0, correct = 0;
     var topics = [], topicOk = {};
     var questions = answeredQuestions(level, answers) || level.questions;
     questions.forEach(function (q) {
-      var picks = String(answers[q.id] || ''), right = rightPick(q), size = right.length;
-      var ok = picks.length <= config.tries * size && picks.slice(-size) === right;
+      var ok = answers[q.id] === rightPick(q);
       if (!(q.topic in topicOk)) { topics.push(q.topic); topicOk[q.topic] = true; }
-      if (picks.length > size) combo = 0;
       if (ok) {
         raw += questionPoints(combo);
         combo += 1;
