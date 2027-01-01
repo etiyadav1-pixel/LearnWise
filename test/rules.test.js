@@ -98,3 +98,23 @@ test('every question and quick check is complete', () => {
     }
   }
 });
+
+test('every level has its name and the words for its own page', () => {
+  assert.deepEqual(content.levels.map((l) => l.title), ['Lingo', 'Numbers', 'Signals', 'Deep Dive', 'Leaks', 'Face-off', 'Fix It']);
+  assert.deepEqual(content.levels.map((l) => l.key), ['1', '2', '3', '4', '5', '6', '7'], 'scores are saved under these keys');
+  for (const { title, intro } of content.levels) {
+    assert.ok(intro.hook && intro.leo, title);
+    assert.equal(intro.learn.length, 3, title);
+  }
+});
+
+test("explanations: Leo's own line on each, and a tip screen only where it is marked", () => {
+  const all = content.levels.flatMap((l) => l.questions);
+  for (const q of all) assert.ok(q.explain.leo, q.id);
+  const marked = all.filter((q) => q.explain.tipScreen);
+  assert.deepEqual(marked.map((q) => q.topic).sort(), ['CPC & CPA', 'Conversion Rate (CVR)', 'Frequency', 'Landing Page Views']);
+  for (const q of marked) assert.ok(q.explain.tip, q.id);
+  for (const level of content.levels) {
+    for (const q of level.questions) assert.equal(q.explain.leo === 'Simpler than it looks. Promise.', level.key === '4', q.id);
+  }
+});

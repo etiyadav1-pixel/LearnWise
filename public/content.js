@@ -2,10 +2,18 @@
  * Every level, question and explanation, and everything Leo says. Edit the words here.
  * A level with no questions shows "Coming soon".
  *
+ * On a level:
+ *   title     its display name. The key never changes: scores are saved under it.
+ *   intro     the words on the page that opens from the map: a hook, three things to learn and a line from Leo
+ *   brief     true: explanations show only Leo, the title, the meaning and the example. "tip" and "health" stay here unseen,
+ *             unless the question has a tip screen.
+ *
  * On a question:
+ *   explain.leo        what Leo says on the explanation. Without it he has no bubble.
+ *   explain.tipScreen  true: a "Leo's tip" screen follows the explanation, with "health" (if any) above the tip
  *   correct   the letter of the right option
  *   health    readings to colour green, amber or red. The ranges are in config.js.
- *   reason    one line shown after a second wrong answer. Without it, the explanation's own line or sum is used.
+ *   reason    the answer in one line. Not shown at the moment.
  *   steps     the guided walkthrough opened from "To work on", one small question per screen. Optional: without
  *             steps, the learner sees the explanation instead. Each step is
  *               { ask: "How much did you spend?", options: ["₹6,000", "120"], answer: "₹6,000" }
@@ -20,8 +28,13 @@ var levels = [
     key: "1",
     level: 1,
     name: "Level 1",
-    title: "Definitions",
-    blurb: "What each ad metric means.",
+    title: "Lingo",
+    intro: {
+      hook: "Know what every ad number means.",
+      learn: ["What each metric counts", "Metrics that look alike", "When to use which one"],
+      leo: "Big words, small meanings. You'll see."
+    },
+    brief: true,
     activityAfter: "Q8",
     questions: [
       {
@@ -32,6 +45,7 @@ var levels = [
         correct: "A",
         explain: {
           title: "Impressions",
+          leo: "Seen twice? Counts twice.",
           lead: "Every time your ad appears on a screen, that is one *impression*.",
           visual: {
             type: "rows",
@@ -59,6 +73,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Reach",
+          leo: "Count heads, not views.",
           lead: "*Reach* counts people, not views.",
           visual: {
             type: "rows",
@@ -86,6 +101,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Frequency",
+          leo: "This ad? Again?",
           health: { Frequency: 2 },
           lead: "*Frequency* is how many times each person saw your ad, on average.",
           visual: {
@@ -95,6 +111,7 @@ var levels = [
             bottom: "Reach",
             example: "6 impressions ÷ 3 people = 2"
           },
+          tipScreen: true,
           tip: "A high frequency can mean people are tired of your ad. A low one may mean they have not noticed it yet."
         },
         quick: {
@@ -112,6 +129,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Clicks (all)",
+          leo: "Even a like counts here.",
           lead: "Every click on the ad counts, wherever it lands.",
           visual: {
             type: "cards",
@@ -140,6 +158,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Link Clicks",
+          leo: "Likes don't count here.",
           lead: "A *link click* takes the person to the place you chose, such as your website or app.",
           visual: {
             type: "steps",
@@ -166,6 +185,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Unique Clicks (all)",
+          leo: "Ten taps, still one person.",
           lead: "*Unique clicks* counts the people who clicked, not the clicks.",
           visual: {
             type: "rows",
@@ -193,6 +213,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Landing Page Views",
+          leo: "A click isn't a visit yet.",
           lead: "The person did not just click. The page actually opened.",
           visual: {
             type: "steps",
@@ -203,6 +224,7 @@ var levels = [
             ],
             total: "3 link clicks, 2 *landing page views*"
           },
+          tipScreen: true,
           tip: "If link clicks are much higher than landing page views, your page may be too slow."
         },
         quick: {
@@ -220,6 +242,7 @@ var levels = [
         correct: "D",
         explain: {
           title: "Conversions",
+          leo: "This is the one you wanted.",
           lead: "A *conversion* is the action that matters to your business.",
           visual: {
             type: "cards",
@@ -247,6 +270,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Click-Through Rate (CTR)",
+          leo: "They saw it. Did they tap?",
           health: { CTR: 1.2 },
           lead: "*CTR* is the share of impressions that turned into a click.",
           visual: {
@@ -274,6 +298,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Conversion Rate (CVR)",
+          leo: "They clicked. Did they act?",
           lead: "*CVR* is the share of clicks that turned into a conversion.",
           visual: {
             type: "formula",
@@ -283,6 +308,7 @@ var levels = [
             times: true,
             example: "High CTR but low CVR? Look at the landing page or the offer."
           },
+          tipScreen: true,
           tip: "CTR judges your ad. CVR judges your page and offer."
         },
         quick: {
@@ -302,6 +328,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "CPM",
+          leo: "Views come in packs of 1,000.",
           visual: {
             type: "jar",
             top: "1 impression = your ad shown once.",
@@ -326,6 +353,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "CPC & CPA",
+          leo: "One's for a click. One's for a result.",
           lead: "*CPC* is the cost of one click. *CPA* is the cost of one conversion.",
           visual: {
             type: "cards",
@@ -334,6 +362,7 @@ var levels = [
               ["CPA = Spend ÷ Conversions", "₹1,000 ÷ 20 conversions = ₹50"]
             ]
           },
+          tipScreen: true,
           tip: "Every step of the journey costs money. Keep your CPA low enough to make a profit."
         },
         quick: {
@@ -349,8 +378,12 @@ var levels = [
     key: "2",
     level: 2,
     name: "Level 2",
-    title: "Simple calc",
-    blurb: "One-step maths on real numbers.",
+    title: "Numbers",
+    intro: {
+      hook: "Work out the numbers yourself.",
+      learn: ["The main formulas", "Which number goes where", "Solving it step by step"],
+      leo: "It's mostly division. We'll survive."
+    },
     questions: [
       {
         id: "L2_Q1",
@@ -360,6 +393,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "CTR (Click-Through Rate) Calculation",
+          leo: "Clicks on top, impressions below.",
           health: { CTR: 5 },
           formula: [
             "CTR = (Clicks ÷ Impressions) × 100"
@@ -397,6 +431,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Conversion Rate (CVR) Calculation",
+          leo: "Conversions on top, clicks below.",
           health: { CVR: 5 },
           formula: [
             "CVR = (Conversions ÷ Clicks) × 100"
@@ -434,6 +469,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "CPM (Cost per Mille) Calculation",
+          leo: "Don't forget the 1,000.",
           formula: [
             "CPM = (Spend ÷ Impressions) × 1,000"
           ],
@@ -470,6 +506,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "CPC (Cost per Click) Calculation",
+          leo: "Spend divided by clicks. That's it.",
           formula: [
             "CPC = Spend ÷ Clicks"
           ],
@@ -506,6 +543,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "CPA (Cost per Acquisition) Calculation",
+          leo: "Like CPC, but for results.",
           formula: [
             "CPA = Spend ÷ Conversions"
           ],
@@ -542,6 +580,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Average Frequency Calculation",
+          leo: "Total views, shared between people.",
           health: { Frequency: 3 },
           formula: [
             "Frequency = Impressions ÷ Reach"
@@ -573,6 +612,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Reach Calculation",
+          leo: "Same formula, flipped around.",
           health: { Frequency: 4 },
           formula: [
             "Reach = Impressions ÷ Frequency"
@@ -604,6 +644,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Impressions Calculation",
+          leo: "This time, we multiply.",
           health: { Frequency: 3 },
           formula: [
             "Impressions = Reach × Frequency"
@@ -635,6 +676,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Ad Spend from CPM",
+          leo: "Think in packs of 1,000.",
           formula: [
             "Spend = (CPM × Impressions) ÷ 1,000"
           ],
@@ -666,6 +708,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Conversions from CVR",
+          leo: "Take that percentage of the clicks.",
           health: { CVR: 4 },
           formula: [
             "Conversions = Clicks × CVR"
@@ -696,8 +739,12 @@ var levels = [
     key: "3",
     level: 3,
     name: "Level 3",
-    title: "Read the signal",
-    blurb: "Is this number good or bad?",
+    title: "Signals",
+    intro: {
+      hook: "See what a number is trying to tell you.",
+      learn: ["Good sign or bad sign", "What a rise or drop means", "What to check next"],
+      leo: "Numbers talk. Some of them complain."
+    },
     questions: []
   },
   {
@@ -706,8 +753,12 @@ var levels = [
     storedAs: "3a",
     level: 4,
     name: "Level 4",
-    title: "Tougher numbers",
-    blurb: "Multi-step calculations.",
+    title: "Deep Dive",
+    intro: {
+      hook: "Take on problems with more than one step.",
+      learn: ["Using two formulas together", "Finding the missing number", "Checking if your answer makes sense"],
+      leo: "Deep breath. One step at a time."
+    },
     questions: [
       {
         id: "L3_A_Q1",
@@ -717,6 +768,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Impressions from Spend & CPM",
+          leo: "Simpler than it looks. Promise.",
           formula: [
             "Impressions = (Spend ÷ CPM) × 1,000"
           ],
@@ -748,6 +800,7 @@ var levels = [
         correct: "A",
         explain: {
           title: "CPA from CPC & Conversion Rate",
+          leo: "Simpler than it looks. Promise.",
           health: { CVR: 8 },
           formula: [
             "CPA = CPC ÷ Conversion Rate"
@@ -781,6 +834,7 @@ var levels = [
         correct: "D",
         explain: {
           title: "Filtering Essential vs Distractor Metrics",
+          leo: "Simpler than it looks. Promise.",
           health: { CTR: 0.5, CVR: 20 },
           formula: [
             "CPA = CPC ÷ Conversion Rate"
@@ -812,6 +866,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "CPA Calculation Direct Path",
+          leo: "Simpler than it looks. Promise.",
           health: { CTR: 1.5, CVR: 10 },
           formula: [
             "CPA = CPC ÷ Conversion Rate"
@@ -843,6 +898,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Two-Step Conversions Calculation",
+          leo: "Simpler than it looks. Promise.",
           health: { CVR: 10 },
           formula: ["Clicks = Spend ÷ CPC", "Conversions = Clicks × Conversion Rate"],
           working: ["Clicks = 20,000 ÷ 100 = 200", "Conversions = 200 × 10% = 20"],
@@ -871,6 +927,7 @@ var levels = [
         correct: "A",
         explain: {
           title: "Conversions from Budget & Rates",
+          leo: "Simpler than it looks. Promise.",
           health: { CVR: 5 },
           formula: ["Clicks = Spend ÷ CPC", "Conversions = Clicks × Conversion Rate"],
           working: ["Clicks = 12,000 ÷ 60 = 200", "Conversions = 200 × 5% = 10"],
@@ -899,6 +956,7 @@ var levels = [
         correct: "D",
         explain: {
           title: "Maximum Allowable CPC (Bid Cap Planning)",
+          leo: "Simpler than it looks. Promise.",
           health: { CVR: 9 },
           formula: [
             "Max CPC = Max Target CPA × Conversion Rate"
@@ -932,6 +990,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "Clicks from Conversions & CVR",
+          leo: "Simpler than it looks. Promise.",
           health: { CVR: 10 },
           formula: [
             "Clicks = Conversions ÷ Conversion Rate"
@@ -962,6 +1021,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Clicks from Spend, CPM & CTR",
+          leo: "Simpler than it looks. Promise.",
           health: { CTR: 2 },
           formula: ["Impressions = (Spend ÷ CPM) × 1,000", "Clicks = Impressions × CTR"],
           working: ["Impressions = (10,000 ÷ 250) × 1,000 = 40,000", "Clicks = 40,000 × 2% = 800"],
@@ -990,6 +1050,7 @@ var levels = [
         correct: "A",
         explain: {
           title: "Bridging CPM to CPA",
+          leo: "Simpler than it looks. Promise.",
           health: { CTR: 2, CVR: 5 },
           formula: ["CPC = CPM ÷ (1,000 × CTR)", "CPA = CPC ÷ Conversion Rate"],
           working: ["CPC = 200 ÷ (1,000 × 0.02) = ₹10", "CPA = 10 ÷ 0.05 = ₹200"],
@@ -1019,6 +1080,7 @@ var levels = [
         correct: "D",
         explain: {
           title: "CPM to CPA Calculation",
+          leo: "Simpler than it looks. Promise.",
           health: { CTR: 1.5, CVR: 5 },
           formula: ["CPC = CPM ÷ (1,000 × CTR)", "CPA = CPC ÷ Conversion Rate"],
           working: ["CPC = 600 ÷ (1,000 × 0.015) = ₹40", "CPA = 40 ÷ 0.05 = ₹800"],
@@ -1048,6 +1110,7 @@ var levels = [
         correct: "B",
         explain: {
           title: "CPM to CPA Calculation",
+          leo: "Simpler than it looks. Promise.",
           health: { CTR: 4, CVR: 2 },
           formula: ["CPC = CPM ÷ (1,000 × CTR)", "CPA = CPC ÷ Conversion Rate"],
           working: ["CPC = 500 ÷ (1,000 × 0.04) = ₹12.50", "CPA = 12.50 ÷ 0.02 = ₹625"],
@@ -1077,6 +1140,7 @@ var levels = [
         correct: "C",
         explain: {
           title: "Reverse Diagnostic: Calculating CPM",
+          leo: "Simpler than it looks. Promise.",
           health: { CTR: 2, CVR: 4 },
           formula: ["CPC = CPA × Conversion Rate", "CPM = CPC × CTR × 1,000"],
           working: ["CPC = 500 × 4% = ₹20", "CPM = 20 × 0.02 × 1,000 = ₹400"],
@@ -1106,6 +1170,7 @@ var levels = [
         correct: "D",
         explain: {
           title: "Reverse Diagnostic: Calculating CPM",
+          leo: "Simpler than it looks. Promise.",
           health: { CTR: 2, CVR: 5 },
           formula: ["CPC = CPA × Conversion Rate", "CPM = CPC × CTR × 1,000"],
           working: ["CPC = 500 × 5% = ₹25", "CPM = 25 × 0.02 × 1,000 = ₹500"],
@@ -1129,9 +1194,42 @@ var levels = [
       }
     ]
   },
-  { key: "5", level: 5, name: "Level 5", title: "Where the journey breaks", blurb: "Find the weak step in the funnel.", questions: [] },
-  { key: "6", level: 6, name: "Level 6", title: "Campaign lab", blurb: "Make calls on a full campaign.", questions: [] },
-  { key: "7", level: 7, name: "Level 7", title: "PHS card-sort", blurb: "Sort metrics into the right box.", questions: [] }
+  {
+    key: "5",
+    level: 5,
+    name: "Level 5",
+    title: "Leaks",
+    intro: {
+      hook: "Find where people drop off.",
+      learn: ["The steps from ad to sale", "Spotting the weak step", "Why people leave there"],
+      leo: "They clicked. Then they vanished. Let's investigate."
+    },
+    questions: []
+  },
+  {
+    key: "6",
+    level: 6,
+    name: "Level 6",
+    title: "Face-off",
+    intro: {
+      hook: "Two campaigns. Pick the better one.",
+      learn: ["Comparing campaigns fairly", "Which metric matters most", "Backing up your choice"],
+      leo: "Two campaigns walk in. One gets the budget."
+    },
+    questions: []
+  },
+  {
+    key: "7",
+    level: 7,
+    name: "Level 7",
+    title: "Fix It",
+    intro: {
+      hook: "Find the problem, then fix it.",
+      learn: ["Naming the real problem", "Making a smart guess about why", "Choosing the right fix"],
+      leo: "You've got the clues. Go fix it."
+    },
+    questions: []
+  }
 ];
 
 // The user-journey activity in Level 1: metrics in the right order, with a clue for each.
@@ -1160,11 +1258,12 @@ var lines = {
   wrongOnce: ["Close. Let's see why.", "Happens to the best of us.", "Wrong one, right effort.", "Second chance. Don't waste it."],
   wrongTwice: ["Jokes aside, this one's tricky.", "Let's go step by step.", "Every expert got this wrong once.", "You've got this."],
   timeUp: ["Time's up. Budget's spent.", "I went grey waiting.", "Too slow. Even for a chameleon."],
-  explain: ["Here's the simple version.", "Simpler than it looks. Promise.", "This is the bit interviews ask."],
   cleared: ["Level cleared! Return on effort: excellent.", { text: "Unlocked. You earned it.", only: "unlocked" }, "Your nodding-along days are numbered."],
   below: ["Great campaigns need a second run.", "Every A/B test needs a B.", "Iterate. That's literally the job."],
   mastered: ["Logged. That one's yours now.", "See? Not so scary up close."]
 };
+
+function levelOf(q) { return levels.filter(function (l) { return l.questions.indexOf(q) >= 0; })[0]; }
 
 function byKey(key) {
   for (var i = 0; i < levels.length; i++) if (levels[i].key === key) return levels[i];
@@ -1177,14 +1276,14 @@ function oldPart(key) {
   return start ? { key: key, questions: byKey('4').questions.filter(function (q) { return q.id.indexOf(start) === 0; }) } : null;
 }
 
-// The one line shown after a second wrong answer.
+// The answer in one line.
 function reason(q) {
   var sums = (q.explain.working || []).filter(function (w) { return w.indexOf('=') > 0; });
   return (q.reason || sums[sums.length - 1] || q.explain.lead).replace(/\*/g, '');
 }
 
 var content = {
-  levels: levels, journey: journey, lines: lines, byKey: byKey, oldPart: oldPart, reason: reason,
+  levels: levels, journey: journey, lines: lines, byKey: byKey, levelOf: levelOf, oldPart: oldPart, reason: reason,
   playable: levels.filter(function (l) { return l.questions.length; })
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = content;

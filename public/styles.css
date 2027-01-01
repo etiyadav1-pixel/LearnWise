@@ -75,7 +75,7 @@ main:focus { outline: none; }
 }
 .curl { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; overflow: visible; pointer-events: none; transform-origin: 100% 100%; transition: transform .18s ease-out; }
 .curl-flap { filter: drop-shadow(-1px -1px 2px rgba(27, 42, 74, .22)); }
-.corner { position: absolute; right: 0; bottom: 0; cursor: pointer; touch-action: none; }
+.corner { position: absolute; right: 0; bottom: 0; cursor: pointer; touch-action: none; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 .notebook:has(.corner:hover) .curl { transform: scale(1.15); }
 .curl.nudge { animation: nudge .32s ease-out; }
 @keyframes nudge { 40% { transform: scale(1.22); } 75% { transform: scale(.96); } }
@@ -141,17 +141,29 @@ b, strong { font-weight: 500; }
   border: 2.5px solid var(--ink); border-radius: 999px; cursor: pointer; text-decoration: none;
   font-weight: 500; font-size: 19px; line-height: 1.2; color: var(--ink);
 }
-.btn-primary { background: var(--aqua-button); box-shadow: 0 4px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
+.btn-primary { background: var(--aqua-button); border-width: 2px; box-shadow: 0 2px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
 .btn-primary:hover { background: var(--aqua-light); }
-.btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
-.btn-primary:disabled { background: #E8ECEF; color: #5A6377; border-color: #8A92A3; box-shadow: none; cursor: not-allowed; }
+.btn-primary:active { transform: translateY(2px); box-shadow: none; }
+.btn-primary:disabled { background: #E8ECEF; color: #465062; border-color: #8A92A3; box-shadow: none; cursor: not-allowed; }
 .btn-primary.big { font-size: 22px; padding: 9px 28px; }
 .btn-outline { background: #FFF; min-height: 42px; padding: 5px 16px; font-size: 17px; border-width: 2px; }
 .btn-outline:hover { background: var(--marker); }
 .link { background: none; border: 0; padding: 6px 2px; font-weight: 500; text-decoration: underline; cursor: pointer; }
 .icon-btn { display: grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; font-size: 20px; }
 .icon-btn:hover { background: var(--aqua-light); }
+.icon-btn[data-sound] { color: var(--ink); font-size: 22px; }
+.slash { stroke: var(--bad-line); }
 .row { display: flex; flex-wrap: wrap; gap: 14px 12px; margin-top: 22px; }
+
+/* The main button: same size and place on every screen, above the page curl. --z is the zoom set by fit.js, which the
+   button ignores, and --inset is half the difference between the page's left and right padding. */
+.page { --z: 1; --dock: 36px; --inset: 8px; }
+.page:has(.dock) { padding-bottom: calc((var(--dock) + 58px) / var(--z)) !important; }
+.dock { position: absolute; z-index: 2; left: calc(50% + var(--inset)); bottom: calc(var(--dock) + env(safe-area-inset-bottom, 0px)); width: 75%; max-width: 400px; translate: -50% 0; }
+.dock .btn-primary { width: 100%; height: 48px; min-height: 0; padding: 0 16px; font-size: 17px; }
+.dock small { font: 500 14px/1 var(--body); }
+.btn-primary.retake { background: #FFF; box-shadow: none; }
+.btn-primary.retake:hover { background: var(--aqua-soft); }
 
 /* ---------- Header ---------- */
 
@@ -226,23 +238,30 @@ b, strong { font-weight: 500; }
 
 .levels-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; }
 
-.level-card { position: absolute; z-index: 3; width: min(268px, 100%); padding: 12px 16px 14px; box-shadow: 0 5px 14px rgba(27, 42, 74, .2); animation: card-in .2s ease-out; }
-.level-card::before { content: ''; position: absolute; left: calc(var(--point) - 9px); top: -10px; width: 16px; height: 16px; background: #FFF; border: solid var(--ink); border-width: 2px 0 0 2px; rotate: 45deg; }
-.level-card.above::before { top: auto; bottom: -10px; border-width: 0 2px 2px 0; }
-.level-card h2 { padding-right: 30px; font-size: 20px; }
-.level-card p { margin-top: 3px; font-size: 16px; }
-.level-card [data-play] { width: 100%; margin-top: 10px; }
-.card-close { position: absolute; top: 0; right: 0; }
-@keyframes card-in { from { opacity: 0; transform: scale(.92); } }
-.best { font-weight: 500; font-size: 15px; }
-p.locked { display: flex; gap: 6px; align-items: center; font-weight: 400; font-size: 15px; color: var(--ink-soft); }
+/* ---------- A level's own page ---------- */
+
+.intro-top { justify-content: space-between; }
+.screen-intro h1 { font-size: 38px; line-height: 1.1; }
+.screen-intro h2 { margin-top: 16px; font-size: 17px; }
+.learn-list { list-style: none; display: grid; gap: 5px; margin: 7px 0 0; padding: 0; }
+.learn-list li { display: flex; align-items: flex-start; gap: 9px; line-height: 1.35; }
+.learn-list .icon { margin-top: .1em; color: var(--good-line); }
+.facts { list-style: none; display: flex; margin: 0; padding: 7px 2px; background: var(--aqua-soft); border-radius: 12px; }
+.facts li { flex: auto; text-align: center; font-size: 12.5px; line-height: 1.25; color: var(--ink-soft); }
+.facts li + li { border-left: 1.5px solid rgba(27, 42, 74, .16); }
+.facts b { display: block; color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Leo's tip: a screen of its own ---------- */
+
+.tip-words { text-align: center; }
+.tip-words h1 { font-size: 15px; color: var(--ink-soft); }
+.tip-words p { margin-top: 5px; color: var(--ink); font-size: 21px; line-height: 1.38; text-wrap: balance; }
 
 /* ---------- Questions ---------- */
 
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0; }
 .question h1 { font-size: 17px; line-height: 1.5; text-wrap: pretty; }
-.question .btn-primary { width: 100%; margin-top: 16px; }
 .options { display: grid; gap: 10px; margin-top: 16px; }
 .option { position: relative; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 9px 12px; background: #FFF; border: 2px solid var(--ink); border-radius: var(--sketch); cursor: pointer; font-weight: 400; line-height: 1.5; }
 .option:hover { background: var(--aqua-soft); }
@@ -261,10 +280,10 @@ legend { padding: 0; }
 /* ---------- Explanation ---------- */
 
 .explain-body { display: grid; gap: 18px; margin: 18px 0; }
-/* The buttons under a screen that has more than one part. */
-.turner { display: flex; gap: 10px; align-self: flex-start; }
-.turner small { font: 500 14px/1 var(--body); }
-.turner .back, .leaves .back { flex: none; }
+/* The way back on a screen that has more than one part. */
+.title-row { display: flex; align-items: center; gap: 4px; }
+.title-row .back { margin-left: -10px; }
+.leaves .back { flex: none; }
 .back .icon { rotate: 180deg; }
 .leaves { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; }
 .leaves button:disabled { opacity: .3; cursor: default; }
@@ -341,7 +360,7 @@ legend { padding: 0; }
 .again .mascot, .again .stander .mascot { animation: breathe 3.6s infinite ease-in-out; }
 @keyframes pop-in { from { opacity: 0; transform: scale(.5); } }
 @keyframes breathe { 50% { transform: scale(1.02); } }
-@keyframes bounce { 30% { transform: translateY(-14%) scale(.98, 1.04); } 60% { transform: translateY(0) scale(1.05, .94); } 80% { transform: translateY(-4%); } }
+@keyframes bounce { 30% { transform: translateY(var(--hop, -14%)) scale(.98, 1.04); } 60% { transform: translateY(0) scale(1.05, .94); } 80% { transform: translateY(calc(var(--hop, -14%) * .3)); } }
 
 .option.pop { animation: pop .35s ease-out; }
 @keyframes pop { 45% { transform: scale(1.08); } }
@@ -423,7 +442,6 @@ button.chest:hover { background: var(--marker); }
 .leo-stand .leo-say { flex: none; max-width: 100%; }
 .leo-stand .bubble { margin: 0 auto; }
 .leo-stand .bubble::before { left: 50%; top: auto; bottom: -8px; margin: 0 0 0 -7px; border-width: 0 2px 2px 0; }
-.reason { margin-top: 7px; font-size: 15px; line-height: 1.4; }
 
 .hero-art .leo-face { width: min(100%, 320px, max(130px, 100dvh - 450px)); }
 .side-mascot { width: 140px; margin: 8px auto 0; }
@@ -438,7 +456,6 @@ button.chest:hover { background: var(--marker); }
 .mode b { display: flex; align-items: center; justify-content: space-between; color: var(--ink); font-size: 21px; }
 .learn { background: var(--aqua-soft); }
 .pro { background: #FFF6CC; }
-.screen-start .leo { --leo: 170px; }
 
 /* ---------- The level map: rocks on pencil water. Phones place them by --t (0 to 1, top to bottom), laptops by --bx/--by. ---------- */
 
@@ -455,7 +472,7 @@ button.chest:hover { background: var(--marker); }
 .spot { --w: min(144px, 45vw - 30px); position: absolute; left: 24.5%; top: calc(98px + var(--t) * (100% - 148px)); }
 .spot:nth-child(even) { left: 75.5%; }
 .spot.current { --w: min(154px, 47vw - 30px); }
-.node { position: absolute; z-index: 2; width: var(--w); height: calc(var(--w) * 86 / 150); translate: -50% -50%; padding: 0; background: none; border: 0; border-radius: 45%; cursor: pointer; color: var(--ink); transition: scale .15s; }
+.node { position: absolute; z-index: 2; width: var(--w); height: calc(var(--w) * 86 / 150); translate: -50% -50%; padding: 0; background: none; border: 0; border-radius: 45%; color: var(--ink); text-decoration: none; transition: scale .15s; }
 .node:hover { scale: 1.04; }
 .rock { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .rock .ripples { stroke: #5FA9CB; stroke-width: 1.5; opacity: .7; }
@@ -470,7 +487,7 @@ button.chest:hover { background: var(--marker); }
 .locked .rock .edge { stroke: #7C8492; }
 .rock-words { position: absolute; inset: 9px 6px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 500 13.5px/1.15 var(--body); text-align: center; text-wrap: balance; }
 .rock-words b { font: 500 18px/1.1 var(--title); }
-.spot:nth-child(4) .rock-words > span { max-width: 6em; } /* two lines: on one it reaches the rock's edge */
+.rock-words > span { white-space: nowrap; }
 .rock-words small { font: 400 11.5px/1.25 var(--body); color: var(--ink-soft); }
 .locked .rock-words { color: #525968; }
 .locked .rock-words small { color: #5F6673; }
@@ -484,7 +501,7 @@ button.chest:hover { background: var(--marker); }
 .sign text { fill: #4F3F28; font: 500 13px var(--body); text-anchor: middle; }
 .sign-roas { width: 66px; opacity: .92; }
 .sign .paper-tag + text, .sign-cac text { font-size: 11.5px; }
-.sign-cac { width: 86px; opacity: .92; }
+.sign-cac { width: 94px; opacity: .92; }
 .sign .ring-white { stroke: #F7F3EC; stroke-width: 11; }
 .sign .ring-red { stroke: #C46A60; stroke-width: 11; stroke-linecap: butt; }
 .sign .ring-line { stroke: #6E4A48; stroke-width: 1.4; }
@@ -504,7 +521,7 @@ button.chest:hover { background: var(--marker); }
 .underline { position: absolute; left: 0; bottom: -1px; width: 100%; height: 8px; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; }
 .underline path { vector-effect: non-scaling-stroke; }
 mark { padding: 0 .18em; margin: 0 -.08em; color: inherit; background: linear-gradient(100deg, transparent 1%, rgba(255, 226, 61, .62) 4% 95%, transparent 99%) 0 60% / 100% 78% no-repeat; border-radius: .5em .2em .6em .3em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.total mark { background: linear-gradient(100deg, transparent 1%, rgba(255, 255, 255, .7) 4% 95%, transparent 99%) 0 60% / 100% 78% no-repeat; }
+.total mark { background: none; }
 .tip { padding: 10px 14px; border: 2px solid var(--ink); border-radius: var(--sketch); background: #FFF; }
 .jar { display: grid; justify-items: center; gap: 12px; text-align: center; }
 .jar .total span { display: block; text-wrap: balance; }
@@ -522,8 +539,6 @@ button.option:disabled { color: inherit; cursor: default; }
 /* ---------- Results: chips and chest ---------- */
 
 .results-head { position: relative; }
-.results-head [data-sound] { position: absolute; right: -10px; top: -10px; }
-.results-head .kicker { padding-right: 34px; } /* room for the sound button */
 .results-head .leo { --leo: 130px; margin-top: 8px; }
 .stats.short .ring { grid-row: auto; }
 .stats.short { align-items: center; }
@@ -547,10 +562,6 @@ button.topic:hover { background: var(--marker); }
   .options { gap: 8px; margin-top: 11px; }
   .option { gap: 10px; min-height: 46px; padding: 6px 10px; border-width: 2.25px; font-size: 16px; line-height: 1.45; }
   .letter { width: 27px; height: 27px; border-width: 1.5px; font-size: 15px; }
-  /* The main button stays on screen, even on a long page. */
-  .question .btn-primary { position: sticky; bottom: 12px; z-index: 2; width: 100%; margin-top: 10px; }
-  .turner { align-self: stretch; margin-top: auto; }
-  .turner .btn-primary { flex: 1; }
   .hud { gap: 2px 8px; }
   .hud-stats .chip { font-size: 13.5px; padding: 1px 9px; }
   .explain-body { gap: 12px; margin: 12px 0; }
@@ -625,7 +636,7 @@ button.topic:hover { background: var(--marker); }
 
 
   .question h1 { font-size: 22px; }
-  .question .btn-primary { width: auto; min-width: 170px; }
+  .question .leo { --hop: -3%; } /* his bubble is above him */
 
   .screen-explain { justify-content: center; }
   .explain-body { grid-template-columns: 1fr 1fr; gap: 34px; align-items: center; }
@@ -649,7 +660,7 @@ button.topic:hover { background: var(--marker); }
 /* A phone whose browser bars leave little height. */
 @media (max-width: 759px) and (max-height: 620px) {
   .hud-stats { order: 1; width: auto; flex-wrap: nowrap; }
-  .hud .icon-btn[data-sound] { order: 2; width: 36px; }
+  .hud .icon-btn[data-sound] { order: 2; }
   .hud .icon-btn:first-child { width: 36px; }
   .hud-progress { font-size: 12.5px; white-space: nowrap; }
   .hud .word { display: none; }
@@ -668,7 +679,7 @@ button.topic:hover { background: var(--marker); }
   .stack b { translate: 10px 10px; }
   .dividers { --over: 11px; --out: 24px; --under: 10px; --tall: 44px; --text: 12px; bottom: 34px; }
   .dividers div { top: 40px; }
-  .page { padding: 6px 26px 12px 46px; }
+  .page { padding: 6px 26px 12px 46px; --dock: 8px; --inset: 10px; }
   main { padding-top: 6px; }
   h1, .screen-explain h1 { font-size: 21px; }
   .question h1 { font-size: 17px; }
@@ -681,7 +692,6 @@ button.topic:hover { background: var(--marker); }
   .auth { padding: 10px 18px; gap: 3px; max-width: 460px; width: 100%; margin: 0 auto; }
   .options { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .option { min-height: 44px; padding: 5px 10px; font-size: 15px; line-height: 1.45; }
-  .question .btn-primary { min-height: 42px; margin-top: 8px; }
   .explain-body { grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0; align-items: center; }
   .explain-body > [hidden] + div, .explain-body > div:has(+ [hidden]) { grid-column: 1 / -1; }
   .funnel figcaption { margin-bottom: 3px; font-size: 15px; }
@@ -689,7 +699,6 @@ button.topic:hover { background: var(--marker); }
   .total { margin-top: 6px; padding: 4px 12px; font-size: 15px; }
   .working { padding-bottom: 4px; font-size: 15px; }
   .working h2 { margin-top: 2px; font-size: 16px; }
-  .turner .btn-primary, .turner .btn-outline { min-height: 40px; }
   .slots { gap: 4px; }
   .slots li { min-height: 28px; padding: 2px 10px; font-size: 15px; }
   .clue { padding: 6px 12px; font-size: 15px; }
@@ -727,18 +736,23 @@ button.topic:hover { background: var(--marker); }
 /* Slimmer spiral rings on narrow phones. */
 @media (max-width: 399px) {
   .spiral { left: -8px; width: 27px; background-size: 27px 18px; }
-  .page { padding-left: 25px; }
+  .page { padding-left: 25px; --inset: 5.5px; --dock: 40px; }
 }
 
-/* Keep the header on one line on very small phones and on tablets. */
-@media (max-width: 359px) {
-  .brand-mark .mascot { width: 40px; }
-  .brand-name { font-size: 20px; }
-  .nav .btn-outline { padding: 5px 11px; font-size: 15px; }
+/* Keep the header on one line on small phones and on tablets. */
+@media (max-width: 389px) {
+  .nav { column-gap: 5px; }
+  .nav .btn-outline { padding: 5px 14px; }
   .nav .btn-outline .icon { display: none; }
 }
+@media (max-width: 359px) {
+  .brand { gap: 3px; }
+  .brand-mark .mascot { width: 40px; }
+  .brand-name { font-size: 20px; }
+  .nav .btn-outline { padding: 5px 9px; font-size: 15px; }
+}
 @media (min-width: 760px) and (max-width: 1023px) {
-  .page { padding: 24px 34px 56px 54px; }
+  .page { padding: 24px 34px 56px 54px; --inset: 10px; }
   .nav { gap: 6px; }
   .brand-mark .mascot { width: 50px; }
   .brand-name { font-size: 25px; }
@@ -758,14 +772,62 @@ button.topic:hover { background: var(--marker); }
   .question h1 { font-size: 16px; line-height: 1.4; }
   .options { gap: 5px; margin-top: 6px; }
   .option { min-height: 40px; padding: 2px 10px; font-size: 15px; line-height: 1.4; }
-  .question .btn-primary { min-height: 42px; margin-top: 6px; bottom: 6px; }
 }
 
 /* ---------- Leo's size on each kind of screen ---------- */
 
+/* Upright phones: Leo fills the space the page has left, never smaller than --least. With little room his bubble sits
+   beside him; with plenty he grows and it floats above him. On other screens the box is not there. */
+.leo-room { display: contents; }
+@media (max-width: 559px), (max-width: 759px) and (min-height: 481px) {
+  .leo-room { --least: 118px; flex: 1 0 calc(var(--least) * .835 + 8px); display: flex; align-items: center; justify-content: center; margin: 8px 0; container-type: size; }
+  .leo-room:has(> [hidden]) { display: none; }
+  .leo-room .leo { --leo: clamp(var(--least), min(54cqw, 100cqh * 1.19), 200px) !important; width: 100%; margin: 0; }
+  .explain-head, .results-head { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .explain-head:has(.leo[hidden]) { flex: none; }
+  .explain-head .leo:has(.bubble[hidden]) { justify-content: center; }
+  .explain-head .leo:has(.bubble[hidden]) .leo-say { display: none; }
+  .explain-head .leo-room { --least: 150px; }
+  .results-head .leo-room { --least: 130px; }
+  .screen-tip .leo { --leo: min(96cqw, 100cqh * 1.19, 360px) !important; justify-content: center; }
+  @container (min-height: 215px) {
+    .leo-room .leo { --leo: min(92cqw, (100cqh - 74px) * 1.19, 340px) !important; --hop: -3%; flex-direction: column-reverse; justify-content: center; gap: 14px; }
+    .leo-room .leo-say { flex: none; max-width: 100%; }
+    .leo-room .bubble { margin: 0 auto; text-align: center; }
+    .leo-room .bubble::before { left: 50%; top: auto; bottom: -8px; margin: 0 0 0 -7px; border-width: 0 2px 2px 0; }
+  }
+}
+
+/* Tablets and laptops: the intro and tip pages have room for a big Leo too. */
+@media (min-width: 760px) and (min-height: 481px) {
+  .screen-intro .leo-room, .screen-tip .leo-room { flex: 1 0 150px; display: flex; align-items: center; justify-content: center; margin: 8px 0; container-type: size; }
+  .leo-room .leo { margin: 0; }
+  .screen-intro .leo { --leo: min(60cqw, (100cqh - 66px) * 1.19, 420px) !important; flex-direction: column-reverse; align-items: center; gap: 14px; }
+  .screen-intro .leo-say { flex: none; max-width: 100%; }
+  .screen-intro .bubble::before { left: 50%; top: auto; bottom: -8px; margin: 0 0 0 -7px; border-width: 0 2px 2px 0; }
+  .screen-tip .leo { --leo: min(80cqw, 100cqh * 1.19, 460px) !important; justify-content: center; }
+  .screen-intro .facts { width: 100%; max-width: 560px; margin: 0 auto; }
+  .screen-tip .health { width: 100%; max-width: 620px; margin-inline: auto; }
+  .tip-words p { max-width: 26em; margin-inline: auto; font-size: 24px; }
+}
+/* A phone held sideways: the words on the left, Leo on the right. */
+@media (min-width: 560px) and (max-height: 480px) {
+  .screen-intro, .screen-tip { display: grid; grid-template-columns: 1.35fr 1fr; column-gap: 18px; align-content: center; }
+  .screen-intro > :not(.leo-room, .dock), .screen-tip > :not(.leo-room, .dock) { grid-column: 1; margin-top: 0; }
+  .screen-intro .leo-room, .screen-tip .leo-room { display: block; grid-column: 2; grid-row: 1 / span 6; align-self: center; }
+  .screen-intro .leo { --leo: 120px; flex-direction: column-reverse; align-items: center; gap: 10px; margin: 0; }
+  .screen-intro .leo-say { flex: none; max-width: 100%; }
+  .screen-intro .bubble::before { left: 50%; top: auto; bottom: -8px; margin: 0 0 0 -7px; border-width: 0 2px 2px 0; }
+  .screen-tip .leo { --leo: 190px; justify-content: center; margin: 0; }
+  .screen-intro .kicker, .screen-intro .lede { font-size: 15px; }
+  .screen-intro h1 { font-size: 26px; }
+  .screen-intro .learn-list { gap: 1px; font-size: 15px; }
+  .screen-intro .facts { margin-top: 5px; padding: 3px 2px; }
+  .tip-words p { font-size: 18px; }
+}
+
 @media (max-width: 759px) {
   .question { flex: 1; display: flex; flex-direction: column; }
-  .question .leo { min-height: calc(var(--leo) * .835); margin-top: 10px; }
   .bubble { font-size: 18px; }
   .tip { padding: 8px 12px; font-size: 16px; }
   .jar { gap: 14px; }
@@ -783,25 +845,25 @@ button.topic:hover { background: var(--marker); }
   .stander { width: 78px; bottom: 13px; }
   .sign { width: 52px; }
   .sign-roas { width: 54px; }
-  .sign-cac { width: 70px; }
+  .sign-cac { width: 76px; }
 }
 /* The shortest phones: the signs shrink, so the water round them stays clear. */
 @media (max-width: 759px) and (max-height: 660px) {
   .sign { width: 45px; }
   .sign-roas { width: 42px; }
-  .sign-cac { width: 66px; }
+  .sign-cac { width: 72px; }
 }
 @media (max-width: 759px) and (max-height: 700px) {
-  .explain-head .leo { --leo: 126px; }
-  .screen-start .leo { --leo: 140px; }
-  .results-head .leo { --leo: 120px; }
+  .explain-head .leo-room { --least: 126px; }
+  .results-head .leo-room { --least: 120px; }
+  .screen-intro h1 { font-size: 32px; }
+  .screen-intro h2 { margin-top: 11px; }
   .bag { max-width: 250px; }
 }
 @media (max-width: 759px) and (max-height: 620px) {
   .split .side-mascot { display: none; }
-  .question .leo { --leo: 96px; margin-top: 6px; }
+  .leo-room { --least: 96px; margin: 5px 0; }
   .bubble { padding: 5px 12px; font-size: 17px; }
-  .reason { margin-top: 5px; line-height: 1.35; }
   .modes { gap: 10px; margin: 10px 0 14px; }
   .mode { padding: 12px 16px; }
   .bag { max-width: 200px; }
@@ -821,7 +883,7 @@ button.topic:hover { background: var(--marker); }
   .spot.current { --w: clamp(116px, 12vw, 158px); }
   .stander { width: 110px; }
   .sign { width: 74px; }
-  .sign-cac { width: 86px; }
+  .sign-cac { width: 94px; }
 
   /* The question on the left, Leo on the right with his bubble above him. */
   .question { display: grid; grid-template: auto 1fr / 1fr 315px; gap: 18px 40px; margin: 26px 0 auto; }
@@ -829,13 +891,11 @@ button.topic:hover { background: var(--marker); }
   .question .leo-say { flex: none; min-height: 116px; display: flex; flex-direction: column-reverse; justify-content: flex-start; }
   .question .bubble { margin: 0 auto; }
   .question .bubble::before { left: 50%; top: auto; bottom: -8px; margin: 0 0 0 -7px; border-width: 0 2px 2px 0; }
-  .question .reason { margin: 0 0 10px; text-align: center; }
-  .question > .btn-primary { justify-self: start; align-self: start; margin-top: 0; }
   .explain-head { grid-template-columns: auto 1fr; align-items: center; gap: 30px; }
   .explain-head .leo { --leo: 200px; max-width: 480px; }
   .results-head .leo { --leo: 180px; }
   .results-head { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; }
-  .results-head > :not(.leo, [data-sound]) { grid-column: 1; }
+  .results-head > * { grid-column: 1; }
   .results-head .leo { grid-area: 1 / 2 / 5 / 3; max-width: 460px; margin-right: 40px; }
 }
 @media (min-width: 560px) and (max-height: 480px) {
@@ -856,11 +916,10 @@ button.topic:hover { background: var(--marker); }
   .question .leo { --leo: 130px; grid-area: 1 / 2 / 3 / 3; flex-direction: column-reverse; justify-content: flex-end; gap: 10px; margin: 0; }
   .question .leo-say { flex: none; min-height: 90px; }
   .question .bubble::before { left: 50%; top: auto; bottom: -8px; margin: 0 0 0 -7px; border-width: 0 2px 2px 0; }
-  .question .btn-primary { margin: 0; }
   .explain-head { grid-template-columns: auto 1fr; align-items: center; gap: 16px; }
   .explain-head .leo { --leo: 114px; max-width: 290px; }
   .results-head { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; }
-  .results-head > :not(.leo, [data-sound]) { grid-column: 1; }
+  .results-head > * { grid-column: 1; }
   .results-head .leo { --leo: 120px; grid-area: 1 / 2 / 5 / 3; max-width: 320px; margin: 0 36px 0 0; }
   .bag { max-width: 190px; }
   .jar { grid-template-columns: 1fr auto 1.2fr; align-items: center; }

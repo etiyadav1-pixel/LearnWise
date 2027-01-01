@@ -36,8 +36,8 @@
     flame: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2.5-6.5C10 9 11 7 12 3z"/><path d="M12 20.5a3 3 0 0 1-3-3c0-2 3-4.5 3-4.5s3 2.5 3 4.5a3 3 0 0 1-3 3z"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     check: '<path d="M4 13l5 5L20 6"/>',
-    sound: '<path d="M4 9v6h4l5 4V5L8 9zM17 9c1.5 2 1.5 4 0 6"/>',
-    mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l4 6M21 9l-4 6"/>'
+    sound: '<path d="M4 9v6h4l5 4V5L8 9zM16 9.5c1.2 1.5 1.2 3.5 0 5M18.7 7c2.7 3 2.7 7 0 10"/>',
+    mute: '<path d="M4 9v6h4l5 4V5L8 9z"/><path class="slash" d="M4 3.5l16 17"/>'
   };
   function icon(name) { return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'; }
 
@@ -138,7 +138,7 @@
     playing = null;
   }
   function soundButton() {
-    return '<button type="button" class="icon-btn" data-sound aria-pressed="' + soundOn + '" aria-label="Sound and vibration">' + icon(soundOn ? 'sound' : 'mute') + '</button>';
+    return '<button type="button" class="icon-btn" data-sound aria-label="Turn sound ' + (soundOn ? 'off' : 'on') + '">' + icon(soundOn ? 'sound' : 'mute') + '</button>';
   }
 
   // ---------- Motion ----------
@@ -285,13 +285,16 @@
     return moments.reduce(function (list, m) { return list.concat(content.lines[m]); }, [])
       .map(function (l) { return l.text || l; }).sort(function (a, b) { return b.length - a.length; })[0];
   }
-  // Leo and his speech bubble. `mood` colours the bubble and moves him, `extra` is shown under it.
+  // Leo and his speech bubble. `mood` colours the bubble and moves him, `extra` is shown under it. No text, no bubble.
   function leo(pose, text, mood, extra) {
     var act = { good: 'cheer', bad: 'wince', late: 'doze' }[mood] || '';
     return '<div class="leo-face ' + act + '">' + LW.mascot(pose) + '</div><div class="leo-say">' +
       '<p class="bubble says ' + (mood || '') + '"' + (text ? '' : ' hidden') + '>' + esc(text) + '</p>' + (extra || '') + '</div>';
   }
-  function reasonBox(q) { return '<p class="reason">' + esc(content.reason(q)) + '</p>'; }
+  // Leo in whatever space the page has left: the more room, the bigger he is. See .leo-room in styles.css.
+  function leoRoom(inside, attributes) { return '<div class="leo-room"><div class="leo"' + (attributes || '') + '>' + inside + '</div></div>'; }
+  // The main button, in the same place on every screen.
+  function dock(button) { return '<div class="dock">' + button + '</div>'; }
   // *Stars* around a metric name become the highlighter.
   function marked(text) { return esc(text).replace(/\*(.+?)\*/g, '<mark>$1</mark>'); }
   function shuffle(list) {
@@ -311,7 +314,7 @@
 
   function renderNav() {
     top.className = 'nav';
-    top.innerHTML = brand() +
+    top.innerHTML = brand() + soundButton() +
       (api.session.id
         ? '<button type="button" class="btn-outline" data-logout>' + icon('user') + 'Log out</button>'
         : '<a class="btn-outline" href="#login">' + icon('user') + 'Log in</a>');
@@ -319,7 +322,7 @@
 
   // The divider tabs on the right edge. They tuck in during a level and the story, so nobody taps one by accident.
   function markDividers() {
-    var tucked = Boolean(run || practice) || screen === 'story', at = screen === 'levels' ? 'start' : screen;
+    var tucked = Boolean(run || practice) || screen === 'story', at = screen === 'levels' || screen === 'intro' ? 'start' : screen;
     dividers.classList.toggle('tucked', tucked);
     dividers.inert = tucked;
     dividers.querySelectorAll('a').forEach(function (tab) {
@@ -354,7 +357,7 @@
   // ---------- Screens outside a level ----------
 
   // Which way a page turns. Screens later in this list come after the earlier ones.
-  var PLACE = ['home', 'login', 'story', 'start', 'levels', 'about', 'leaderboard', 'question', 'results'];
+  var PLACE = ['home', 'login', 'story', 'start', 'levels', 'intro', 'about', 'leaderboard', 'question', 'results'];
   var here = 0;             // position in the browser history
   var historyMove = null;   // 'back' or 'forward' after the browser's own buttons, otherwise null
   function isBack(name) {
@@ -381,7 +384,7 @@
 
   // Draws a screen. Turns the page if it is a different one, and returns how long the turn takes in ms.
   function show(name, html) {
-    var page = name + (run ? run.index : practice ? 'practice' + practice.at : name === 'story' ? story.page : ''), turnMs = 0;
+    var page = name + (run ? run.index : practice ? 'practice' + practice.at : name === 'story' ? story.page : name === 'intro' ? introKey : ''), turnMs = 0;
     if (shownPage && page !== shownPage) {
       turnMs = LW.turnPage(isBack(name));
       paperSound();
@@ -392,7 +395,7 @@
     shownPage = page;
     screen = name;
     main.innerHTML = html;
-    if (run) renderHud(); else if (practice) renderPracticeTop(); else if (name === 'story') renderStoryTop(); else renderNav();
+    if (run) renderHud(); else if (practice) renderPracticeTop(); else if (name === 'story') renderStoryTop(); else if (name === 'intro') renderIntroTop(); else renderNav();
     markDividers();
     LW.fit();
     window.scrollTo(0, 0);
@@ -442,7 +445,7 @@
       '<h1>How do you want to play?</h1><div class="modes">' +
       '<a class="card mode learn" href="#levels"><b>Learn ' + icon('arrow') + '</b><span>Levels, step by step.</span></a>' +
       '<button type="button" class="card mode pro" data-pro><b>Pro challenge ' + icon('arrow') + '</b><span>' + config.proQuestions + ' mixed questions, no hints.</span></button></div>' +
-      '<div class="leo">' + leo('default', welcome()) + '</div>');
+      leoRoom(leo('default', welcome())));
     sync().catch(function (e) {
       if (e.code === 'login_needed' && screen === 'start') { api.logout(); player = null; location.hash = '#login'; }
     });
@@ -613,14 +616,14 @@
 
   // Signs standing in the water.
   var SIGNS = {
-    ctr: '<svg viewBox="0 0 70 58"><path class="post" d="M32 34L30 55L38 55L38 34Z"/><path class="board-wood" d="M5 8L65 4L67 34L7 38Z"/><text x="36" y="26" transform="rotate(-4 36 21)">CTR ↑?</text><path class="wave" d="M17 55C27 58 43 58 53 54"/></svg>',
+    ctr: '<svg viewBox="0 0 70 58"><path class="post" d="M32 34L30 55L38 55L38 34Z"/><path class="board-wood" d="M5 8L65 4L67 34L7 38Z"/><text x="36" y="26" transform="rotate(-4 36 21)">CTR ↑</text><path class="wave" d="M17 55C27 58 43 58 53 54"/></svg>',
     // ROAS has fallen in: a life ring with a tag across it.
     roas: '<svg class="bob" viewBox="0 0 70 52"><ellipse class="ring-white" cx="35" cy="23" rx="24" ry="16"/><ellipse class="ring-red" cx="35" cy="23" rx="24" ry="16" pathLength="80" stroke-dasharray="10 10" stroke-dashoffset="5"/>' +
       '<ellipse class="ring-line" cx="35" cy="23" rx="29.5" ry="21.5"/><ellipse class="ring-line" cx="35" cy="23" rx="18.5" ry="10.5"/><rect class="board-wood paper-tag" x="9" y="18" width="52" height="14" rx="4"/><text x="35" y="29">ROAS ↓</text>' +
       '<path class="wave" d="M4 44C9 49 17 50 24 49M46 49C54 50 63 48 67 42"/></svg>',
     // CAC is circling: a fin and its wake, with a wooden tag beside it.
-    cac: '<svg viewBox="0 0 88 48"><path class="post" d="M15 30L14 43L20 43L19 30Z"/><path class="board-wood" d="M0 16L37 14L38 31L1 33Z"/><text x="19" y="27.5">CAC ↑</text>' +
-      '<g class="drift"><path class="fin" d="M41 40C43 24 53 10 70 4C64 17 65 30 72 40Z"/><path class="wave" d="M38 41C48 44 62 39 74 41M73 36C78 37 81 40 87 40M70 45C75 44 79 47 84 46"/></g></svg>'
+    cac: '<svg viewBox="0 0 96 48"><path class="post" d="M20 30L19 43L25 43L24 30Z"/><path class="board-wood" d="M0 16L46 14L47 31L1 33Z"/><text x="23.5" y="27.5">CAC ↑</text>' +
+      '<g transform="translate(8 0)"><g class="drift"><path class="fin" d="M41 40C43 24 53 10 70 4C64 17 65 30 72 40Z"/><path class="wave" d="M38 41C48 44 62 39 74 41M73 36C78 37 81 40 87 40M70 45C75 44 79 47 84 46"/></g></g></svg>'
   };
 
   // Is there painted water at public/map-water.png? Looked for once; the drawn sea stands in without it.
@@ -675,54 +678,6 @@
     });
   }
 
-  var openCard = null; // the stone whose card is showing
-
-  function levelCard(p, key) {
-    var level = content.byKey(key), info = p.levels[key], tries = attemptsOf(p, key), before = content.playable[PLAYABLE.indexOf(key) - 1];
-    return '<h2 id="card-title" class="level-name">' + level.level + '. ' + esc(level.title) + '</h2><p>' + esc(level.blurb) + '</p>' +
-      (!level.questions.length ? '<p class="best">Coming soon</p>'
-        : isOpen(p, key)
-          ? '<p class="best">' + level.questions.length + ' questions' + (tries ? ' · best ' + info.best + '%' : '') + '</p>' +
-            '<button type="button" class="btn-primary" data-play="' + key + '" aria-label="Start ' + esc(level.title) + '">Start ' + icon('arrow') + '</button>'
-          : '<p class="locked">' + icon('lock') + 'Score ' + config.unlockPercent + '% in ' + esc(before.title) + ' to open</p>') +
-      '<button type="button" class="icon-btn card-close" data-close-card aria-label="Close">' + icon('close') + '</button>';
-  }
-
-  function showCard(key, focus) {
-    var old = $('.level-card'), was = openCard;
-    if (old) old.remove();
-    main.querySelectorAll('.node').forEach(function (n) { n.setAttribute('aria-expanded', n.dataset.node === key); });
-    openCard = key;
-    if (!key) { if (focus && was) $('[data-node="' + was + '"]').focus(); return; }
-    var node = $('[data-node="' + key + '"]'), card = document.createElement('div');
-    card.className = 'level-card card';
-    card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-labelledby', 'card-title');
-    card.innerHTML = levelCard(progress(), key);
-    $('.trail').append(card);
-    placeCard();
-    if (focus) (card.querySelector('[data-play]') || card.querySelector('[data-close-card]')).focus({ preventScroll: true });
-  }
-  function placeCard() {
-    var trail = $('.trail'), card = $('.level-card'), node = $('[data-node="' + openCard + '"]');
-    // Browsers disagree on whether positions include the page's zoom, so measure it.
-    var zoom = trail.getBoundingClientRect().width / trail.offsetWidth;
-    function box(el) {
-      var r = el.getBoundingClientRect();
-      return { left: r.left / zoom, top: r.top / zoom, bottom: r.bottom / zoom, width: r.width / zoom };
-    }
-    // Under the stone if there is room, otherwise above it, and never past the sides.
-    var area = box(trail), spot = box(node), paper = box(trail.closest('.page'));
-    var x = spot.left - area.left + spot.width / 2, below = spot.bottom - area.top + 14; // clear of the ripples
-    var left = Math.max(0, Math.min(trail.clientWidth - card.offsetWidth, x - card.offsetWidth / 2));
-    var lowest = paper.bottom - area.top - card.offsetHeight - 10, highest = paper.top - area.top + 8;
-    var under = below <= lowest;
-    card.classList.toggle('above', !under);
-    card.style.left = left + 'px';
-    card.style.top = (under ? below : Math.max(highest, spot.top - area.top - card.offsetHeight - 12)) + 'px';
-    card.style.setProperty('--point', x - left + 'px');
-  }
-
   function renderLevels() {
     if (!api.session.id) { location.replace('#login'); return; }
     draw('');
@@ -742,12 +697,11 @@
         var state = passed(key) ? 'done' : isOpen(p, key) ? 'open' : 'locked';
         return '<li class="spot ' + state + (here ? ' current' : '') + '" style="--t:' + i / (content.levels.length - 1) + ';--bx:' + WIDE[i][0] + ';--by:' + WIDE[i][1] + '">' +
           (here ? '<div class="stander">' + LW.mascot('default') + '</div>' : '') +
-          '<button type="button" class="node" data-node="' + key + '" aria-haspopup="dialog" aria-expanded="false" aria-label="Level ' + level.level + ', ' + esc(level.title) + ', ' +
+          '<a class="node" href="#level-' + key + '" aria-label="Level ' + level.level + ', ' + esc(level.title) + ', ' +
           (soon ? 'coming soon' : { done: 'passed', open: here ? 'your current level' : 'open', locked: 'locked' }[state]) + '">' + rock(i) +
           '<span class="rock-words" aria-hidden="true"><b class="level-name">' + level.level + '</b><span>' + esc(level.title) + '</span>' + (soon ? '<small>Coming soon</small>' : '') + '</span>' +
-          (state === 'open' ? '' : '<span class="badge" aria-hidden="true">' + icon(state === 'done' ? 'check' : 'lock') + '</span>') + '</button></li>';
+          (state === 'open' ? '' : '<span class="badge" aria-hidden="true">' + icon(state === 'done' ? 'check' : 'lock') + '</span>') + '</a></li>';
       }).join('');
-      var reopen = shownPage === 'levels' ? openCard : null;
       show('levels',
         '<div class="levels-head"><h1 class="level-name">Hi, ' + esc(api.session.name || 'there') + '!</h1><div class="chips">' +
         '<span class="chip">' + icon('flame') + '<b>' + p.daily_streak + '</b> day streak</span>' +
@@ -757,16 +711,45 @@
         Object.keys(SIGNS).map(function (name) { return '<div class="sign sign-' + name + '" aria-hidden="true">' + SIGNS[name] + '</div>'; }).join('') + '<ol>' + nodes + '</ol></div>');
       findWaterArt();
       drawSea();
-      showCard(reopen);
-      LW.fit({
-        probe: function () { // the card floats over the page, so it does not count
-          var card = $('.level-card');
-          if (card) card.hidden = true;
-          return function () { if (card) card.hidden = false; };
-        },
-        after: function () { drawSea(); if (openCard) placeCard(); }
-      });
+      LW.fit({ after: drawSea });
     }
+  }
+
+  // ---------- A level's own page, opened from the map. Anyone logged in can read it; only the button depends on progress. ----------
+
+  var introKey = '';
+
+  function renderIntroTop() {
+    top.className = 'hud intro-top';
+    top.innerHTML = '<a class="icon-btn back" href="#levels" aria-label="Back to the map">' + icon('arrow') + '</a>' + soundButton();
+  }
+
+  function introPage(key) {
+    var level = content.byKey(key), p = progress(), mine = p.levels[key] || {}, total = level.questions.length;
+    var facts = [[total, 'questions'], [config.timers[key] + 's', 'each'], [config.unlockPercent + '%', 'to pass']];
+    if (mine.best) facts.push([mine.best + '%', 'your best']);
+    var button = !total ? '<button type="button" class="btn-primary" disabled>Coming soon</button>'
+      : !isOpen(p, key) ? '<button type="button" class="btn-primary" disabled>Pass Level ' + content.playable[PLAYABLE.indexOf(key) - 1].level + ' first</button>'
+        : mine.passed ? '<button type="button" class="btn-primary retake" data-play="' + key + '">Retake</button>'
+          : '<button type="button" class="btn-primary" data-play="' + key + '">Start ' + icon('arrow') + '</button>';
+    return '<p class="kicker">Level ' + level.level + '</p><h1 class="level-name">' + esc(level.title) + '</h1>' +
+      '<p class="lede">' + esc(level.intro.hook) + '</p>' +
+      '<h2>You\'ll learn</h2><ul class="learn-list">' + level.intro.learn.map(function (point) { return '<li>' + icon('check') + esc(point) + '</li>'; }).join('') + '</ul>' +
+      leoRoom(leo('default', level.intro.leo)) +
+      (total ? '<ul class="facts">' + facts.map(function (f) { return '<li><b>' + f[0] + '</b> ' + f[1] + '</li>'; }).join('') + '</ul>' : '') + dock(button);
+  }
+
+  function renderIntro(key) {
+    if (!api.session.id) { location.replace('#login'); return; }
+    introKey = key;
+    var html = introPage(key);
+    show('intro', html);
+    // Fresh progress can open the level or change the best score.
+    sync().then(function () {
+      if (screen === 'intro' && introKey === key && !run && introPage(key) !== html) show('intro', introPage(key));
+    }).catch(function (e) {
+      if (e.code === 'login_needed' && screen === 'intro') { api.logout(); player = null; location.hash = '#login'; }
+    });
   }
 
   // ---------- Leaderboard ----------
@@ -819,7 +802,7 @@
     start({ level: content.byKey(key), attemptNo: attemptsOf(p, key) + 1 });
   }
 
-  // Ten questions from every level that has some. No explanations and no thinking lines. Practice only: nothing is saved.
+  // Ten questions from every level that has some. No thinking lines, and an explanation only after a miss. Practice only: nothing is saved.
   function startPro() {
     var mix = [];
     content.playable.forEach(function (level) {
@@ -863,20 +846,23 @@
     var turnMs = show('question',
       '<form class="question" novalidate><fieldset><legend><h1>' + esc(q.question) + '</h1></legend>' +
       '<div class="options">' + optionList(q, 'answer') + '</div></fieldset>' +
-      '<div class="leo" id="leo" role="status">' + leo(run.index ? 'thinking' : 'default', says) + '</div>' + // he settles in before he starts thinking
-      '<button class="btn-primary" type="submit" disabled>Submit</button></form>');
+      leoRoom(leo(run.index ? 'thinking' : 'default', says), ' id="leo" role="status"') + // he settles in before he starts thinking
+      dock('<button class="btn-primary" type="submit" disabled>Submit</button>') + '</form>');
 
     var form = $('form');
     form.onchange = function () { form.querySelector('[type=submit]').disabled = false; };
     form.onsubmit = function (event) {
       event.preventDefault();
-      if (run.phase !== 'question') { if (run.wasRight && !run.pro) explain(); else next_(); return; }
+      if (run.phase !== 'question') { if (explains()) explain(); else next_(); return; }
       var picked = form.querySelector('input:checked');
       if (picked) answer(picked.value);
     };
-    keepRoom(leo('happy', longest(['thinking', 'lastSeconds', 'right', 'combo', 'wrongOnce', 'wrongTwice', 'timeUp']), 'bad', reasonBox(q)));
+    keepRoom(leo('happy', longest(['thinking', 'lastSeconds', 'right', 'combo', 'wrongOnce', 'wrongTwice', 'timeUp']), 'bad'));
     startTimer(seconds(), turnMs);
   }
+
+  // Every question is explained afterwards. In a Pro challenge, only the missed ones.
+  function explains() { return !run.pro || !run.wasRight; }
 
   // Fits the page as if the feedback were already there, so nothing changes size when it arrives.
   function keepRoom(tallest) {
@@ -915,13 +901,16 @@
         if (end - Date.now() <= seconds * 1000) pose(left <= config.lastSeconds ? 'nervous' : run.picks ? 'supportive' : settling ? 'default' : 'thinking');
         if (left <= config.lastSeconds && !run.hurried) { run.hurried = true; say(line('lastSeconds')); }
       }
-      if (Date.now() >= end) answer(null);
+      if (Date.now() >= end) {
+        var picked = $('.question input:checked'); // an option chosen but not submitted still counts
+        answer(picked ? picked.value : null);
+      }
     }
     run.timer = setInterval(tick, 200);
     tick();
   }
 
-  // choice is null when time ran out, which ends the question. A first wrong answer gets another try and a fresh clock.
+  // choice is null when time ran out with nothing chosen, which ends the question. A first wrong answer gets another try and a fresh clock.
   function answer(choice) {
     clearInterval(run.timer);
     var q = question(), ok = choice === q.correct, before = livePoints();
@@ -945,10 +934,10 @@
     });
     $('#leo').innerHTML = ok
       ? leo(onARoll ? 'celebrating' : 'happy', line(onARoll ? 'combo' : 'right', { three: run.combo === 3 }), 'good')
-      : choice ? leo('supportive', line('wrongTwice'), 'bad', reasonBox(q)) : leo('asleep', line('timeUp'), 'late', reasonBox(q));
+      : choice ? leo('supportive', line('wrongTwice'), 'bad') : leo('asleep', line('timeUp'), 'late');
     var button = $('[type=submit]');
     button.disabled = false;
-    button.innerHTML = (ok && !run.pro ? 'See why ' : nextLabel() + ' ') + icon('arrow');
+    button.innerHTML = (explains() ? 'See why ' : nextLabel() + ' ') + icon('arrow');
     button.focus({ preventScroll: true });
     renderHud();
     countUp(document.getElementById('xp'), before, livePoints());
@@ -1059,30 +1048,39 @@
     run.phase = 'explain';
     explanation(question(), nextLabel(), next_);
   }
-  // Also used by the walkthrough when a question has no steps.
+  // Also used by the walkthrough. A question marked for it in content.js gets a "Leo's tip" screen before moving on.
   function explanation(q, nextText, onNext) {
-    var e = q.explain, onePage = e.visual.type === 'jar';
+    var e = q.explain, brief = content.levelOf(q).brief, onePage = brief || e.visual.type === 'jar';
     show('explain',
-      '<div class="explain-head"><div class="leo">' + leo('explaining', line('explain')) + '</div><div><h1><span>' + esc(e.title) + UNDERLINE + '</span></h1>' +
+      '<div class="explain-head">' + leoRoom(leo('explaining', e.leo)) + '<div><div class="title-row">' +
+      '<button type="button" class="icon-btn back" data-leaf="-1" aria-label="Previous page" hidden>' + icon('arrow') + '</button>' +
+      '<h1><span>' + esc(e.title) + UNDERLINE + '</span></h1></div>' +
       (e.lead ? '<p class="lede">' + marked(e.lead) + '</p>' : '') + '</div></div>' +
-      '<div class="explain-body' + (onePage ? ' wide' : '') + '"><div class="visual" data-wrap>' + visual(e.visual) + '</div><div data-wrap>' +
-      (e.formula ? '<div class="working"><h2>Formula</h2>' + e.formula.map(function (f) { return '<p><b>' + marked('*' + f.replace(' =', '* =')) + '</b></p>'; }).join('') +
-        '<h2>Working</h2>' + e.working.map(function (w) { return '<p>' + esc(w) + '</p>'; }).join('') + '</div>' : '') +
-      (e.health ? healthCheck(e.health) : '') +
-      (e.tip ? '<p class="tip">' + esc(e.tip) + '</p>' : '') + '</div></div>' +
-      '<div class="turner"><button type="button" class="btn-outline back" data-leaf="-1" aria-label="Previous page" hidden>' + icon('arrow') + '</button>' +
-      '<button type="button" class="btn-primary" data-leaf="1" hidden>More <small></small> ' + icon('arrow') + '</button>' +
-      '<button type="button" class="btn-primary" data-next>' + nextText + ' ' + icon('arrow') + '</button></div>');
-    $('[data-next]').onclick = onNext;
+      '<div class="explain-body' + (onePage ? ' wide' : '') + '"><div class="visual" data-wrap>' + visual(e.visual) + '</div>' +
+      (brief ? '' : '<div data-wrap>' +
+        (e.formula ? '<div class="working"><h2>Formula</h2>' + e.formula.map(function (f) { return '<p><b>' + marked('*' + f.replace(' =', '* =')) + '</b></p>'; }).join('') +
+          '<h2>Working</h2>' + e.working.map(function (w) { return '<p>' + esc(w) + '</p>'; }).join('') + '</div>' : '') +
+        (e.health ? healthCheck(e.health) : '') +
+        (e.tip ? '<p class="tip">' + esc(e.tip) + '</p>' : '') + '</div>') + '</div>' +
+      dock('<button type="button" class="btn-primary" data-leaf="1" hidden>More <small></small> ' + icon('arrow') + '</button>' +
+        '<button type="button" class="btn-primary" data-next>' + (e.tipScreen ? 'Next' : nextText) + ' ' + icon('arrow') + '</button>'));
+    $('[data-next]').onclick = e.tipScreen ? function () { tipScreen(e, nextText, onNext); } : onNext;
     LW.fit({
       items: onePage ? [] : all('.explain-head .leo, .explain-head .lede, .visual > *, .working, .health, .tip'),
       changed: function (part, total) {
-        $('.turner .back').hidden = part === 0;
-        $('.turner [data-leaf="1"]').hidden = part === total - 1;
-        $('.turner [data-next]').hidden = part < total - 1;
-        $('.turner small').textContent = (part + 1) + ' of ' + total;
+        $('.title-row .back').hidden = part === 0;
+        $('.dock [data-leaf="1"]').hidden = part === total - 1;
+        $('.dock [data-next]').hidden = part < total - 1;
+        $('.dock small').textContent = (part + 1) + ' of ' + total;
       }
     });
+  }
+
+  function tipScreen(e, nextText, onNext) {
+    show('tip', leoRoom('<div class="leo-face">' + LW.mascot('happy') + '</div>') + (e.health ? healthCheck(e.health) : '') +
+      '<div class="tip-words"><h1>Leo\'s tip</h1><p>' + esc(e.tip) + '</p></div>' +
+      dock('<button type="button" class="btn-primary" data-next>' + nextText + ' ' + icon('arrow') + '</button>'));
+    $('[data-next]').onclick = onNext;
   }
 
   function activityIsNext() { return run.level.activityAfter === question().id; }
@@ -1106,7 +1104,7 @@
       '<div class="journey"><div><div class="clue card" role="status"></div><div class="pool">' + pool.map(function (m) {
         return '<button type="button" class="btn-outline" data-metric="' + esc(m) + '">' + esc(m) + '</button>';
       }).join('') + '</div></div><ol class="slots">' + steps.map(function () { return '<li><span></span></li>'; }).join('') + '</ol></div>' +
-      '<button type="button" class="btn-primary" data-next hidden>Next question ' + icon('arrow') + '</button>');
+      dock('<button type="button" class="btn-primary" data-next hidden>Next question ' + icon('arrow') + '</button>'));
 
     var clue = $('.clue'), slots = main.querySelectorAll('.slots li');
     function showClue(prefix) {
@@ -1206,12 +1204,14 @@
     var hidden = !pro && g.passed && !result.chestOpen; // the XP waits in the chest
     var first = !result.seen;
     result.seen = true;
+    var onward = next && (g.passed || isOpen(p, next.key)) ? '<button type="button" class="btn-primary" data-forward data-play="' + next.key + '">Next: ' + esc(next.title) + ' ' + icon('arrow') + '</button>' : '';
+    var again = '<button type="button" class="' + (onward ? 'btn-outline' : 'btn-primary') + '" ' + (pro ? 'data-pro>New challenge' : 'data-play="' + result.level.key + '">Play again') + '</button>';
     var turnMs = show('results',
-      '<div class="results-head">' + soundButton() + (lessMotion() ? confetti() : '') +
+      '<div class="results-head">' + (lessMotion() ? confetti() : '') +
       '<p class="kicker"><span class="level-name">' + esc(pro ? result.level.name : result.level.level + '. ' + result.level.title) + '</span></p>' +
       '<h1>' + (g.percentage === 100 ? 'Perfect score!' : pro ? 'Challenge done!' : g.passed ? 'You passed!' : 'Almost there') + '</h1>' +
       '<p>' + g.correct + ' of ' + g.total + ' right.' + (g.passed || pro ? '' : ' ' + (next ? esc(next.title) + ' opens' : 'You pass') + ' at ' + config.unlockPercent + '%.') + '</p>' +
-      '<div class="leo">' + leo(g.passed ? 'trophy' : 'determined', result.line) + '</div></div>' +
+      leoRoom(leo(g.passed ? 'trophy' : 'determined', result.line)) + '</div>' +
       (!pro && g.passed ? '<div id="chest">' + chest() + '</div>' : '') +
       '<dl class="stats' + (pro ? ' short' : '') + '"><div class="ring" style="--score:' + g.percentage + '%"><dt>Score</dt><dd><span id="score">' + g.percentage + '</span>%</dd></div>' +
       (pro ? '' : '<div><dt>XP earned</dt><dd id="earned"' + (hidden ? ' aria-label="In the chest">?' : '>' + num(resultXp())) + '</dd></div>' +
@@ -1220,10 +1220,7 @@
       (result.status ? '<p class="notice" role="status">' + esc(result.status) + '</p>' : '') +
       '<div class="topics" data-wrap>' + chips('To work on', 'work-on', g.to_work_on, 'Nothing. You got everything right!', true) +
       chips('Mastered', 'mastered', g.mastered, 'Nothing here yet. Your next try can change that.') + '</div>' + leafButtons() +
-      '<div class="row">' +
-      (next && (g.passed || isOpen(p, next.key)) ? '<button type="button" class="btn-primary" data-forward data-play="' + next.key + '">Next: ' + esc(next.title) + ' ' + icon('arrow') + '</button>' : '') +
-      '<button type="button" class="' + (next && g.passed ? 'btn-outline' : 'btn-primary') + '" ' + (pro ? 'data-pro>New challenge' : 'data-play="' + result.level.key + '">Play again') + '</button>' +
-      '<a class="btn-outline" href="#levels">All levels</a></div>');
+      '<div class="row">' + (onward ? again : '') + '<a class="btn-outline" href="#levels">All levels</a></div>' + dock(onward || again));
     LW.fit({
       items: all('.results-head, #chest, .stats, .screen-results > .notice, .topics > section'), part: result.part,
       changed: function (part, total) { result.part = part; leafChanged(part, total); }
@@ -1305,8 +1302,8 @@
       '<div class="question">' + '<div class="ask">' + (o.about ? '<p class="about-question">' + esc(o.about) + '</p>' : '') + '<h1>' + esc(o.ask) + '</h1>' +
       '<div class="options">' + options.map(function (option, i) {
         return '<button type="button" class="option" data-option="' + i + '"><span class="letter">' + 'ABCD'[i] + '</span><span>' + esc(option.text) + '</span></button>';
-      }).join('') + '</div></div><div class="leo" id="leo" role="status">' + leo('thinking', o.says) + '</div>' +
-      '<button type="button" class="btn-primary" data-next disabled>' + o.next + ' ' + icon('arrow') + '</button></div>');
+      }).join('') + '</div></div>' + leoRoom(leo('thinking', o.says), ' id="leo" role="status"') +
+      dock('<button type="button" class="btn-primary" data-next disabled>' + o.next + ' ' + icon('arrow') + '</button>') + '</div>');
     var next = $('[data-next]');
     next.onclick = o.onNext;
     $('.options').onclick = function (event) {
@@ -1321,12 +1318,16 @@
       });
       if (over && o.onAnswer) o.onAnswer(ok);
       $('#leo').innerHTML = ok ? leo('happy', line(o.question ? 'mastered' : 'right'), 'good')
-        : leo(over ? 'supportive' : 'blushing', line(over ? 'wrongTwice' : 'wrongOnce'), 'bad', over && o.question ? reasonBox(o.question) : '');
+        : leo(over ? 'supportive' : 'blushing', line(over ? 'wrongTwice' : 'wrongOnce'), 'bad');
+      if (over && !ok && o.question) { // missed again: see why, then go on
+        next.innerHTML = 'See why ' + icon('arrow');
+        next.onclick = function () { explanation(o.question, o.next, o.onNext); };
+      }
       if (over) { next.disabled = false; next.focus({ preventScroll: true }); }
       LW.checkFit();
       if (ok) play('click'); else buzz('wrong');
     };
-    keepRoom(leo('happy', longest(['right', 'wrongOnce', 'wrongTwice', 'mastered']), 'bad', o.question ? reasonBox(o.question) : ''));
+    keepRoom(leo('happy', longest(['right', 'wrongOnce', 'wrongTwice', 'mastered']), 'bad'));
   }
 
   // ---------- Moving between screens ----------
@@ -1338,7 +1339,8 @@
     if (screen === 'home') button = $('.btn-primary');
     else if (screen === 'story') button = $('[data-story-next]');
     else if (screen === 'results') button = $('[data-forward]');
-    else if (screen === 'explain' || screen === 'activity' || screen === 'walk') button = $('[data-next]:not([hidden]):not([disabled])');
+    else if (screen === 'intro') button = $('[data-play]');
+    else if (screen === 'explain' || screen === 'tip' || screen === 'activity' || screen === 'walk') button = $('[data-next]:not([hidden]):not([disabled])');
     else if (screen === 'question' && run.phase === 'feedback') button = $('[type=submit]');
     if (button) button.click();
     return Boolean(button);
@@ -1360,7 +1362,7 @@
     var name = location.hash.slice(1) || 'home';
     practice = null;
     if (run) {
-      if (name === 'play') { if (['start', 'levels', 'results'].indexOf(screen) >= 0) askQuestion(); return; }
+      if (name === 'play') { if (['start', 'intro', 'results'].indexOf(screen) >= 0) askQuestion(); return; }
       // Back button or a link pressed in the middle of a level: check first.
       here += 1;
       history.pushState({ page: here }, '', '#play');
@@ -1368,12 +1370,13 @@
       return;
     }
     if (name === 'play') { location.replace('#start'); return; }
-    (SCREENS[name] || renderHome)();
+    var level = name.match(/^level-(.+)$/);
+    if (level && content.byKey(level[1])) renderIntro(level[1]);
+    else (SCREENS[name] || renderHome)();
   }
 
   document.addEventListener('click', function (event) {
     var el = event.target.closest('button');
-    if (screen === 'levels' && openCard && !event.target.closest('.level-card, .node')) showCard(null);
     if (!el) return;
     if ('storyNext' in el.dataset) turnStory(1);
     else if ('storySkip' in el.dataset) skipStory();
@@ -1384,8 +1387,6 @@
     else if ('endPractice' in el.dataset) endPractice();
     else if (el.dataset.tab) pickTab(el.dataset.tab);
     else if ('askLeave' in el.dataset) askToLeave(run && run.pro ? '#start' : '#levels');
-    else if (el.dataset.node) showCard(el.dataset.node === openCard ? null : el.dataset.node, true);
-    else if ('closeCard' in el.dataset) showCard(null, true);
     else if ('chest' in el.dataset) openChest();
     else if ('stay' in el.dataset) dialog.close();
     else if ('leave' in el.dataset) {
@@ -1397,17 +1398,13 @@
       soundOn = !soundOn;
       if (!soundOn) hush();
       api.write('learnwise_audio', soundOn ? 'on' : 'off');
-      el.setAttribute('aria-pressed', soundOn);
+      el.setAttribute('aria-label', 'Turn sound ' + (soundOn ? 'off' : 'on'));
       el.innerHTML = icon(soundOn ? 'sound' : 'mute');
     } else if ('logout' in el.dataset) {
       api.logout();
       player = result = null;
       if (screen === 'home') renderHome(); else location.hash = '#home';
     }
-  });
-
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && screen === 'levels' && openCard) showCard(null, true);
   });
 
   // Arrow keys move between leaderboard tabs.

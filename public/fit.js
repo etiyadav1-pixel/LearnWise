@@ -21,7 +21,13 @@
   var now = {}, parts = [], at = 0;
 
   function over() { return document.documentElement.scrollHeight - window.innerHeight; }
-  function scale(z) { page.style.zoom = z === 1 ? '' : z; }
+  // The main button keeps its size and place when the rest of the page is drawn smaller.
+  function scale(z) {
+    page.style.zoom = z === 1 ? '' : z;
+    page.style.setProperty('--z', z);
+    var dock = main.querySelector('.dock');
+    if (dock) dock.style.zoom = z === 1 ? '' : 1 / z;
+  }
 
   function reveal(items) {
     (now.items || []).forEach(function (el) { el.hidden = items.indexOf(el) < 0; });
