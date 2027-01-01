@@ -6,12 +6,15 @@
  *   title     its display name. The key never changes: scores are saved under it.
  *   intro     the words on the page that opens from the map: a hook, three things to learn and a line from Leo
  *   brief     true: explanations show only Leo, the title, the meaning and the example. "tip" and "health" stay here unseen,
- *             unless the question has a tip screen.
+ *             unless the question has a tip screen. On one question: explain.brief.
+ *   slots     the level is a bank of questions, and each try asks one from each slot
  *
  * On a question:
  *   explain.leo        what Leo says on the explanation. Without it he has no bubble.
  *   explain.tipScreen  true: a "Leo's tip" screen follows the explanation, with "health" (if any) above the tip
  *   correct   the letter of the right option
+ *   added     true: added after the level went live. Results saved on a phone before that are marked without it.
+ *   table     a small table under the question: { head: [...], rows: [[...]] }
  *   health    readings to colour green, amber or red. The ranges are in config.js.
  *   reason    the answer in one line. Not shown at the moment.
  *   steps     the guided walkthrough opened from "To work on", one small question per screen. Optional: without
@@ -23,6 +26,12 @@
  */
 (function (root) {
 'use strict';
+// The two boxes on the "good or bad" explanations of Level 3.
+var COST_AND_RATE = [
+  ["Cost: lower is better", ["CPM", "cost per 1,000 impressions"], ["CPC", "cost per click"], ["CPA", "cost per action"]],
+  ["Rate: higher is better", ["CTR", "click-through rate"], ["CVR", "conversion rate"]]
+];
+
 var levels = [
   {
     key: "1",
@@ -370,6 +379,33 @@ var levels = [
           options: { A: "₹20", B: "₹20,000", C: "₹2,000", D: "₹200" },
           correct: "D",
           why: "2,000 ÷ 10 = ₹200 for each sale."
+        }
+      },
+      {
+        id: "Q13",
+        added: true,
+        topic: "ROAS",
+        question: "What does ROAS tell you?",
+        options: { A: "The profit left after all costs", B: "The amount you pay for each sale", C: "The share of clicks that turn into sales", D: "The sales earned for every ₹1 of ad spend" },
+        correct: "D",
+        explain: {
+          title: "ROAS (Return on Ad Spend)",
+          leo: "Money in, sales out.",
+          visual: {
+            type: "formula",
+            left: "ROAS",
+            top: "Sales from ads",
+            bottom: "Ad spend",
+            example: "₹300 in sales ÷ ₹100 of ads = a ROAS of 3"
+          },
+          tipScreen: true,
+          tip: "ROAS counts sales, not profit. Take off your other costs before you celebrate."
+        },
+        quick: {
+          question: "Your ads cost ₹100 and bring in ₹600 in sales. What is your ROAS?",
+          options: { A: "6", B: "500", C: "60", D: "0.6" },
+          correct: "A",
+          why: "600 ÷ 100 = 6"
         }
       }
     ]
@@ -732,6 +768,34 @@ var levels = [
           correct: "C",
           why: "600 × 5% = 30"
         }
+      },
+      {
+        id: "L2_Q11",
+        added: true,
+        topic: "ROAS Calculation",
+        question: "You spent ₹5,000 on ads and made ₹20,000 in sales. What is your ROAS?",
+        options: { A: "4", B: "0.25", C: "3", D: "15" },
+        correct: "A",
+        explain: {
+          brief: true,
+          title: "ROAS Calculation",
+          leo: "Sales on top, spend below.",
+          visual: {
+            type: "formula",
+            left: "ROAS",
+            top: "Sales from ads",
+            bottom: "Ad spend",
+            example: "₹20,000 ÷ ₹5,000 = 4, so ₹1 of ads brought in ₹4 of sales."
+          },
+          tipScreen: true,
+          tip: "Quick check: multiply your ROAS by your ad spend. You should get your sales back."
+        },
+        quick: {
+          question: "You spent ₹2,000 on ads and made ₹6,000 in sales. What is your ROAS?",
+          options: { A: "4", B: "0.33", C: "3", D: "12" },
+          correct: "C",
+          why: "6,000 ÷ 2,000 = 3"
+        }
       }
     ]
   },
@@ -742,10 +806,295 @@ var levels = [
     title: "Signals",
     intro: {
       hook: "See what a number is trying to tell you.",
-      learn: ["Good sign or bad sign", "What a rise or drop means", "What to check next"],
+      learn: ["Good vs bad changes", "KPIs for each funnel stage", "Comparing two campaigns"],
       leo: "Numbers talk. Some of them complain."
     },
-    questions: []
+    brief: true,
+    questions: [
+      {
+        id: "L3_Q1",
+        topic: "Good vs bad changes",
+        question: "Which is good news?",
+        options: { A: "CPC went from ₹2 to ₹5", B: "CPM went from ₹200 to ₹500", C: "CTR went from 2% to 5%", D: "CPA went from ₹300 to ₹500" },
+        correct: "C",
+        explain: {
+          title: "Which way is better?",
+          leo: "Up is not always good.",
+          visual: {
+            type: "boxes",
+            boxes: COST_AND_RATE,
+            total: "ROAS = sales from ads ÷ ad spend. Higher is better."
+          },
+          tipScreen: true,
+          tip: "Starts with \"Cost\"? Keep it low. Ends with \"Rate\"? Push it high."
+        },
+        quick: {
+          question: "Which is good news?",
+          options: { A: "CPA went from ₹400 to ₹250", B: "CPC went from ₹3 to ₹6", C: "CTR went from 4% to 2%", D: "CPM went from ₹100 to ₹300" },
+          correct: "A",
+          why: "CPA is a cost, so a fall is good news."
+        }
+      },
+      {
+        id: "L3_Q2",
+        topic: "Comparing ROAS",
+        question: "Both campaigns spent ₹10,000. A made ₹20,000 in sales and B made ₹50,000. Which has the better ROAS?",
+        options: { A: "A, with a ROAS of 2", B: "B, with a ROAS of 5", C: "A, with a ROAS of 5", D: "B, with a ROAS of 2" },
+        correct: "B",
+        explain: {
+          title: "Comparing ROAS",
+          leo: "Same spend. Very different sales.",
+          visual: {
+            type: "table",
+            head: ["", "A", "B"],
+            rows: [
+              ["Spend", "₹10,000", "₹10,000"],
+              ["Sales", "₹20,000", "₹50,000"],
+              ["ROAS", "2", "5"]
+            ],
+            hot: 2,
+            total: "B earned ₹5 for every ₹1 spent. A earned ₹2."
+          },
+          tipScreen: true,
+          tip: "When two campaigns spend the same, the one with more sales has the higher ROAS."
+        },
+        quick: {
+          question: "Both campaigns spent ₹1,000. A made ₹4,000 in sales and B made ₹3,000. Which has the better ROAS?",
+          options: { A: "A, with a ROAS of 3", B: "B, with a ROAS of 3", C: "B, with a ROAS of 4", D: "A, with a ROAS of 4" },
+          correct: "D",
+          why: "4,000 ÷ 1,000 = 4, and 3,000 ÷ 1,000 = 3"
+        }
+      },
+      {
+        id: "L3_Q3",
+        topic: "KPI for awareness",
+        question: "Your goal is awareness. Which KPI matters most?",
+        options: { A: "CPA", B: "Conversion rate", C: "CPC", D: "Reach" },
+        correct: "D",
+        explain: {
+          title: "A KPI for awareness",
+          leo: "First, get seen.",
+          visual: {
+            type: "table",
+            head: ["Goal", "KPI to watch"],
+            rows: [
+              ["Awareness", "Reach"],
+              ["Consideration", "CTR"],
+              ["Conversions", "Conversion rate"]
+            ],
+            hot: 0,
+            total: "Awareness means being seen, so count the people you reached."
+          },
+          tipScreen: true,
+          tip: "Running an awareness campaign? Check CPM too. It tells you what being seen costs."
+        },
+        quick: {
+          question: "A new brand wants more people to know its name. Which KPI matters most?",
+          options: { A: "Conversion rate", B: "Reach", C: "CPA", D: "CPC" },
+          correct: "B",
+          why: "Reach counts the people who saw the ad."
+        }
+      },
+      {
+        id: "L3_Q4",
+        topic: "KPI for consideration",
+        question: "Your goal is consideration. Which KPI matters most?",
+        options: { A: "Reach", B: "CPA", C: "CTR", D: "Frequency" },
+        correct: "C",
+        explain: {
+          title: "A KPI for consideration",
+          leo: "They saw it. Do they care?",
+          visual: {
+            type: "table",
+            head: ["Goal", "KPI to watch"],
+            rows: [
+              ["Awareness", "Reach"],
+              ["Consideration", "CTR"],
+              ["Conversions", "Conversion rate"]
+            ],
+            hot: 1,
+            total: "Consideration means interest, and a click is a sign of interest."
+          },
+          tipScreen: true,
+          tip: "CTR dropping? Test a new picture or headline, one at a time, so you know what worked."
+        },
+        quick: {
+          question: "You want people to show interest in your product. Which KPI matters most?",
+          options: { A: "CTR", B: "Reach", C: "Frequency", D: "CPA" },
+          correct: "A",
+          why: "CTR shows how often a view turns into a click."
+        }
+      },
+      {
+        id: "L3_Q5",
+        topic: "Comparing campaigns for reach",
+        question: "Goal: reach new people. Same spend.\nCampaign A: reach 40,000, CTR 1%.\nCampaign B: reach 15,000, CTR 3%.",
+        options: { A: "A, it reached more people", B: "B, it got a higher CTR", C: "A, it got a lower CTR", D: "B, it reached fewer people" },
+        correct: "A",
+        explain: {
+          title: "Comparing campaigns for reach",
+          leo: "The goal picks the winner.",
+          visual: {
+            type: "table",
+            head: ["", "A", "B"],
+            rows: [
+              ["Reach", "40,000", "15,000"],
+              ["CTR", "1%", "3%"]
+            ],
+            hot: 0,
+            total: "The goal is new people, and A reached 25,000 more."
+          },
+          tipScreen: true,
+          tip: "Read the goal before the numbers. It tells you which row to look at."
+        },
+        quick: {
+          question: "Goal: reach new people. Same spend. A reached 9,000 people and B reached 12,000. Which did better?",
+          options: { A: "A", B: "They are equal", C: "B", D: "You need the CPA to know" },
+          correct: "C",
+          why: "B reached 3,000 more people."
+        }
+      },
+      {
+        id: "L3_Q6",
+        topic: "Comparing campaigns for sales",
+        question: "Goal: sales. Same spend.\nCampaign A: CTR 5%, CPA ₹600.\nCampaign B: CTR 2%, CPA ₹300.",
+        options: { A: "A, its CTR is higher", B: "B, its CPA is lower", C: "A, its CPA is higher", D: "B, its CTR is lower" },
+        correct: "B",
+        explain: {
+          title: "Comparing campaigns for sales",
+          leo: "Clicks are nice. Sales are nicer.",
+          visual: {
+            type: "table",
+            head: ["", "A", "B"],
+            rows: [
+              ["CTR", "5%", "2%"],
+              ["CPA", "₹600", "₹300"]
+            ],
+            hot: 1,
+            total: "B pays half as much for each sale."
+          },
+          tipScreen: true,
+          tip: "Lots of clicks but few sales? Look at what happens after the click."
+        },
+        quick: {
+          question: "Goal: sales. Same spend. A has a CPA of ₹200 and B has a CPA of ₹350. Which did better?",
+          options: { A: "B", B: "They are equal", C: "You need the reach to know", D: "A" },
+          correct: "D",
+          why: "A pays less for each sale."
+        }
+      },
+      {
+        id: "L3_Q7",
+        topic: "Reading CTR and CPC together",
+        question: "Which ad has the best numbers?",
+        options: { A: "CTR 5%, CPC ₹5", B: "CTR 2%, CPC ₹2", C: "CTR 2%, CPC ₹5", D: "CTR 5%, CPC ₹2" },
+        correct: "D",
+        explain: {
+          title: "Reading two numbers at once",
+          leo: "High rate, low cost. Lovely.",
+          visual: {
+            type: "boxes",
+            boxes: COST_AND_RATE,
+            total: "ROAS = sales from ads ÷ ad spend. Higher is better."
+          },
+          tipScreen: true,
+          tip: "Comparing ads? Check one rate and one cost together. Either one alone can fool you."
+        },
+        quick: {
+          question: "Which ad has the best numbers?",
+          options: { A: "CTR 1%, CPC ₹4", B: "CTR 3%, CPC ₹4", C: "CTR 3%, CPC ₹1", D: "CTR 1%, CPC ₹1" },
+          correct: "C",
+          why: "It has the highest rate and the lowest cost."
+        }
+      },
+      {
+        id: "L3_Q8",
+        topic: "KPI for conversions",
+        question: "Your goal is conversions. Which KPI matters most?",
+        options: { A: "Impressions", B: "Reach", C: "Conversion rate", D: "CPM" },
+        correct: "C",
+        explain: {
+          title: "A KPI for conversions",
+          leo: "Did they do the thing?",
+          visual: {
+            type: "table",
+            head: ["Goal", "KPI to watch"],
+            rows: [
+              ["Awareness", "Reach"],
+              ["Consideration", "CTR"],
+              ["Conversions", "Conversion rate"]
+            ],
+            hot: 2,
+            total: "Conversion rate shows how many clicks became the action you wanted."
+          },
+          tipScreen: true,
+          tip: "Choose your main KPI before the campaign starts, so you are not tempted to pick a flattering one later."
+        },
+        quick: {
+          question: "You want more orders from the people who click. Which KPI matters most?",
+          options: { A: "Reach", B: "Conversion rate", C: "CPM", D: "Impressions" },
+          correct: "B",
+          why: "It is the share of clicks that turn into orders."
+        }
+      },
+      {
+        id: "L3_Q9",
+        topic: "KPIs in funnel order",
+        question: "Which order is right for awareness → consideration → conversion?",
+        options: { A: "Reach → CTR → CPA", B: "CPA → CTR → Reach", C: "CTR → Reach → CPA", D: "Reach → CPA → CTR" },
+        correct: "A",
+        explain: {
+          title: "KPIs in funnel order",
+          leo: "See it, tap it, buy it.",
+          visual: {
+            type: "steps",
+            steps: [
+              ["Reach", "awareness: they see it"],
+              ["CTR", "consideration: they click"],
+              ["CPA", "conversion: they act"]
+            ],
+            total: "Each stage has its own KPI."
+          },
+          tipScreen: true,
+          tip: "Not sure which KPI to use? Ask where the person is: new, interested or ready to buy."
+        },
+        quick: {
+          question: "Which KPI fits the last stage, conversion?",
+          options: { A: "CPA", B: "Reach", C: "CTR", D: "Frequency" },
+          correct: "A",
+          why: "CPA is the cost of each conversion."
+        }
+      },
+      {
+        id: "L3_Q10",
+        topic: "Comparing campaigns for visits",
+        question: "Goal: website visits. Same spend.\nCampaign A: 2,00,000 impressions, 500 link clicks.\nCampaign B: 50,000 impressions, 1,000 link clicks.",
+        options: { A: "A, it had more impressions", B: "B, it got more link clicks", C: "A, it had fewer link clicks", D: "B, it had fewer impressions" },
+        correct: "B",
+        explain: {
+          title: "Comparing campaigns for visits",
+          leo: "Big numbers can be a distraction.",
+          visual: {
+            type: "table",
+            head: ["", "A", "B"],
+            rows: [
+              ["Impressions", "2,00,000", "50,000"],
+              ["Link clicks", "500", "1,000"]
+            ],
+            hot: 1,
+            total: "The goal is visits, and B got twice the link clicks."
+          },
+          tipScreen: true,
+          tip: "Want website visits? Compare link clicks, not clicks (all), which also counts likes and comments."
+        },
+        quick: {
+          question: "Goal: website visits. Same spend. A got 300 link clicks and B got 200. Which did better?",
+          options: { A: "B", B: "They are equal", C: "You need the reach to know", D: "A" },
+          correct: "D",
+          why: "A got 100 more link clicks."
+        }
+      }
+    ]
   },
   {
     // These questions used to be Level 3, Parts A and B. The scores table still files them under those names.
@@ -759,6 +1108,16 @@ var levels = [
       learn: ["Using two formulas together", "Finding the missing number", "Checking if your answer makes sense"],
       leo: "Deep breath. One step at a time."
     },
+    // Each try asks one question from each slot, in this order. The first try takes the first of each slot, the second
+    // try the second, and so on, starting again at the end. So a retake never repeats the try before it.
+    slots: [
+      ["L3_A_Q1", "L3_A_Q2"],
+      ["L3_A_Q3", "L3_A_Q4", "L4_M2", "L4_M3"],
+      ["L3_A_Q5", "L3_A_Q6"],
+      ["L3_B_Q2", "L3_B_Q1"],
+      ["L3_B_Q3", "L3_B_Q4", "L3_B_Q5", "L4_M1"],
+      ["L3_A_Q7", "L3_B_Q6", "L3_B_Q7"]
+    ],
     questions: [
       {
         id: "L3_A_Q1",
@@ -1191,6 +1550,94 @@ var levels = [
           correct: "D",
           why: "CPC = 400 × 10% = ₹40, and 40 × 0.01 × 1,000 = ₹400"
         }
+      },
+      {
+        id: "L4_M1",
+        added: true,
+        topic: "CPA from CPM, CTR & CVR",
+        question: "CPM is ₹400, CTR is 3%, conversion rate is 4%. What is your CPA?",
+        options: { A: "₹13", B: "₹33", C: "About ₹333", D: "₹3,333" },
+        correct: "C",
+        explain: {
+          brief: true,
+          title: "From CPM to CPA",
+          leo: "Simpler than it looks. Promise.",
+          visual: {
+            type: "table",
+            head: ["For 1,000 impressions", ""],
+            rows: [
+              ["Cost", "₹400"],
+              ["Clicks (3%)", "30"],
+              ["Sales (4%)", "1.2"]
+            ],
+            hot: 2,
+            total: "₹400 ÷ 1.2 sales = about ₹333"
+          },
+          tipScreen: true,
+          tip: "Stuck? Picture 1,000 impressions and follow them down to sales."
+        },
+        quick: {
+          question: "CPM is ₹300, CTR is 2%, and conversion rate is 5%. What is the CPA?",
+          options: { A: "₹15", B: "₹300", C: "₹30", D: "₹3,000" },
+          correct: "B",
+          why: "1,000 impressions give 20 clicks and 1 sale, for ₹300."
+        }
+      },
+      {
+        id: "L4_M2",
+        added: true,
+        topic: "CPA with Distractor Metric (CTR)",
+        question: "CTR is 1%, CPC is ₹40, conversion rate is 12%. What is your CPA?",
+        options: { A: "₹4.80", B: "₹480", C: "₹4,000", D: "About ₹333" },
+        correct: "D",
+        explain: {
+          brief: true,
+          title: "Spot the number you don't need",
+          leo: "Simpler than it looks. Promise.",
+          visual: {
+            type: "formula",
+            left: "CPA",
+            top: "CPC",
+            bottom: "Conversion rate",
+            example: "₹40 ÷ 12% = about ₹333. You don't need the CTR."
+          },
+          tipScreen: true,
+          tip: "Before you start, cross out any number the formula doesn't use."
+        },
+        quick: {
+          question: "CTR is 2%, CPC is ₹20, and conversion rate is 10%. What is the CPA?",
+          options: { A: "₹200", B: "₹2", C: "₹400", D: "₹1,000" },
+          correct: "A",
+          why: "20 ÷ 0.10 = ₹200. The CTR is not needed."
+        }
+      },
+      {
+        id: "L4_M3",
+        added: true,
+        topic: "CPA with Distractor Metric (CTR)",
+        question: "CPC is ₹100, CTR is 3%, conversion rate is 15%. What is the CPA?",
+        options: { A: "₹15", B: "About ₹667", C: "₹1,500", D: "₹3,333" },
+        correct: "B",
+        explain: {
+          brief: true,
+          title: "CPA from CPC",
+          leo: "Simpler than it looks. Promise.",
+          visual: {
+            type: "formula",
+            left: "CPA",
+            top: "CPC",
+            bottom: "Conversion rate",
+            example: "₹100 ÷ 15% = about ₹667. You don't need the CTR."
+          },
+          tipScreen: true,
+          tip: "No calculator? 15% is about 1 sale in 7 clicks, so a sale costs roughly 7 times the CPC."
+        },
+        quick: {
+          question: "CPC is ₹50, CTR is 4%, and conversion rate is 20%. What is the CPA?",
+          options: { A: "₹10", B: "₹1,000", C: "₹250", D: "₹1,250" },
+          correct: "C",
+          why: "50 ÷ 0.20 = ₹250. The CTR is not needed."
+        }
       }
     ]
   },
@@ -1232,6 +1679,337 @@ var levels = [
   }
 ];
 
+// The Pro challenge: always these, in this order. Nothing here is saved.
+//   level   the level to practise after a miss
+//   pair    true: each option is "hypothesis → solution", asked as two boxes, one screen each. Remove it to ask a normal question.
+var pro = {
+  key: "pro",
+  name: "Pro challenge",
+  title: "Pro challenge",
+  brief: true,
+  questions: [
+    {
+      id: "PRO_1",
+      level: 1,
+      topic: "Reach, impressions & unique clicks",
+      question: "One person saw your ad 4 times and clicked it twice. What are your reach, impressions and unique clicks?",
+      options: { A: "4, 4, 2", B: "1, 4, 2", C: "4, 1, 1", D: "1, 4, 1" },
+      correct: "D",
+      explain: {
+        title: "People or views?",
+        leo: "One person. Busy thumb.",
+        visual: {
+          type: "table",
+          head: ["Metric", "Counts", "Here"],
+          rows: [
+            ["Reach", "people", "1"],
+            ["Impressions", "views", "4"],
+            ["Unique clicks", "people", "1"]
+          ],
+          total: "The 2 clicks came from 1 person, so unique clicks is 1."
+        },
+        tipScreen: true,
+        tip: "Reach and unique clicks count people. Impressions count views."
+      },
+      quick: {
+        question: "2 people each saw your ad 3 times. What is the reach?",
+        options: { A: "6", B: "2", C: "3", D: "5" },
+        correct: "B",
+        why: "Reach counts people, and there are 2."
+      }
+    },
+    {
+      id: "PRO_2",
+      level: 2,
+      topic: "Impressions from clicks & CTR",
+      question: "You got 300 clicks at a 2% CTR. How many impressions?",
+      options: { A: "600", B: "6,000", C: "15,000", D: "1,50,000" },
+      correct: "C",
+      explain: {
+        title: "Impressions from CTR",
+        leo: "CTR, flipped around.",
+        visual: {
+          type: "formula",
+          left: "Impressions",
+          top: "Clicks",
+          bottom: "CTR",
+          example: "300 ÷ 2% = 15,000 impressions"
+        },
+        tipScreen: true,
+        tip: "Know any two of clicks, CTR and impressions, and you can find the third."
+      },
+      quick: {
+        question: "You got 50 clicks at a 1% CTR. How many impressions?",
+        options: { A: "5,000", B: "50", C: "500", D: "50,000" },
+        correct: "A",
+        why: "50 ÷ 1% = 5,000"
+      }
+    },
+    {
+      id: "PRO_3",
+      level: 3,
+      topic: "CTR from CPM & CPC",
+      question: "CPM fell from ₹200 to ₹150, but CPC rose from ₹10 to ₹15. What happened to CTR?",
+      options: { A: "It halved", B: "It doubled", C: "It stayed the same", D: "It didn't change much" },
+      correct: "A",
+      explain: {
+        title: "What happened to CTR?",
+        leo: "Cheaper views, pricier clicks. Hmm.",
+        visual: {
+          type: "table",
+          head: ["", "Before", "After"],
+          rows: [
+            ["CPM", "₹200", "₹150"],
+            ["CPC", "₹10", "₹15"],
+            ["Clicks per 1,000 views", "20", "10"]
+          ],
+          hot: 2,
+          total: "CPM ÷ CPC = clicks per 1,000 views. 20 became 10."
+        },
+        tipScreen: true,
+        tip: "CPM down but CPC up? Check your CTR first."
+      },
+      quick: {
+        question: "CPM is ₹100 and CPC is ₹5. How many clicks do 1,000 impressions bring?",
+        options: { A: "5", B: "500", C: "50", D: "20" },
+        correct: "D",
+        why: "100 ÷ 5 = 20"
+      }
+    },
+    {
+      id: "PRO_4",
+      level: 4,
+      topic: "CPA from spend & rates",
+      question: "Spend ₹20,000, CPM ₹200, CTR 1%, conversion rate 5%. CPA?",
+      options: { A: "₹40", B: "₹4,000", C: "₹200", D: "₹400" },
+      correct: "D",
+      explain: {
+        title: "CPA, one step at a time",
+        leo: "Walk down the funnel.",
+        visual: {
+          type: "table",
+          head: ["Step", "You get"],
+          rows: [
+            ["Impressions", "1,00,000"],
+            ["Clicks (1%)", "1,000"],
+            ["Sales (5%)", "50"]
+          ],
+          hot: 2,
+          total: "₹20,000 ÷ 50 sales = ₹400"
+        },
+        tipScreen: true,
+        tip: "Go one step at a time: impressions, clicks, sales, then cost."
+      },
+      quick: {
+        question: "Spend is ₹1,000, CPC is ₹10, and conversion rate is 10%. What is the CPA?",
+        options: { A: "₹10", B: "₹100", C: "₹1", D: "₹1,000" },
+        correct: "B",
+        why: "1,000 ÷ 10 = 100 clicks, 10 sales, and 1,000 ÷ 10 = ₹100"
+      }
+    },
+    {
+      id: "PRO_5",
+      level: 4,
+      topic: "How CTR affects costs",
+      question: "Which statement is true?\nI. A higher CTR always means a lower CPA.\nII. If CPM and CTR both double, CPC stays the same.",
+      options: { A: "Only I", B: "Only II", C: "Both", D: "Neither" },
+      correct: "B",
+      explain: {
+        title: "When CPM and CTR both double",
+        leo: "\"Always\" is a big word.",
+        visual: {
+          type: "table",
+          head: ["", "Before", "After"],
+          rows: [
+            ["CPM", "₹200", "₹400"],
+            ["CTR", "2%", "4%"],
+            ["CPC", "₹10", "₹10"]
+          ],
+          hot: 2,
+          total: "II is true. I is not: clicks that don't buy can't lower CPA."
+        },
+        tipScreen: true,
+        tip: "See the word \"always\"? Look for one case that breaks it."
+      },
+      quick: {
+        question: "CPM stays the same and CTR doubles. What happens to CPC?",
+        options: { A: "It doubles", B: "It stays the same", C: "It halves", D: "It falls to zero" },
+        correct: "C",
+        why: "The same cost now buys twice the clicks."
+      }
+    },
+    {
+      id: "PRO_6",
+      level: 5,
+      topic: "Finding the leak",
+      question: "Sales went up in December. But where is the leak?",
+      table: {
+        head: ["", "November", "December"],
+        rows: [
+          ["Impressions", "1,00,000", "3,00,000"],
+          ["Clicks", "2,000", "6,000"],
+          ["Page views", "1,600", "4,800"],
+          ["Add to carts", "160", "300"],
+          ["Purchases", "48", "90"]
+        ]
+      },
+      options: { A: "The ad", B: "Page loading", C: "Product page", D: "Checkout" },
+      correct: "C",
+      explain: {
+        title: "Finding the leak",
+        leo: "More sales. Still leaking.",
+        visual: {
+          type: "table",
+          head: ["December", "Should be", "Is"],
+          rows: [
+            ["Clicks", "6,000", "6,000"],
+            ["Page views", "4,800", "4,800"],
+            ["Add to carts", "480", "300"]
+          ],
+          hot: 2,
+          total: "Impressions tripled, so every step should triple. Add to carts should be 480 but is 300."
+        },
+        tipScreen: true,
+        tip: "Sales up? Still check every step. Growth can hide a leak."
+      },
+      quick: {
+        question: "Clicks doubled, but page views stayed the same. Where is the leak?",
+        options: { A: "Page loading", B: "The ad", C: "Checkout", D: "The price" },
+        correct: "A",
+        why: "People click, but the page does not open."
+      }
+    },
+    {
+      id: "PRO_7",
+      level: 5,
+      topic: "Choosing what to fix",
+      question: "What do you fix for January?",
+      table: {
+        head: ["", "November", "December"],
+        rows: [
+          ["CTR", "1.5%", "4%"],
+          ["Clicks that load the page", "85%", "30%"]
+        ]
+      },
+      options: { A: "Page speed", B: "The ad", C: "The audience", D: "The price" },
+      correct: "A",
+      explain: {
+        title: "Choosing what to fix",
+        leo: "They knocked. Nobody opened.",
+        visual: {
+          type: "table",
+          head: ["", "Nov", "Dec"],
+          rows: [
+            ["CTR", "1.5%", "4%"],
+            ["Clicks that load the page", "85%", "30%"]
+          ],
+          hot: 1,
+          total: "More people clicked, but 7 in 10 clicks never saw the page."
+        },
+        tipScreen: true,
+        tip: "A great CTR can't save a page that won't load."
+      },
+      quick: {
+        question: "CTR is steady, but fewer clicks load the page than last month. What do you check first?",
+        options: { A: "The audience", B: "The budget", C: "The headline", D: "Page speed" },
+        correct: "D",
+        why: "The clicks arrive, but the page does not open."
+      }
+    },
+    {
+      id: "PRO_8",
+      level: 6,
+      topic: "Which earns more per rupee",
+      question: "Both spent ₹10,000.\nA: 20 sales of ₹1,000.\nB: 15 sales of ₹3,000.\nWhich earns more per rupee?",
+      options: { A: "A, it has more sales", B: "B, its ROAS is 4.5", C: "A, its CPA is lower", D: "They're equal" },
+      correct: "B",
+      explain: {
+        title: "Earning more per rupee",
+        leo: "Fewer sales. Bigger sales.",
+        visual: {
+          type: "table",
+          head: ["", "A", "B"],
+          rows: [
+            ["Earned", "₹20,000", "₹45,000"],
+            ["CPA", "₹500", "₹667"],
+            ["ROAS", "2", "4.5"]
+          ],
+          hot: 2,
+          total: "B paid more for each sale, but each sale was worth 3 times as much."
+        },
+        tipScreen: true,
+        tip: "Before picking a winner, ask what each sale is worth."
+      },
+      quick: {
+        question: "Both spent ₹1,000. A made 10 sales of ₹200. B made 5 sales of ₹600. Which has the higher ROAS?",
+        options: { A: "A", B: "They are equal", C: "B", D: "You need the CTR to know" },
+        correct: "C",
+        why: "A earned ₹2,000 and B earned ₹3,000."
+      }
+    },
+    {
+      id: "PRO_9",
+      level: 7,
+      pair: true,
+      topic: "A tired ad",
+      question: "Problem: CTR fell from 2% in November to 0.8% in December. Frequency rose from 2 to 6.",
+      options: { A: "The page is slow → Speed up the page", B: "The price is too high → Offer a discount", C: "People are tired of the ad → Show a new ad", D: "The budget is too small → Raise the budget" },
+      correct: "C",
+      explain: {
+        title: "From problem to fix",
+        leo: "Six times? I'd look away too.",
+        visual: {
+          type: "steps",
+          steps: [
+            ["Problem", "CTR fell, frequency rose"],
+            ["Hypothesis", "People are tired of the ad"],
+            ["Solution", "Show a new ad"]
+          ],
+          total: "The same people kept seeing the ad, so fewer of them clicked."
+        },
+        tipScreen: true,
+        tip: "Frequency up, CTR down? Check how old your ad is."
+      },
+      quick: {
+        question: "Frequency rose from 2 to 7 and CTR fell. What is the likely reason?",
+        options: { A: "The page is slow", B: "People are tired of the ad", C: "The price is too high", D: "Delivery costs too much" },
+        correct: "B",
+        why: "The same people have seen the same ad many times."
+      }
+    },
+    {
+      id: "PRO_10",
+      level: 7,
+      pair: true,
+      topic: "Matching the ad and page",
+      question: "Problem: After a new \"70% off\" ad, CTR rose from 1% to 3%, but conversion rate fell from 5% to 1%.",
+      options: { A: "The page loads slowly → Compress images", B: "People are tired of the ad → Show the ad more often", C: "The budget is too small → Raise the budget", D: "The page doesn't match the ad's promise → Make the ad and page show the same offer" },
+      correct: "D",
+      explain: {
+        title: "Keeping the ad's promise",
+        leo: "70% off? I can't find it either.",
+        visual: {
+          type: "steps",
+          steps: [
+            ["Problem", "More clicks, but fewer of them buy"],
+            ["Hypothesis", "The page doesn't match the ad's promise"],
+            ["Solution", "Make the ad and page show the same offer"]
+          ],
+          total: "The new ad won the click, but the page didn't win the sale."
+        },
+        tipScreen: true,
+        tip: "Promise in the ad only what your page delivers."
+      },
+      quick: {
+        question: "A new \"50% off\" ad gets more clicks, but fewer of them buy. What is the likely reason?",
+        options: { A: "People are tired of the ad", B: "The budget is too small", C: "The page doesn't show the offer", D: "The ad gets too few clicks" },
+        correct: "C",
+        why: "People clicked for an offer they couldn't find on the page."
+      }
+    }
+  ]
+};
+
 // The user-journey activity in Level 1: metrics in the right order, with a clue for each.
 var journey = [
   ["Impressions", "Your ad appears on a screen. What counts each time it is shown?"],
@@ -1263,7 +2041,7 @@ var lines = {
   mastered: ["Logged. That one's yours now.", "See? Not so scary up close."]
 };
 
-function levelOf(q) { return levels.filter(function (l) { return l.questions.indexOf(q) >= 0; })[0]; }
+function levelOf(q) { return levels.concat(pro).filter(function (l) { return l.questions.indexOf(q) >= 0; })[0]; }
 
 function byKey(key) {
   for (var i = 0; i < levels.length; i++) if (levels[i].key === key) return levels[i];
@@ -1279,11 +2057,11 @@ function oldPart(key) {
 // The answer in one line.
 function reason(q) {
   var sums = (q.explain.working || []).filter(function (w) { return w.indexOf('=') > 0; });
-  return (q.reason || sums[sums.length - 1] || q.explain.lead).replace(/\*/g, '');
+  return (q.reason || sums[sums.length - 1] || q.explain.lead || q.explain.visual.total || q.explain.visual.example).replace(/\*/g, '');
 }
 
 var content = {
-  levels: levels, journey: journey, lines: lines, byKey: byKey, levelOf: levelOf, oldPart: oldPart, reason: reason,
+  levels: levels, pro: pro, journey: journey, lines: lines, byKey: byKey, levelOf: levelOf, oldPart: oldPart, reason: reason,
   playable: levels.filter(function (l) { return l.questions.length; })
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = content;

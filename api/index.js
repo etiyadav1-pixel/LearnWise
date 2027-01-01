@@ -30,7 +30,8 @@ const KEY_HEADERS = SUPABASE_KEY ? {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Level 4 holds the questions that used to be Level 3, Parts A and B, so its points are in the level 3 column.
-const POINT_COLUMNS = { '1': 'level1_points', '2': 'level2_points', '4': 'level3_points', overall: 'total_points' };
+// The new Level 3 (Signals) has a column of its own, made by supabase/002_level3_signals.sql.
+const POINT_COLUMNS = { '1': 'level1_points', '2': 'level2_points', '3': 'signals_points', '4': 'level3_points', overall: 'total_points' };
 
 // The learner's own calendar date. Ignored if it is not within a day or so of the server's date.
 function localDate(value) {
@@ -57,8 +58,9 @@ async function db(path, options = {}) {
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (e) { /* not JSON */ }
   if (!response.ok) {
-    if (data && (data.code === 'PGRST205' || data.code === '42P01')) {
-      throw httpError(503, 'The points tables have not been created in Supabase yet.', 'setup_needed');
+    // No table, no column, or a level name the table does not accept yet: one of the files in supabase/ has not been run.
+    if (data && ['PGRST205', '42P01', '42703', '23514'].includes(data.code)) {
+      throw httpError(503, 'The points tables in Supabase are not ready yet.', 'setup_needed');
     }
     throw httpError(response.status === 409 ? 409 : 502, 'Could not reach the scores database.', data && data.code);
   }
@@ -110,7 +112,7 @@ async function getPlayer(learner, today) {
     const l = levels[key] || (levels[key] = { attempts: 0, best: 0, points: 0, passed: false });
     l.points += a.points;
     if (a.level !== '3b') l.attempts += 1; // the merged level is numbered along with 3a
-    if (a.level in parts && a.total < content.byKey('4').questions.length) {
+    if (a.level in parts && a.total === content.oldPart(a.level).questions.length) {
       parts[a.level] = Math.max(parts[a.level], a.percentage);
       return;
     }
@@ -139,7 +141,7 @@ async function completeLevel(learner, body) {
   if (!UUID.test(body.attempt_key || '')) throw httpError(400, 'attempt_key required.');
   const storedAs = level.storedAs || level.key; // the name the scores table knows it by
   const answers = body.answers || {};
-  if (level.questions.some(q => !(q.id in answers))) throw httpError(400, 'Every question needs an answer.');
+  if (!rules.answeredQuestions(level, answers)) throw httpError(400, 'Every question needs an answer.');
 
   const find = () => db(`level_attempts?attempt_key=eq.${body.attempt_key}&student_id=eq.${learner.id}`);
   let row = (await find()).rows[0];

@@ -75,12 +75,13 @@
   // Each note: [start, length, pitch, loudness, shape, pitch it slides to]. Times are in seconds.
   var SOUNDS = {
     click: [[0, 0.045, 1500, 0.05, 'sine', 900]],
+    ding: [[0, 0.35, 1175, 0.14, 'sine'], [0.07, 0.45, 1760, 0.12, 'sine'], [0.07, 0.25, 3520, 0.025, 'sine']],
+    thud: [[0, 0.2, 190, 0.3, 'triangle', 70]],
     fanfare: [[0, 0.14, 523, 0.12, 'triangle'], [0.11, 0.14, 659, 0.12, 'triangle'], [0.22, 0.14, 784, 0.12, 'triangle'],
       [0.35, 0.6, 1047, 0.13, 'triangle'], [0.35, 0.6, 784, 0.07, 'triangle'], [0.35, 0.6, 659, 0.07, 'triangle']],
     chest: [[0, 0.14, 784, 0.08, 'sine'], [0.07, 0.14, 988, 0.08, 'sine'], [0.14, 0.14, 1319, 0.08, 'sine'], [0.22, 0.6, 1568, 0.08, 'sine']]
   };
   // Vibration in milliseconds: buzz, pause, buzz. Phones that cannot vibrate skip it.
-  // A wrong answer only vibrates. It never makes a sound.
   var BUZZ = { click: 30, wrong: [40, 60, 40], fanfare: [60, 40, 120] };
   function buzz(name) { if (soundOn && BUZZ[name] && navigator.vibrate) navigator.vibrate(BUZZ[name]); }
   function play(name, still) {
@@ -100,6 +101,11 @@
         o.stop(end + 0.02);
       });
     } catch (e) { /* no sound available */ }
+  }
+  // A right answer: click, ding and a short buzz. A wrong one: thud and a longer buzz.
+  function answerSound(ok) {
+    if (ok) play('click'); else buzz('wrong');
+    play(ok ? 'ding' : 'thud', true);
   }
   // One recording for each kind of result, bigger for a better score. They are fetched when a level
   // starts, so they are ready in time. If one cannot play, the built-in fanfare plays instead.
@@ -350,14 +356,14 @@
   function renderPracticeTop() {
     var total = practice.total;
     top.className = 'hud';
-    top.innerHTML = '<button type="button" class="icon-btn" data-end-practice aria-label="Back to results">' + icon('close') + '</button>' +
+    top.innerHTML = '<button type="button" class="icon-btn" data-end-practice aria-label="Back to the list">' + icon('close') + '</button>' +
       '<div class="hud-progress"><span>' + esc(practice.topic) + '</span><div class="bar" role="img" aria-label="Part ' + (practice.at + 1) + ' of ' + total + '"><i style="width:' + (practice.at + 1) / total * 100 + '%"></i></div></div>' + soundButton();
   }
 
   // ---------- Screens outside a level ----------
 
   // Which way a page turns. Screens later in this list come after the earlier ones.
-  var PLACE = ['home', 'login', 'story', 'start', 'levels', 'intro', 'about', 'leaderboard', 'question', 'results'];
+  var PLACE = ['home', 'login', 'story', 'start', 'levels', 'intro', 'about', 'leaderboard', 'question', 'results', 'review'];
   var here = 0;             // position in the browser history
   var historyMove = null;   // 'back' or 'forward' after the browser's own buttons, otherwise null
   function isBack(name) {
@@ -384,7 +390,7 @@
 
   // Draws a screen. Turns the page if it is a different one, and returns how long the turn takes in ms.
   function show(name, html) {
-    var page = name + (run ? run.index : practice ? 'practice' + practice.at : name === 'story' ? story.page : name === 'intro' ? introKey : ''), turnMs = 0;
+    var page = name + (run ? run.index + (run.pair ? '.' + run.pair.at : '') : practice ? 'practice' + practice.at : name === 'story' ? story.page : name === 'intro' ? introKey : ''), turnMs = 0;
     if (shownPage && page !== shownPage) {
       turnMs = LW.turnPage(isBack(name));
       paperSound();
@@ -725,7 +731,7 @@
   }
 
   function introPage(key) {
-    var level = content.byKey(key), p = progress(), mine = p.levels[key] || {}, total = level.questions.length;
+    var level = content.byKey(key), p = progress(), mine = p.levels[key] || {}, total = (level.slots || level.questions).length;
     var facts = [[total, 'questions'], [config.timers[key] + 's', 'each'], [config.unlockPercent + '%', 'to pass']];
     if (mine.best) facts.push([mine.best + '%', 'your best']);
     var button = !total ? '<button type="button" class="btn-primary" disabled>Coming soon</button>'
@@ -754,7 +760,7 @@
 
   // ---------- Leaderboard ----------
 
-  var TABS = [['1', 'Level 1'], ['2', 'Level 2'], ['4', 'Level 4'], ['overall', 'Overall']];
+  var TABS = [['1', 'Level 1'], ['2', 'Level 2'], ['3', 'Level 3'], ['4', 'Level 4'], ['overall', 'Overall']];
 
   function renderLeaderboard() {
     show('leaderboard',
@@ -799,21 +805,12 @@
   function startLevel(key) {
     var p = progress();
     if (!api.session.id || !isOpen(p, key)) return;
-    start({ level: content.byKey(key), attemptNo: attemptsOf(p, key) + 1 });
+    var attemptNo = attemptsOf(p, key) + 1;
+    start({ level: rules.servedLevel(content.byKey(key), attemptNo), attemptNo: attemptNo });
   }
 
-  // Ten questions from every level that has some. No thinking lines, and an explanation only after a miss. Practice only: nothing is saved.
-  function startPro() {
-    var mix = [];
-    content.playable.forEach(function (level) {
-      level.questions.forEach(function (q) { mix.push({ q: q, seconds: config.timers[level.key] }); });
-    });
-    mix = shuffle(mix).slice(0, config.proQuestions);
-    start({
-      pro: true, attemptNo: 1, seconds: mix.map(function (m) { return m.seconds; }),
-      level: { key: 'pro', name: 'Pro challenge', title: 'Pro challenge', questions: mix.map(function (m) { return m.q; }) }
-    });
-  }
+  // Its own questions, always in the same order. No thinking lines, and an explanation only after a miss. Practice only: nothing is saved.
+  function startPro() { start({ pro: true, attemptNo: 1, level: content.pro }); }
 
   function start(settings) {
     run = Object.assign({ index: 0, phase: 'question', answers: {}, picks: '', combo: 0, points: 0 }, settings);
@@ -822,14 +819,22 @@
     if (soundOn) ['good', 'great', 'perfect'].forEach(loadClip);
     if (location.hash === '#play') askQuestion(); else location.hash = '#play';
   }
-  function seconds() { return run.pro ? run.seconds[run.index] : config.timers[run.level.key]; }
+  function seconds() { return run.pro ? config.proTimers[question().table ? 'table' : 'normal'] : config.timers[run.level.key]; }
 
   function question() { return run.level.questions[run.index]; }
 
-  function optionList(item, name) {
-    return ['A', 'B', 'C', 'D'].map(function (key) {
-      return '<label class="option" data-key="' + key + '"><input type="radio" name="' + name + '" value="' + key + '"><span class="letter">' + key + '</span><span>' + esc(item.options[key]) + '</span></label>';
+  // "keys" is the order to show them in, if it is not A to D.
+  function optionList(item, name, keys) {
+    return (keys || ['A', 'B', 'C', 'D']).map(function (key, i) {
+      return '<label class="option" data-key="' + key + '"><input type="radio" name="' + name + '" value="' + key + '"><span class="letter">' + 'ABCD'[i] + '</span><span>' + esc(item.options[key]) + '</span></label>';
     }).join('');
+  }
+  // A question can have line breaks, and a small table under it.
+  function asked(text) { return esc(text).replace(/\n/g, ' <br>'); }
+  function table(t) {
+    function cells(row, tag) { return row.map(function (c, i) { return i ? '<' + tag + '>' + esc(c) + '</' + tag + '>' : '<th scope="row">' + esc(c) + '</th>'; }).join(''); }
+    return '<table class="data"><thead><tr>' + t.head.map(function (h) { return h ? '<th scope="col">' + esc(h) + '</th>' : '<td></td>'; }).join('') + '</tr></thead><tbody>' +
+      t.rows.map(function (row, i) { return '<tr' + (i === t.hot ? ' class="hot"' : '') + '>' + cells(row, 'td') + '</tr>'; }).join('') + '</tbody></table>';
   }
 
   // The tick or cross on an option once it is answered.
@@ -840,11 +845,13 @@
   function askQuestion() {
     run.phase = 'question';
     run.picks = '';
+    run.pair = null;
     run.hurried = false;
     var q = question();
+    if (q.pair) { askPair(q); return; }
     var says = run.pro ? (run.index ? '' : line('proStart')) : line('thinking', { timed: true, seconds: seconds() });
     var turnMs = show('question',
-      '<form class="question" novalidate><fieldset><legend><h1>' + esc(q.question) + '</h1></legend>' +
+      '<form class="question" novalidate><fieldset><legend><h1>' + asked(q.question) + '</h1></legend>' + (q.table ? table(q.table) : '') +
       '<div class="options">' + optionList(q, 'answer') + '</div></fieldset>' +
       leoRoom(leo(run.index ? 'thinking' : 'default', says), ' id="leo" role="status"') + // he settles in before he starts thinking
       dock('<button class="btn-primary" type="submit" disabled>Submit</button>') + '</form>');
@@ -859,6 +866,77 @@
     };
     keepRoom(leo('happy', longest(['thinking', 'lastSeconds', 'right', 'combo', 'wrongOnce', 'wrongTwice', 'timeUp']), 'bad'));
     startTimer(seconds(), turnMs);
+  }
+
+  // ---------- A question with two boxes: pick a hypothesis on one screen, then a solution on the next ----------
+
+  var BOXES = ['Hypothesis', 'Solution'];
+
+  function askPair(q) {
+    // For each box: its four choices in a mixed order, the one picked, the ones already tried, and whether it is settled.
+    run.pair = { at: 0, boxes: BOXES.map(function (name, i) {
+      var texts = {};
+      Object.keys(q.options).forEach(function (key) { texts[key] = q.options[key].split(' → ')[i]; });
+      return { name: name, options: texts, keys: shuffle(Object.keys(texts)), picked: '', out: [], settled: false };
+    }) };
+    startTimer(seconds(), showPool(''));
+  }
+
+  // The choices for one box. `says` is Leo's line after a wrong try.
+  function showPool(says) {
+    var q = question(), pair = run.pair, box = pair.boxes[pair.at], last = !pair.boxes.slice(pair.at + 1).some(function (b) { return !b.settled; });
+    var turnMs = show('question',
+      '<form class="question" novalidate><fieldset><legend><h1>' + asked(q.question) + '</h1></legend><ol class="pair"></ol>' +
+      '<div class="options" role="group" aria-label="' + box.name + '">' + optionList(box, 'answer', box.keys) + '</div></fieldset>' +
+      leoRoom(leo(says ? 'blushing' : 'thinking', says, says && 'bad'), ' id="leo" role="status"') +
+      dock('<button class="btn-primary" type="submit" disabled>' + (last ? 'Submit' : 'Next ' + icon('arrow')) + '</button>') + '</form>');
+    fillBoxes();
+    box.out.forEach(function (key) {
+      var el = $('.option[data-key="' + key + '"]');
+      markWrong(el);
+      el.querySelector('input').disabled = true;
+    });
+    var form = $('form');
+    form.onchange = function () {
+      box.picked = form.querySelector('input:checked').value;
+      fillBoxes();
+      form.querySelector('[type=submit]').disabled = false;
+    };
+    form.onsubmit = function (event) {
+      event.preventDefault();
+      if (run.phase !== 'question') { if (explains()) explain(); else next_(); return; }
+      if (!box.picked) return;
+      if (last) { answer(pairPick()); return; }
+      pair.at += 1;
+      run.ends += showPool(''); // the clock waits while the page turns
+    };
+    keepRoom(leo('happy', longest(['lastSeconds', 'right', 'combo', 'wrongOnce', 'wrongTwice', 'timeUp']), 'bad'));
+    return turnMs;
+  }
+  // Both letters, or null while a box is still empty.
+  function pairPick() {
+    var picks = run.pair.boxes.map(function (b) { return b.picked; });
+    return picks.every(Boolean) ? picks.join('') : null;
+  }
+  function fillBoxes() {
+    var over = run.phase !== 'question', right = question().correct;
+    $('.pair').innerHTML = run.pair.boxes.map(function (b, i) {
+      var state = b.settled || (over && b.picked === right) ? 'filled' : over && b.picked ? 'missed' : i === run.pair.at && !over ? 'now' : '';
+      return '<li class="' + state + '"><small>' + b.name + '</small><span>' + (b.picked ? esc(b.options[b.picked]) : '…') + '</span>' +
+        (state === 'filled' || state === 'missed' ? icon(state === 'filled' ? 'check' : 'close') + '<span class="sr-only">' + (state === 'filled' ? 'Right' : 'Wrong') + '</span>' : '') + '</li>';
+    }).join('');
+  }
+  // A first wrong try: what was right stays in its box, and only the wrong box is asked again.
+  function pairAgain() {
+    var pair = run.pair, right = question().correct;
+    pair.boxes.forEach(function (b) {
+      if (b.picked === right) b.settled = true;
+      else { b.out.push(b.picked); b.picked = ''; }
+    });
+    pair.at = pair.boxes[0].settled ? 1 : 0;
+    run.hurried = false;
+    answerSound(false);
+    startTimer(seconds(), 900 + showPool(line('wrongOnce')));
   }
 
   // Every question is explained afterwards. In a Pro challenge, only the missed ones.
@@ -889,9 +967,11 @@
   // The clock starts once the page has finished turning, so the learner always gets the full time.
   function startTimer(seconds, waitMs) {
     clearInterval(run.timer);
-    var end = Date.now() + waitMs + seconds * 1000, playing = run;
+    var playing = run;
+    run.ends = Date.now() + waitMs + seconds * 1000;
     function tick() {
       if (run !== playing) { clearInterval(playing.timer); return; }
+      var end = run.ends;
       var left = Math.min(seconds, Math.max(0, Math.ceil((end - Date.now()) / 1000)));
       var el = document.getElementById('timer');
       if (el) {
@@ -903,7 +983,7 @@
       }
       if (Date.now() >= end) {
         var picked = $('.question input:checked'); // an option chosen but not submitted still counts
-        answer(picked ? picked.value : null);
+        answer(question().pair ? pairPick() : picked ? picked.value : null);
       }
     }
     run.timer = setInterval(tick, 200);
@@ -913,10 +993,11 @@
   // choice is null when time ran out with nothing chosen, which ends the question. A first wrong answer gets another try and a fresh clock.
   function answer(choice) {
     clearInterval(run.timer);
-    var q = question(), ok = choice === q.correct, before = livePoints();
+    var q = question(), ok = choice === rules.rightPick(q), before = livePoints();
     run.picks += choice || '';
     if (!ok) run.combo = 0;
-    if (choice && !ok && run.picks.length < config.tries) { tryAgain(choice); return; }
+    if (choice && !ok && run.picks.length < config.tries * choice.length) { if (q.pair) pairAgain(); else tryAgain(choice); return; }
+    var shown = q.pair ? run.pair.boxes[run.pair.at].picked : choice; // the option picked on this screen
 
     run.answers[q.id] = run.picks || null;
     run.phase = 'feedback';
@@ -930,8 +1011,9 @@
         el.classList.add('right');
         el.insertAdjacentHTML('beforeend', mark(true) + (ok && !run.pro ? '<span class="xp-float">+' + earned + ' XP</span>' : ''));
         if (ok) el.classList.add('pop');
-      } else if (el.dataset.key === choice) markWrong(el);
+      } else if (el.dataset.key === shown) markWrong(el);
     });
+    if (q.pair) fillBoxes();
     $('#leo').innerHTML = ok
       ? leo(onARoll ? 'celebrating' : 'happy', line(onARoll ? 'combo' : 'right', { three: run.combo === 3 }), 'good')
       : choice ? leo('supportive', line('wrongTwice'), 'bad') : leo('asleep', line('timeUp'), 'late');
@@ -946,7 +1028,7 @@
     void bar.offsetWidth; // let the browser see the old width, so the bar slides to the new one
     bar.style.width = full;
     LW.checkFit();
-    if (ok) play('click'); else buzz('wrong');
+    answerSound(ok);
   }
   function markWrong(el) {
     el.classList.add('wrong', 'shake');
@@ -963,7 +1045,7 @@
     run.hurried = false;
     renderHud();
     LW.checkFit();
-    buzz('wrong');
+    answerSound(false);
     $('.option input:enabled').focus({ preventScroll: true });
     startTimer(seconds(), 900); // a moment to read his line, with him still blushing
   }
@@ -1015,7 +1097,12 @@
       }).join('') + '</div>';
     }
     var html;
-    if (v.type === 'rows') {
+    if (v.type === 'table') html = table(v);
+    else if (v.type === 'boxes') {
+      html = '<div class="boxes">' + v.boxes.map(function (b) {
+        return '<section><h2>' + esc(b[0]) + '</h2><ul>' + b.slice(1).map(function (m) { return '<li><b>' + esc(m[0]) + '</b> ' + esc(m[1]) + '</li>'; }).join('') + '</ul></section>';
+      }).join('') + '</div>';
+    } else if (v.type === 'rows') {
       html = '<ul class="people">' + v.rows.map(function (r) {
         var tag = typeof r[2] === 'number' ? new Array(r[2] + 1).join('<i class="seen"></i>') : esc(r[2]);
         return '<li><b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + '</span><span class="count">' + tag + '</span></li>';
@@ -1038,7 +1125,7 @@
       return '<div class="reading"><b>' + metric + ' ' + readings[metric] + config.health[metric].unit + '</b><ul>' + Object.keys(h.ranges).map(function (state) {
         return '<li class="hue ' + state + (state === h.state ? ' on" aria-current="true' : '') + '"><b>' + WORDS[state] + '</b> ' + h.ranges[state] + '</li>';
       }).join('') + '</ul></div>';
-    }).join('') + '<p>A rule of thumb. It shifts by industry.</p></section>';
+    }).join('') + '<p>A rough guide. It depends on industry, price and audience.</p></section>';
   }
 
   // The hand-drawn line under an explanation title.
@@ -1050,7 +1137,7 @@
   }
   // Also used by the walkthrough. A question marked for it in content.js gets a "Leo's tip" screen before moving on.
   function explanation(q, nextText, onNext) {
-    var e = q.explain, brief = content.levelOf(q).brief, onePage = brief || e.visual.type === 'jar';
+    var e = q.explain, brief = content.levelOf(q).brief || e.brief, onePage = brief || e.visual.type === 'jar';
     show('explain',
       '<div class="explain-head">' + leoRoom(leo('explaining', e.leo)) + '<div><div class="title-row">' +
       '<button type="button" class="icon-btn back" data-leaf="-1" aria-label="Previous page" hidden>' + icon('arrow') + '</button>' +
@@ -1120,14 +1207,14 @@
         void button.offsetWidth; // restart the shake
         button.classList.add('shake');
         showClue('<strong>Not ' + esc(button.dataset.metric) + '.</strong> ');
-        buzz('wrong');
+        answerSound(false);
         return;
       }
       slots[at].classList.add('filled');
       slots[at].firstChild.textContent = steps[at][0];
       button.remove();
       at += 1;
-      play('click');
+      answerSound(true);
       if (at < steps.length) { showClue(); return; }
       slots.forEach(function (li) { li.classList.remove('now'); });
       clue.classList.remove('card');
@@ -1154,8 +1241,8 @@
     };
     // The question behind each "To work on" chip: the first one missed on that metric.
     finished.level.questions.forEach(function (q) {
-      var last = String(finished.answers[q.id] || '').slice(-1);
-      if (last !== q.correct && !mine.missed[q.topic]) mine.missed[q.topic] = q;
+      var right = rules.rightPick(q), last = String(finished.answers[q.id] || '').slice(-right.length);
+      if (last !== right && !mine.missed[q.topic]) mine.missed[q.topic] = q;
     });
     var after = finished.pro ? null : levelAfter(key);
     mine.line = line(mine.grade.passed ? 'cleared' : 'below', { unlocked: Boolean(after) && !isOpenBefore(after.key, key) });
@@ -1173,7 +1260,10 @@
       mine.status = '';
     }).catch(function (e) { mine.status = saveMessage(e); })
       .then(function () { return entrance; })
-      .then(function () { if (screen === 'results' && result === mine) renderResults(); });
+      .then(function () {
+        if (result !== mine) return;
+        if (screen === 'results') renderResults(); else if (screen === 'review') renderReview();
+      });
   }
 
   // Was the next level already open before this one was passed just now?
@@ -1191,8 +1281,14 @@
   function chips(title, className, topics, empty, tap) {
     return '<section class="card ' + className + '"><h2>' + title + '</h2>' +
       (topics.length ? (tap ? '<p>Tap one to practise it.</p>' : '') + '<ul>' + topics.map(function (t) {
-        return '<li>' + (tap ? '<button type="button" class="topic" data-practise="' + esc(t) + '">' + esc(t) + ' ' + icon('arrow') + '</button>' : '<span class="topic">' + icon('check') + esc(t) + '</span>') + '</li>';
+        return '<li>' + (tap ? '<button type="button" class="topic" data-practise="' + esc(t) + '">' + (result.pro ? '<span>' + esc(t) + '<small>' + levelFor(t) + '</small></span>' : esc(t)) + ' ' + icon('arrow') + '</button>' : '<span class="topic">' + icon('check') + esc(t) + '</span>') + '</li>';
       }).join('') + '</ul>' : '<p>' + empty + '</p>') + '</section>';
+  }
+
+  // After a Pro challenge: the level that teaches what was missed.
+  function levelFor(topic) {
+    var level = content.byKey(String(result.missed[topic].level));
+    return 'Practise Level ' + level.level + (level.questions.length ? '' : ' (coming soon)');
   }
 
   function resultXp() { return result.grade.points + result.bonus; }
@@ -1201,30 +1297,21 @@
     if (!result) { location.replace('#start'); return; }
     var g = result.grade, p = progress(), pro = result.pro;
     var next = pro ? null : levelAfter(result.level.key);
-    var hidden = !pro && g.passed && !result.chestOpen; // the XP waits in the chest
     var first = !result.seen;
     result.seen = true;
     var onward = next && (g.passed || isOpen(p, next.key)) ? '<button type="button" class="btn-primary" data-forward data-play="' + next.key + '">Next: ' + esc(next.title) + ' ' + icon('arrow') + '</button>' : '';
-    var again = '<button type="button" class="' + (onward ? 'btn-outline' : 'btn-primary') + '" ' + (pro ? 'data-pro>New challenge' : 'data-play="' + result.level.key + '">Play again') + '</button>';
+    var again = '<button type="button" class="' + (onward ? 'link' : 'btn-primary') + '" ' + (pro ? 'data-pro>New challenge' : 'data-play="' + result.level.key + '">Play again') + '</button>';
     var turnMs = show('results',
       '<div class="results-head">' + (lessMotion() ? confetti() : '') +
-      '<p class="kicker"><span class="level-name">' + esc(pro ? result.level.name : result.level.level + '. ' + result.level.title) + '</span></p>' +
+      '<div class="results-top"><div><p class="kicker"><span class="level-name">' + esc(pro ? result.level.name : result.level.level + '. ' + result.level.title) + '</span></p>' +
       '<h1>' + (g.percentage === 100 ? 'Perfect score!' : pro ? 'Challenge done!' : g.passed ? 'You passed!' : 'Almost there') + '</h1>' +
-      '<p>' + g.correct + ' of ' + g.total + ' right.' + (g.passed || pro ? '' : ' ' + (next ? esc(next.title) + ' opens' : 'You pass') + ' at ' + config.unlockPercent + '%.') + '</p>' +
+      '<p>' + g.correct + ' of ' + g.total + ' right.' + (g.passed || pro ? '' : ' ' + (next ? esc(next.title) + ' opens' : 'You pass') + ' at ' + config.unlockPercent + '%.') + '</p></div>' +
+      '<dl><div class="ring" style="--score:' + g.percentage + '%"><dt>Score</dt><dd><span id="score">' + g.percentage + '</span>%</dd></div></dl></div>' +
       leoRoom(leo(g.passed ? 'trophy' : 'determined', result.line)) + '</div>' +
       (!pro && g.passed ? '<div id="chest">' + chest() + '</div>' : '') +
-      '<dl class="stats' + (pro ? ' short' : '') + '"><div class="ring" style="--score:' + g.percentage + '%"><dt>Score</dt><dd><span id="score">' + g.percentage + '</span>%</dd></div>' +
-      (pro ? '' : '<div><dt>XP earned</dt><dd id="earned"' + (hidden ? ' aria-label="In the chest">?' : '>' + num(resultXp())) + '</dd></div>' +
-        '<div><dt>Streak</dt><dd>' + plural(result.streak, 'day') + '</dd></div>') +
-      '<div><dt>Best combo</dt><dd>' + g.best_combo + '</dd></div></dl>' +
       (result.status ? '<p class="notice" role="status">' + esc(result.status) + '</p>' : '') +
-      '<div class="topics" data-wrap>' + chips('To work on', 'work-on', g.to_work_on, 'Nothing. You got everything right!', true) +
-      chips('Mastered', 'mastered', g.mastered, 'Nothing here yet. Your next try can change that.') + '</div>' + leafButtons() +
-      '<div class="row">' + (onward ? again : '') + '<a class="btn-outline" href="#levels">All levels</a></div>' + dock(onward || again));
-    LW.fit({
-      items: all('.results-head, #chest, .stats, .screen-results > .notice, .topics > section'), part: result.part,
-      changed: function (part, total) { result.part = part; leafChanged(part, total); }
-    });
+      '<a class="link see-more" href="#review">See what to work on</a>' +
+      dock((onward || again) + '<div class="under">' + (onward ? again : '') + '<a class="link" href="#levels">All levels</a></div>'));
     if (!first) return;
     if (turnMs) $('#score').textContent = '0';
     setTimeout(function () {
@@ -1233,6 +1320,23 @@
       confettiFall();
       if (turnMs) countUp($('#score'), 0, g.percentage);
     }, turnMs);
+  }
+
+  // Opened from the results: what to work on, what is mastered and the other numbers.
+  function renderReview() {
+    if (!result) { location.replace('#start'); return; }
+    var g = result.grade, hidden = !result.pro && g.passed && !result.chestOpen; // the XP waits in the chest
+    show('review', '<h1>What to work on</h1>' +
+      '<div class="topics" data-wrap>' + chips('To work on', 'work-on', g.to_work_on, 'Nothing. You got everything right!', true) +
+      chips('Mastered', 'mastered', g.mastered, 'Nothing here yet. Your next try can change that.') + '</div><dl class="stats">' +
+      (result.pro ? '' : '<div><dt>XP earned</dt><dd' + (hidden ? ' aria-label="In the chest">?' : '>' + num(resultXp())) + '</dd></div>' +
+        '<div><dt>Streak</dt><dd>' + plural(result.streak, 'day') + '</dd></div>') +
+      '<div><dt>Best combo</dt><dd>' + g.best_combo + '</dd></div></dl>' + leafButtons() +
+      dock('<a class="btn-primary" href="#results">Back to results</a>'));
+    LW.fit({
+      items: all('.topics > section, .stats'), part: result.part,
+      changed: function (part, total) { result.part = part; leafChanged(part, total); }
+    });
   }
 
   // The treasure chest of a passed level. Its XP is already saved, so leaving it shut loses nothing.
@@ -1250,9 +1354,7 @@
   function openChest() {
     result.chestOpen = true;
     $('#chest').innerHTML = chest();
-    $('#earned').removeAttribute('aria-label');
     LW.checkFit();
-    countUp($('#earned'), 0, resultXp());
     countUp($('#chest-xp'), 0, resultXp());
     play('chest');
   }
@@ -1279,7 +1381,7 @@
       explanation(q, 'Try it again', onward);
     } else {
       tapQuestion({
-        ask: q.question, says: line('thinking'), tries: 1, next: 'Back to results', onNext: endPractice, question: q,
+        ask: q.question, says: line('thinking'), tries: 1, next: 'Back to the list', onNext: endPractice, question: q,
         options: Object.keys(q.options).map(function (key) { return { text: q.options[key], right: key === q.correct }; }),
         onAnswer: function (ok) {
           if (!ok) return;
@@ -1292,14 +1394,14 @@
   }
   function endPractice() {
     practice = null;
-    renderResults();
+    renderReview();
   }
 
   // One question answered with a tap. No clock and no XP.
   function tapQuestion(o) {
     var options = shuffle(o.options), tries = 0;
     show('walk',
-      '<div class="question">' + '<div class="ask">' + (o.about ? '<p class="about-question">' + esc(o.about) + '</p>' : '') + '<h1>' + esc(o.ask) + '</h1>' +
+      '<div class="question">' + '<div class="ask">' + (o.about ? '<p class="about-question">' + esc(o.about) + '</p>' : '') + '<h1>' + asked(o.ask) + '</h1>' + (o.question && o.question.table ? table(o.question.table) : '') +
       '<div class="options">' + options.map(function (option, i) {
         return '<button type="button" class="option" data-option="' + i + '"><span class="letter">' + 'ABCD'[i] + '</span><span>' + esc(option.text) + '</span></button>';
       }).join('') + '</div></div>' + leoRoom(leo('thinking', o.says), ' id="leo" role="status"') +
@@ -1325,7 +1427,7 @@
       }
       if (over) { next.disabled = false; next.focus({ preventScroll: true }); }
       LW.checkFit();
-      if (ok) play('click'); else buzz('wrong');
+      answerSound(ok);
     };
     keepRoom(leo('happy', longest(['right', 'wrongOnce', 'wrongTwice', 'mastered']), 'bad'));
   }
@@ -1348,7 +1450,7 @@
 
   var SCREENS = {
     home: renderHome, about: renderAbout, story: openStory, start: renderStart, levels: renderLevels,
-    leaderboard: renderLeaderboard, results: renderResults,
+    leaderboard: renderLeaderboard, results: renderResults, review: renderReview,
     login: function () { if (api.session.id) location.replace('#start'); else renderLogin('login'); }
   };
 

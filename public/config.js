@@ -8,7 +8,10 @@
     mascot: 'Leo',
 
     // Seconds allowed per question.
-    timers: { '1': 20, '2': 35, '4': 45 },
+    timers: { '1': 20, '2': 35, '3': 30, '4': 45 },
+
+    // Seconds allowed per question in a Pro challenge. "table" is for questions with a table to read.
+    proTimers: { normal: 60, table: 90 },
 
     // Tries at each question.
     tries: 2,

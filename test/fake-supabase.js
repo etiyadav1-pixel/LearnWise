@@ -3,8 +3,11 @@
 const http = require('http');
 const crypto = require('crypto');
 
+// The level names the scores table accepts: see supabase/002_level3_signals.sql.
+const LEVELS = ['1', '2', '3', '3a', '3b'];
+
 function createFakeSupabase({ tables = true } = {}) {
-  const state = { users: [], level_attempts: [], player_stats: [], tables };
+  const state = { users: [], level_attempts: [], player_stats: [], tables, levels: LEVELS };
 
   function leaderboard() {
     return state.player_stats.map(s => {
@@ -14,7 +17,7 @@ function createFakeSupabase({ tables = true } = {}) {
       return {
         student_id: s.student_id, display_name: s.display_name,
         level1_points: sum(['1']), level2_points: sum(['2']), level3_points: sum(['3a', '3b']),
-        total_points: sum(['1', '2', '3a', '3b'])
+        total_points: sum(LEVELS), signals_points: sum(['3'])
       };
     });
   }
@@ -49,6 +52,7 @@ function createFakeSupabase({ tables = true } = {}) {
     const table = url.pathname.replace('/rest/v1/', '');
     if (!state.tables) return send(404, { code: 'PGRST205' });
     if (req.method === 'POST' && table === 'level_attempts') {
+      if (!state.levels.includes(body.level)) return send(400, { code: '23514' });
       const clash = state.level_attempts.some(a => a.attempt_key === body.attempt_key ||
         (a.student_id === body.student_id && a.level === body.level && a.attempt_no === body.attempt_no));
       if (clash) return send(409, { code: '23505' });
