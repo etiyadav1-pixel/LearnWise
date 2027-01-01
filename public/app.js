@@ -441,7 +441,7 @@
   function renderHome() {
     show('home',
       '<div class="hero"><div>' +
-      '<h1>' + esc(config.tagline).replace('your ad numbers.', '<span class="marker">$&</span>') + '</h1>' +
+      '<h1>' + esc(config.tagline).replace('made easy.', '<span class="marker">$&</span>') + '</h1>' +
       '<p class="lede">Short quizzes on CTR, CPM, CPA and the rest. No more nodding along.</p>' +
       '<a class="btn-primary big" href="#' + (api.session.id ? 'start' : 'login') + '">Start Learning ' + icon('arrow') + '</a>' +
       '</div><div class="leo leo-stand hero-art">' + leo('default', welcome()) + '</div></div>');
@@ -462,17 +462,16 @@
 
   function renderAbout() {
     show('about',
-      '<div class="split"><div><h1>About ' + esc(config.brand) + '</h1>' +
-      '<p class="lede">' + esc(config.brand) + ' teaches you what ad numbers mean, then makes you use them. ' + esc(config.mascot) + ' keeps you company.</p>' +
-      '<section><h2>Who it is for</h2><p>Students and anyone starting out in digital marketing. No experience needed.</p></section>' +
+      '<div class="split"><div><h1>Pocket guide to ad numbers</h1>' +
+      '<p class="lede">A tiny change in pigment makes a new hue. Ad numbers work the same way: when CTR goes from 1% to 2%, the same impressions bring twice the clicks.</p>' +
+      '<p class="lede">That\'s the hue in ' + esc(config.brand) + '. We help you spot small changes and understand what they mean, with short lessons, quick questions and ' + esc(config.mascot) + ' by your side.</p>' +
+      '<section><h2>Who it is for</h2><p>Anyone starting out in performance marketing. No experience needed.</p></section>' +
       '<section><h2>What the colours mean</h2><p class="hues"><span class="hue healthy">Green: healthy</span> <span class="hue watch">Amber: watch</span> <span class="hue fix">Red: fix</span></p></section>' +
-      '<section><h2>How it works</h2><ul class="ticks">' +
-      '<li>Answer each question before the timer runs out.</li>' +
-      '<li>A right answer earns ' + config.basePoints + ' XP. Each one in a row adds ' + config.comboStep + ' more.</li>' +
-      '<li>You get one answer to each question. Miss it and it goes on your "To work on" list.</li>' +
+      '<section><h2>How to play</h2><ul class="ticks">' +
+      '<li>One answer per question. Missed it? Find it in "To work on".</li>' +
       '<li>Score ' + config.unlockPercent + '% to open the next level.</li>' +
-      '<li>You can play a level again as often as you like.</li>' +
-      '<li>Finish a level each day to grow your daily streak.</li></ul></section>' +
+      '<li>Replay any level as often as you like.</li>' +
+      '<li>Earn XP for right answers. Finish a level a day to grow your streak.</li></ul></section>' +
       '<p><a class="replay" href="#story">' + esc(LW.story.replay) + '</a></p>' + leafButtons() + '</div>' +
       '<div class="side-mascot">' + LW.mascot('default') + '</div></div>');
     LW.fit({ items: all('.split .lede, .split section'), changed: leafChanged });

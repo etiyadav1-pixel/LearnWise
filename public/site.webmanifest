@@ -1,7 +1,7 @@
 {
   "name": "AdHue",
   "short_name": "AdHue",
-  "description": "Learn to read your ad numbers.",
+  "description": "Ad numbers made easy.",
   "start_url": "/",
   "display": "browser",
   "background_color": "#85CED1",

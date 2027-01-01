@@ -4,7 +4,7 @@
   var config = {
     // Also in index.html and site.webmanifest, which cannot read this file. A test checks that they match.
     brand: 'AdHue',
-    tagline: 'Learn to read your ad numbers.',
+    tagline: 'Ad numbers made easy.',
     mascot: 'Leo',
 
     // Seconds allowed per question.
