@@ -106,6 +106,7 @@
   if (document.fonts) {
     document.fonts.ready.then(function () { layOut(); });
     document.fonts.addEventListener('loadingdone', function () { layOut(); });
+    document.fonts.load('18px Kalam', 'A\u20B9'); // early, so a question never changes its handwriting while it is read. \u20B9 is a file of its own.
     // Leo's font is named once, in --leo-font in styles.css. It is fetched early, because he speaks on nearly every page.
     var hand = getComputedStyle(document.documentElement).getPropertyValue('--leo-font').split(',')[0].replace(/['"]/g, '').trim();
     var sheet = document.createElement('link');

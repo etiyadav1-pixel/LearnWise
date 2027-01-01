@@ -18,10 +18,13 @@
   --bad-line: #C2412D;
   --watch: #FFEDB8;
   --watch-line: #8A5A00;
-  /* The only three fonts. */
+  /* The only four fonts. */
   --title: 'Fraunces', Georgia, serif;                                      /* 500: logo, "Hi, name!", level names, explanation titles */
   --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;        /* 400, 500: everything else */
   --leo-font: 'Patrick Hand';  /* Leo's speech bubbles. Any Google font name works here: fit.js loads it. */
+  --question-font: 'Kalam', var(--body); /* 400: questions and their options */
+  --question-ink: #15161A;
+  --option-ink: #1F3FBF;
   --sketch: 18px 22px 16px 24px / 22px 16px 24px 18px;
   color-scheme: light;
 }
@@ -269,6 +272,8 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0; }
 /* The same on every question screen. Sizes divided by --z stay as they are when fit.js draws the page smaller. */
 .question h1 { font-size: calc(18.5px / var(--z)); line-height: 1.35; text-wrap: pretty; }
+.question h1, .about-question { color: var(--question-ink); font-family: var(--question-font); font-weight: 400; }
+.question .letter + span, .question .pair small + span { position: relative; top: .08em; color: var(--option-ink); font-family: var(--question-font); } /* Kalam sits a little high on its line */
 .options { display: grid; gap: 8px; margin-top: 12px; }
 .option { position: relative; display: flex; align-items: center; gap: 10px; min-height: calc(48px / var(--z)); padding: 2px 12px; background: #FFF; border: 2px solid var(--ink); border-radius: var(--sketch); cursor: pointer; font-weight: 400; font-size: 16px; line-height: 1.25; }
 .option:hover { background: var(--aqua-soft); }
@@ -913,6 +918,7 @@ button.topic:hover { background: var(--marker); }
   .question { display: grid; grid-template: auto 1fr / 1fr 315px; gap: 18px 40px; margin: 26px 0 auto; }
   .question .leo { --leo: 315px; grid-area: 1 / 2 / 3 / 3; flex-direction: column-reverse; justify-content: flex-end; gap: 14px; }
   .question .leo-say { flex: none; min-height: 116px; display: flex; flex-direction: column-reverse; justify-content: flex-start; }
+  .question .mascot[src$="2-thinking.png"] { content: url(assets/mascot/2-thinking-left.png); }
   .question .bubble { margin: 0 auto; }
   .question .bubble::before { left: 50%; top: auto; bottom: -8px; margin: 0 0 0 -7px; border-width: 0 2px 2px 0; }
   .explain-head { grid-template-columns: auto 1fr; align-items: center; gap: 30px; }
@@ -939,6 +945,7 @@ button.topic:hover { background: var(--marker); }
   .question { display: grid; grid-template: auto 1fr / 1fr 190px; gap: 8px 16px; margin: 0; }
   .question .leo { --leo: 130px; grid-area: 1 / 2 / 3 / 3; flex-direction: column-reverse; justify-content: flex-end; gap: 10px; margin: 0; }
   .question .leo-say { flex: none; min-height: 90px; }
+  .question .mascot[src$="2-thinking.png"] { content: url(assets/mascot/2-thinking-left.png); }
   .question .bubble::before { left: 50%; top: auto; bottom: -8px; margin: 0 0 0 -7px; border-width: 0 2px 2px 0; }
   .explain-head { grid-template-columns: auto 1fr; align-items: center; gap: 16px; }
   .explain-head .leo { --leo: 114px; max-width: 290px; }

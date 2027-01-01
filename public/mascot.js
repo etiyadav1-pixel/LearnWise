@@ -11,6 +11,7 @@
   var POSES = {
     default: '1-default.png',         // welcome, level start, idle
     thinking: '2-thinking.png',       // the timer is running
+    thinkingLeft: '2-thinking-left.png', // the same, looking left. styles.css shows it where the question is on his left
     nervous: '3-nervous.png',         // the last seconds
     happy: '4-happy.png',             // right answer
     celebrating: '5-celebrating.png', // several right in a row
