@@ -11,6 +11,7 @@
   var player = null;      // progress from the server
   var run = null;         // the level being played
   var result = null;      // the last finished level
+  var lockedAt = 0;       // when the answer on this page was locked, 0 before that
   var practice = null;    // the guided walkthrough opened from "To work on"
   var board = { tab: 'overall' };
   var screen = '';
@@ -301,8 +302,8 @@
   function leoRoom(inside, attributes) { return '<div class="leo-room"><div class="leo"' + (attributes || '') + '>' + inside + '</div></div>'; }
   // The main button, in the same place on every screen.
   function dock(button) { return '<div class="dock">' + button + '</div>'; }
-  // The round arrow on question, explanation and tip screens. Its name is read out, not shown.
-  function arrowButton(name, attributes) { return '<button class="btn-primary go" aria-label="' + esc(name) + '" ' + attributes + '>' + icon('arrow') + '</button>'; }
+  // The arrow on question, explanation, tip and practice screens. Its name is read out, not shown.
+  function arrowButton(name, attributes) { return '<button class="go" aria-label="' + esc(name) + '" ' + attributes + '>' + icon('arrow') + '</button>'; }
   // *Stars* around a metric name become the highlighter.
   function marked(text) { return esc(text).replace(/\*(.+?)\*/g, '<mark>$1</mark>'); }
   function shuffle(list) {
@@ -451,8 +452,8 @@
     if (!api.session.id) { location.replace('#login'); return; }
     show('start',
       '<h1>How do you want to play?</h1><div class="modes">' +
-      '<a class="card mode learn" href="#levels"><b>Learn ' + icon('arrow') + '</b><span>Levels, step by step.</span></a>' +
-      '<button type="button" class="card mode pro" data-pro><b>Pro challenge ' + icon('arrow') + '</b><span>' + config.proQuestions + ' mixed questions, no hints.</span></button></div>' +
+      '<a class="card mode learn" href="#levels"><b>Learn ' + icon('arrow') + '</b><span>New to this? Start here.</span></a>' +
+      '<button type="button" class="card mode pro" data-pro><b>Pro challenge ' + icon('arrow') + '</b><span>You know more than you think. Let\'s see!</span></button></div>' +
       leoRoom(leo('default', welcome())));
     sync().catch(function (e) {
       if (e.code === 'login_needed' && screen === 'start') { api.logout(); player = null; location.hash = '#login'; }
@@ -855,12 +856,12 @@
       '<form class="question" novalidate><fieldset><legend><h1>' + asked(q.question) + '</h1></legend>' + (q.table ? table(q.table) : '') +
       '<div class="options">' + optionList(q, 'answer') + '</div></fieldset>' +
       leoRoom(leo(run.index ? 'thinking' : 'default', says), ' id="leo" role="status"') + // he settles in before he starts thinking
-      dock(arrowButton('Check my answer', 'type="submit" disabled')) + '</form>');
+      dock(arrowButton('Check my answer', 'type="submit"')) + '</form>');
 
     var form = $('form');
-    form.onchange = function () { form.querySelector('[type=submit]').disabled = false; };
-    lockOnSubmit(form);
-    keepRoom(leo('happy', longest(['thinking', 'lastSeconds', 'right', 'combo', 'wrongTwice', 'timeUp']), 'bad'));
+    form.onchange = unsayPickFirst;
+    lockOnSubmit(form, picked, answer, explain);
+    keepRoom(leo('happy', longest(['thinking', 'lastSeconds', 'right', 'combo', 'wrong', 'timeUp']), 'bad'));
     startTimer(seconds(), turnMs);
   }
 
@@ -870,13 +871,43 @@
     var input = $('.question input:checked');
     return input && input.value;
   }
-  // The first press of the arrow locks the answer, the next one opens the explanation.
-  function lockOnSubmit(form) {
+  // The same wherever there is something to answer. The first press of the arrow locks the answer for good, the next one
+  // moves on. pick() gives the answer so far, lock(answer) shows right or wrong, go() moves on.
+  function lockOnSubmit(form, pick, lock, go, ask) {
+    lockedAt = 0;
     form.onsubmit = function (event) {
       event.preventDefault();
-      if (run.phase === 'question') { if (picked()) answer(picked()); }
-      else if (Date.now() - run.lockedAt > 400) explain(); // a double tap must not skip the right answer
+      if (lockedAt) { if (Date.now() - lockedAt > 400) go(); return; } // a double tap must not skip the right answer
+      var choice = pick();
+      if (choice) lock(choice); else (ask || sayPickFirst)();
     };
+  }
+  // Leo asks for an answer, and goes back to what he was saying once there is one.
+  var PICK_FIRST = 'Pick an answer first', saidBefore = '';
+  function sayPickFirst() {
+    var bubble = $('#leo .bubble');
+    if (bubble.textContent !== PICK_FIRST) saidBefore = bubble.hidden ? '' : bubble.textContent;
+    say(PICK_FIRST);
+    void bubble.offsetWidth; // restart the shake
+    bubble.classList.add('shake');
+    LW.checkFit();
+  }
+  function unsayPickFirst() {
+    var bubble = $('#leo .bubble');
+    if (bubble.textContent !== PICK_FIRST) return;
+    say(saidBefore);
+    bubble.hidden = !saidBefore;
+  }
+  // Locks the options and shows the right one, and the picked one if that was wrong.
+  function markOptions(right, choice, extra) {
+    all('.option').forEach(function (el) {
+      el.querySelector('input').disabled = true;
+      if (el.dataset.key === right) {
+        el.classList.add('right');
+        el.insertAdjacentHTML('beforeend', mark(true) + (extra || ''));
+        if (right === choice) el.classList.add('pop');
+      } else if (el.dataset.key === choice) markWrong(el);
+    });
   }
 
   // ---------- A question with two boxes: pick a hypothesis and a solution, then check both at once ----------
@@ -897,12 +928,12 @@
         return '<div class="options" role="group" aria-label="' + box.name + '">' + optionList(box, 'answer' + i, box.keys) + '</div>';
       }).join('') + '</div></fieldset>' +
       leoRoom(leo(run.index ? 'thinking' : 'default', ''), ' id="leo" role="status"') +
-      dock(arrowButton('Check both answers', 'type="submit" disabled')) + '</form>');
+      dock(arrowButton('Check both answers', 'type="submit"')) + '</form>');
     fillBoxes();
     var form = $('form'), pools = all('.pools .options');
     form.onchange = function (event) {
       pair.boxes[pools.indexOf(event.target.closest('.options'))].picked = event.target.value;
-      form.querySelector('[type=submit]').disabled = !pairPick();
+      unsayPickFirst();
       fillBoxes();
       LW.checkFit();
     };
@@ -918,8 +949,8 @@
         fillBoxes();
       }, 300);
     };
-    lockOnSubmit(form);
-    keepRoom(leo('happy', longest(['lastSeconds', 'right', 'combo', 'wrongTwice', 'timeUp']), 'bad'));
+    lockOnSubmit(form, picked, answer, explain);
+    keepRoom(leo('happy', longest(['lastSeconds', 'right', 'combo', 'wrong', 'timeUp']), 'bad'));
     startTimer(seconds(), turnMs);
   }
   // Both letters, or null while a box is still empty.
@@ -999,26 +1030,17 @@
     var q = question(), ok = choice === rules.rightPick(q), before = livePoints();
     run.answers[q.id] = choice;
     run.phase = 'feedback';
-    run.lockedAt = Date.now();
+    lockedAt = Date.now();
     if (ok) run.points += rules.questionPoints(run.combo);
     run.combo = ok ? run.combo + 1 : 0;
     var earned = livePoints() - before, onARoll = run.combo >= config.rowForCelebrating;
 
-    main.querySelectorAll('.option').forEach(function (el) {
-      el.querySelector('input').disabled = true;
-      if (q.pair) return; // its boxes show the result
-      if (el.dataset.key === q.correct) {
-        el.classList.add('right');
-        el.insertAdjacentHTML('beforeend', mark(true) + (ok && !run.pro ? '<span class="xp-float">+' + earned + ' XP</span>' : ''));
-        if (ok) el.classList.add('pop');
-      } else if (el.dataset.key === choice) markWrong(el);
-    });
-    if (q.pair) fillBoxes();
+    if (q.pair) fillBoxes(); // its boxes show the result
+    else markOptions(q.correct, choice, ok && !run.pro ? '<span class="xp-float">+' + earned + ' XP</span>' : '');
     $('#leo').innerHTML = ok
       ? leo(onARoll ? 'celebrating' : 'happy', line(onARoll ? 'combo' : 'right', { three: run.combo === 3 }), 'good')
-      : choice ? leo('supportive', line('wrongTwice'), 'bad') : leo('asleep', line('timeUp'), 'late');
+      : choice ? leo('supportive', line('wrong', { why: true }), 'bad') : leo('asleep', line('timeUp'), 'late');
     var button = $('[type=submit]');
-    button.disabled = false;
     button.setAttribute('aria-label', 'See why');
     button.focus({ preventScroll: true });
     renderHud();
@@ -1152,52 +1174,60 @@
     if (run.index < run.level.questions.length) askQuestion(); else finish();
   }
 
-  // Level 1: put the eight metrics in funnel order. No points.
+  // Level 1: put the eight metrics in funnel order. One answer, checked when all eight are in. No points.
   function activity() {
     run.phase = 'activity';
-    var steps = content.journey, at = 0;
-    var pool = steps.map(function (s) { return s[0]; }).sort(function () { return Math.random() - 0.5; });
+    var steps = content.journey, placed = steps.map(function () { return ''; }), at = 0; // at is the open slot, -1 when all are filled
+    var metrics = shuffle(steps.map(function (s) { return s[0]; }));
     show('activity',
-      '<p class="kicker">User journey · just for practice, no XP</p><h1>Put the 8 metrics in order</h1>' +
-      '<div class="journey"><div><div class="clue card" role="status"></div><div class="pool">' + pool.map(function (m) {
+      '<form novalidate><p class="kicker">User journey · just for practice, no XP</p><h1>Put the 8 metrics in order</h1>' +
+      '<div class="journey"><div><div class="clue card" role="status"></div><div class="pool">' + metrics.map(function (m) {
         return '<button type="button" class="btn-outline" data-metric="' + esc(m) + '">' + esc(m) + '</button>';
-      }).join('') + '</div></div><ol class="slots">' + steps.map(function () { return '<li><span></span></li>'; }).join('') + '</ol></div>' +
-      dock(arrowButton('Next question', 'type="button" data-next hidden')));
+      }).join('') + '</div></div><ol class="slots"></ol></div>' +
+      dock(arrowButton('Check my order', 'type="submit"')) + '</form>');
 
-    var clue = $('.clue'), slots = main.querySelectorAll('.slots li');
-    function showClue(prefix) {
-      slots.forEach(function (li, i) { li.classList.toggle('now', i === at); });
-      clue.innerHTML = '<b>Step ' + (at + 1) + ' of ' + steps.length + '</b><p>' + (prefix || '') + esc(steps[at][1]) + '</p>';
+    var clue = $('.clue'), slots = $('.slots'), form = $('form'), next = $('[type=submit]');
+    function draw(title) {
+      slots.innerHTML = placed.map(function (m, i) {
+        return '<li class="' + (i === at ? 'now' : m ? 'set' : '') + '"><button type="button" data-slot="' + i + '"><span>' + (i + 1) + '</span><span>' + esc(m) + '</span></button></li>';
+      }).join('');
+      all('[data-metric]').forEach(function (b) { b.hidden = placed.indexOf(b.dataset.metric) >= 0; });
+      clue.innerHTML = at < 0 ? '<b>All 8 are in</b><p>Tap one to change it, or press the arrow.</p>'
+        : '<b>' + (title || 'Step ' + (at + 1) + ' of ' + steps.length) + '</b><p>' + esc(steps[at][1]) + '</p>';
       LW.checkFit();
     }
-    $('.pool').onclick = function (event) {
-      var button = event.target.closest('[data-metric]');
-      if (!button) return;
-      if (button.dataset.metric !== steps[at][0]) {
-        button.classList.remove('shake');
-        void button.offsetWidth; // restart the shake
-        button.classList.add('shake');
-        showClue('<strong>Not ' + esc(button.dataset.metric) + '.</strong> ');
-        answerSound(false);
-        return;
+    form.onclick = function (event) {
+      var metric = event.target.closest('[data-metric]'), slot = event.target.closest('[data-slot]');
+      if (lockedAt || !(metric || slot)) return;
+      if (metric) {
+        placed[at] = metric.dataset.metric;
+        at = placed.indexOf('', at) >= 0 ? placed.indexOf('', at) : placed.indexOf('');
+      } else {
+        at = Number(slot.dataset.slot);
+        placed[at] = ''; // back among the choices
       }
-      slots[at].classList.add('filled');
-      slots[at].firstChild.textContent = steps[at][0];
-      button.remove();
-      at += 1;
-      answerSound(true);
-      if (at < steps.length) { showClue(); return; }
-      slots.forEach(function (li) { li.classList.remove('now'); });
-      clue.classList.remove('card');
-      clue.innerHTML = '<div class="leo">' + leo('happy', line('right'), 'good', '<p>Compare each step with the next to see where people drop off.</p>') + '</div>';
-      var next = $('[data-next]');
-      next.hidden = false;
-      LW.checkFit();
-      next.focus({ preventScroll: true });
-      next.onclick = advance;
+      draw();
+      if (!event.detail) ($('[data-metric]:not([hidden])') || next).focus({ preventScroll: true }); // the keyboard keeps its place
     };
-    showClue();
+    lockOnSubmit(form, function () { return at < 0; }, function () {
+      var ok = placed.every(function (m, i) { return m === steps[i][0]; });
+      lockedAt = Date.now();
+      slots.innerHTML = steps.map(function (s, i) {
+        var right = placed[i] === s[0];
+        return '<li class="' + (right ? 'filled' : 'missed') + '"><span>' + (i + 1) + '</span><span>' +
+          (right ? '' : '<span class="sr-only">Wrong. You put </span><s>' + esc(placed[i]) + '</s><span class="sr-only">. Correct: </span>') + esc(s[0]) + '</span>' + icon(right ? 'check' : 'close') + '</li>';
+      }).join('');
+      $('.pool').remove();
+      clue.classList.remove('card');
+      clue.innerHTML = '<div class="leo">' + (ok ? leo('happy', line('right'), 'good', COMPARE) : leo('supportive', line('wrong'), 'bad', COMPARE)) + '</div>';
+      next.setAttribute('aria-label', 'Next question');
+      next.focus({ preventScroll: true });
+      LW.checkFit();
+      answerSound(ok);
+    }, advance, function () { draw(PICK_FIRST); });
+    draw();
   }
+  var COMPARE = '<p>Compare each step with the next to see where people drop off.</p>';
 
   // ---------- Results ----------
 
@@ -1329,7 +1359,7 @@
     play('chest');
   }
 
-  // ---------- "To work on": a guided walkthrough, then the same question again ----------
+  // ---------- "To work on": smaller steps or the explanation, then the question itself. One answer each. ----------
 
   function practise(topic) {
     var q = result && result.missed[topic];
@@ -1343,16 +1373,15 @@
     var q = practice.question, step = practice.steps[practice.at];
     function onward() { practice.at += 1; practisePart(); }
     if (step) {
-      tapQuestion({
-        about: q.question, ask: step.ask, says: line('step'), tries: 9, next: 'Next', onNext: onward,
-        options: step.options.map(function (o) { return { text: o, right: o === step.answer }; })
+      practiceQuestion({
+        about: q.question, ask: step.ask, says: line('step'), next: 'Next', onNext: onward, options: step.options, right: step.answer
       });
     } else if (practice.at < practice.total - 1) {
-      explanation(q, 'Try it again', onward);
+      explanation(q, 'Next question', onward);
     } else {
-      tapQuestion({
-        ask: q.question, says: line('thinking'), tries: 1, next: 'Back to the list', onNext: endPractice, question: q,
-        options: Object.keys(q.options).map(function (key) { return { text: q.options[key], right: key === q.correct }; }),
+      practiceQuestion({
+        ask: q.question, says: line('thinking'), next: 'Back to the list', onNext: endPractice, question: q,
+        options: Object.keys(q.options).map(function (key) { return q.options[key]; }), right: q.options[q.correct],
         onAnswer: function (ok) {
           if (!ok) return;
           var g = result.grade;
@@ -1367,39 +1396,28 @@
     renderReview();
   }
 
-  // One question answered with a tap. No clock and no XP.
-  function tapQuestion(o) {
-    var options = shuffle(o.options), tries = 0;
+  // One question without a clock or XP.
+  function practiceQuestion(o) {
+    var texts = shuffle(o.options), item = { options: {} }, keys = texts.map(function (text, i) { item.options['ABCD'[i]] = text; return 'ABCD'[i]; });
     show('walk',
-      '<div class="question">' + '<div class="ask">' + (o.about ? '<p class="about-question">' + esc(o.about) + '</p>' : '') + '<h1>' + asked(o.ask) + '</h1>' + (o.question && o.question.table ? table(o.question.table) : '') +
-      '<div class="options">' + options.map(function (option, i) {
-        return '<button type="button" class="option" data-option="' + i + '"><span class="letter">' + 'ABCD'[i] + '</span><span>' + esc(option.text) + '</span></button>';
-      }).join('') + '</div></div>' + leoRoom(leo('thinking', o.says), ' id="leo" role="status"') +
-      dock(arrowButton(o.next, 'type="button" data-next disabled')) + '</div>');
-    var next = $('[data-next]');
-    next.onclick = o.onNext;
-    $('.options').onclick = function (event) {
-      var el = event.target.closest('.option');
-      if (!el || el.disabled) return;
-      var ok = options[el.dataset.option].right, over = ok || ++tries >= o.tries;
-      el.disabled = true;
-      if (ok) { el.classList.add('right', 'pop'); el.insertAdjacentHTML('beforeend', mark(true)); } else markWrong(el);
-      if (over) all('.option').forEach(function (other, i) {
-        other.disabled = true;
-        if (!ok && options[i].right) { other.classList.add('right'); other.insertAdjacentHTML('beforeend', mark(true)); }
-      });
-      if (over && o.onAnswer) o.onAnswer(ok);
-      $('#leo').innerHTML = ok ? leo('happy', line(o.question ? 'mastered' : 'right'), 'good')
-        : leo(over ? 'supportive' : 'blushing', line(over ? 'wrongTwice' : 'wrongOnce'), 'bad');
-      if (over && !ok && o.question) { // missed again: see why, then go on
-        next.setAttribute('aria-label', 'See why');
-        next.onclick = function () { explanation(o.question, o.next, o.onNext); };
-      }
-      if (over) { next.disabled = false; next.focus({ preventScroll: true }); }
+      '<form class="question" novalidate><div class="ask">' + (o.about ? '<p class="about-question">' + esc(o.about) + '</p>' : '') + '<h1>' + asked(o.ask) + '</h1>' + (o.question && o.question.table ? table(o.question.table) : '') +
+      '<div class="options" role="radiogroup" aria-label="' + esc(o.ask) + '">' + optionList(item, 'answer', keys) + '</div></div>' + leoRoom(leo('thinking', o.says), ' id="leo" role="status"') +
+      dock(arrowButton('Check my answer', 'type="submit"')) + '</form>');
+    var form = $('form');
+    form.onchange = unsayPickFirst;
+    lockOnSubmit(form, function () { var input = $('.option input:checked'); return input && input.value; }, function (choice) {
+      var ok = item.options[choice] === o.right;
+      lockedAt = Date.now();
+      markOptions(keys[texts.indexOf(o.right)], choice);
+      if (o.onAnswer) o.onAnswer(ok);
+      $('#leo').innerHTML = ok ? leo('happy', line(o.question ? 'mastered' : 'right'), 'good') : leo('supportive', line('wrong'), 'bad');
+      var next = $('[type=submit]');
+      next.setAttribute('aria-label', o.next);
+      next.focus({ preventScroll: true });
       LW.checkFit();
       answerSound(ok);
-    };
-    keepRoom(leo('happy', longest(['right', 'wrongOnce', 'wrongTwice', 'mastered']), 'bad'));
+    }, o.onNext);
+    keepRoom(leo('happy', longest(['right', 'wrong', 'mastered']), 'bad'));
   }
 
   // ---------- Moving between screens ----------
@@ -1412,8 +1430,8 @@
     else if (screen === 'story') button = $('[data-story-next]');
     else if (screen === 'results') button = $('[data-forward]');
     else if (screen === 'intro') button = $('[data-play]');
-    else if (screen === 'explain' || screen === 'tip' || screen === 'activity' || screen === 'walk') button = $('[data-next]:not([hidden]):not([disabled])');
-    else if (screen === 'question' && run.phase === 'feedback') button = $('[type=submit]');
+    else if (screen === 'explain' || screen === 'tip') button = $('[data-next]');
+    else if (lockedAt && (screen === 'question' || screen === 'activity' || screen === 'walk')) button = $('[type=submit]');
     if (button) button.click();
     return Boolean(button);
   };

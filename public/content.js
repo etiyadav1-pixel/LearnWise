@@ -2048,11 +2048,10 @@ var lines = {
   lastSeconds: ["Tick tock. Budgets burn slower.", "Five seconds. Commit!", "Panic is not a strategy."],
   right: ["Nailed it.", "Correct. Stay humble.", "Someone's been paying attention."],
   combo: [{ text: "Three in a row? Who are you, the algorithm?", only: "three" }, "Going gold. Don't stop now.", "You came back. Retention: excellent."],
-  wrongOnce: ["Close. Let's see why.", "Happens to the best of us.", "Wrong one, right effort.", "Second chance. Don't waste it."],
-  wrongTwice: ["Jokes aside, this one's tricky.", "Let's go step by step.", "Every expert got this wrong once.", "You've got this."],
+  wrong: [{ text: "Close. Let's see why.", only: "why" }, "Wrong one, right effort.", "Jokes aside, this one's tricky.", "Every expert got this wrong once.", "Let's go step by step.", "You've got this."],
   timeUp: ["Time's up. Budget's spent.", "I went grey waiting.", "Too slow. Even for a chameleon."],
   cleared: ["Level cleared! Return on effort: excellent.", { text: "Unlocked. You earned it.", only: "unlocked" }, "Your nodding-along days are numbered."],
-  below: ["Great campaigns need a second run.", "Every A/B test needs a B.", "Iterate. That's literally the job."],
+  below: ["Happens to the best of us.", "You've got this."],
   mastered: ["Logged. That one's yours now.", "See? Not so scary up close."]
 };
 
