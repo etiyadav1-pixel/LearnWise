@@ -12,8 +12,8 @@ const wanted = [];
 vm.runInNewContext(source, { window, Image: class { set src(v) { wanted.push(v); } } });
 window.LW.loadMascots();
 
-test('all 13 mascot pictures exist', () => {
-  assert.strictEqual(wanted.length, 13);
+test('all 14 mascot pictures exist', () => {
+  assert.strictEqual(wanted.length, 14);
   wanted.forEach(file => assert.ok(fs.existsSync(path.join(PUBLIC, file)), `picture not found: ${file}`));
 });
 

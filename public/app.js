@@ -314,6 +314,14 @@
   function isNew() { return !api.session.id || !Object.keys(progress().levels).length; }
   function welcome() { return line(isNew() ? 'firstVisit' : 'returning'); }
 
+  // Nothing behind this page is open to a visitor, so the corner stops here.
+  function signOut() {
+    api.logout();
+    player = null;
+    entry.back = 0;
+    history.replaceState(entry, '');
+  }
+
   // ---------- Header ----------
 
   function brand() {
@@ -323,15 +331,15 @@
 
   function renderNav() {
     top.className = 'nav';
-    top.innerHTML = brand() + soundButton() +
+    top.innerHTML = (screen === 'home' ? '<div class="brand-block">' + brand() + '<p class="tagline">' + esc(config.tagline) + '</p></div>' : brand()) + soundButton() +
       (api.session.id
         ? '<button type="button" class="btn-outline" data-logout>' + icon('user') + 'Log out</button>'
         : '<a class="btn-outline" href="#login">' + icon('user') + 'Log in</a>');
   }
 
-  // The divider tabs on the right edge. They tuck in during a level and the story, so nobody taps one by accident.
+  // The divider tabs on the right edge. They tuck in during a level, the story and the screen before it, so nobody taps one by accident.
   function markDividers() {
-    var tucked = Boolean(run || practice) || screen === 'story', at = screen === 'levels' || screen === 'intro' ? 'start' : screen;
+    var tucked = Boolean(run || practice) || screen === 'story' || screen === 'hello', at = screen === 'levels' || screen === 'intro' ? 'start' : screen;
     dividers.classList.toggle('tucked', tucked);
     dividers.inert = tucked;
     dividers.querySelectorAll('a').forEach(function (tab) {
@@ -366,8 +374,10 @@
   // ---------- Screens outside a level ----------
 
   // Which way a page turns. Screens later in this list come after the earlier ones.
-  var PLACE = ['home', 'login', 'story', 'start', 'levels', 'intro', 'about', 'leaderboard', 'question', 'results', 'review'];
-  var here = 0;             // position in the browser history
+  var PLACE = ['home', 'login', 'hello', 'story', 'start', 'levels', 'intro', 'about', 'leaderboard', 'question', 'results', 'review'];
+  var entry = null;         // this page in the browser history: its number, and how many steps back the previous page is (0: there is none)
+  var shownHash = '';       // the address of that page
+  var swappedTo = '';       // an address that takes the place of the current one
   var historyMove = null;   // 'back' or 'forward' after the browser's own buttons, otherwise null
   function isBack(name) {
     if (run || practice) return false; // playing always goes forward
@@ -378,17 +388,37 @@
     var from = PLACE.indexOf(screen);
     return PLACE.indexOf(name) < (from < 0 ? PLACE.indexOf('question') : from); // the other quiz pages count as 'question'
   }
+  function nameIn(hash) { return hash.slice(1) || 'home'; }
+  // Pages the corner steps over on the way back: a quiz that is over, its own results when it is played again,
+  // the log-in page, and pages that need a log-in once nobody is logged in.
+  function stepsOver(hash, next) {
+    var name = nameIn(hash);
+    if (['play', 'login', 'signup'].indexOf(name) >= 0) return true;
+    if (nameIn(next) === 'play') return name === 'results' || name === 'review';
+    return !api.session.id && ['home', 'about', 'leaderboard', 'story'].indexOf(name) < 0;
+  }
+  function entryAfter(hash) {
+    if (!entry) return { page: 1, back: 0 };
+    return { page: entry.page + 1, back: stepsOver(shownHash, hash) ? entry.back && entry.back + 1 : 1 };
+  }
   // Numbers each history entry, so the browser's back button can be told apart from a link.
   function trackHistory() {
-    var n = history.state && history.state.page;
-    if (typeof n === 'number') {
-      historyMove = n < here ? 'back' : n > here ? 'forward' : null;
-      here = n;
+    var known = history.state, hash = location.hash;
+    historyMove = null;
+    if (known && typeof known.page === 'number') {
+      if (entry) historyMove = known.page < entry.page ? 'back' : known.page > entry.page ? 'forward' : null;
+      entry = { page: known.page, back: known.back || 0 };
     } else {
-      historyMove = null;
-      here += 1;
-      history.replaceState({ page: here }, '');
+      if (!entry || swappedTo !== hash) entry = entryAfter(hash); // a swapped page keeps the number of the one it replaces
+      history.replaceState(entry, '');
     }
+    swappedTo = '';
+    shownHash = hash;
+  }
+  // Opens a page in place of this one, so the way back never leads here again.
+  function swapTo(hash) {
+    swappedTo = hash;
+    location.replace(hash);
   }
 
   // Draws a screen. Turns the page if it is a different one, and returns how long the turn takes in ms.
@@ -397,6 +427,7 @@
     if (shownPage && page !== shownPage) {
       turnMs = LW.turnPage(isBack(name));
       paperSound();
+      document.getElementById('corner-hint').hidden = true;
     }
     // A redraw of the page already on show must not replay its entrance.
     main.className = 'screen screen-' + name + (page === shownPage ? ' again' : '');
@@ -438,44 +469,62 @@
   }
   function all(selector) { return Array.from(main.querySelectorAll(selector)); }
 
+  // Breaks a line from Leo in the middle, so his bubble is always two lines.
+  function twoLines(text) {
+    var words = text.split(' '), best = '', gap = Infinity;
+    words.forEach(function (w, i) {
+      var first = words.slice(0, i).join(' '), rest = words.slice(i).join(' ');
+      if (i && Math.abs(first.length - rest.length) < gap) { gap = Math.abs(first.length - rest.length); best = first + '\n' + rest; }
+    });
+    return best || text;
+  }
+
   function renderHome() {
     show('home',
       '<div class="hero"><div>' +
-      '<h1>' + esc(config.tagline).replace('made easy.', '<span class="marker">$&</span>') + '</h1>' +
-      '<p class="lede">Short quizzes on CTR, CPM, CPA and the rest. No more nodding along.</p>' +
-      '<a class="btn-primary big" href="#' + (api.session.id ? 'start' : 'login') + '">Start Learning ' + icon('arrow') + '</a>' +
-      '</div><div class="leo leo-stand hero-art">' + leo('default', welcome()) + '</div></div>');
+      '<h1>Is this ad working? <span class="marker">Learn to tell.</span></h1>' +
+      '<p class="lede">From CTR to ROAS, learn what the numbers are telling you, one short quiz at a time.</p>' +
+      // Somebody new to this device needs an account first. The "Log in" button at the top is for everyone else.
+      '<a class="btn-primary big" href="#' + (api.session.id ? 'start' : api.knownDevice() ? 'login' : 'signup') + '">Start Learning ' + icon('arrow') + '</a>' +
+      '</div><div class="leo leo-stand hero-art">' + leo('default', twoLines(welcome())) +
+      '<span class="jot jot-ctr">Is a 2% CTR good?</span><span class="jot jot-ad">Which ad won?</span></div></div>');
   }
 
   // Learn or Pro challenge, before the map.
   function renderStart() {
-    if (!api.session.id) { location.replace('#login'); return; }
+    if (!api.session.id) { swapTo('#login'); return; }
+    var first = firstChoice();
     show('start',
-      '<h1>How do you want to play?</h1><div class="modes">' +
+      '<h1>' + esc(first ? LW.story.firstChoice.title : 'How do you want to play?') + '</h1><div class="modes">' +
       '<a class="card mode learn" href="#levels"><b>Learn ' + icon('arrow') + '</b><span>New to this? Start here.</span></a>' +
       '<button type="button" class="card mode pro" data-pro><b>Pro challenge ' + icon('arrow') + '</b><span>You know more than you think. Let\'s see!</span></button></div>' +
-      leoRoom(leo('default', welcome())));
+      leoRoom(leo('default', first ? LW.story.firstChoice[first] : welcome())));
     sync().catch(function (e) {
-      if (e.code === 'login_needed' && screen === 'start') { api.logout(); player = null; location.hash = '#login'; }
+      if (e.code === 'login_needed' && screen === 'start') { signOut(); location.hash = '#login'; }
     });
   }
 
   function renderAbout() {
     show('about',
       '<div class="split"><div><h1>Pocket guide to ad numbers</h1>' +
-      '<p class="lede">A tiny change in pigment makes a new hue. Ad numbers work the same way: when CTR goes from 1% to 2%, the same impressions bring twice the clicks.</p>' +
-      '<p class="lede">That\'s the hue in ' + esc(config.brand) + '. We help you spot small changes and understand what they mean, with short lessons, quick questions and ' + esc(config.mascot) + ' by your side.</p>' +
-      '<section><h2>Who it is for</h2><p>Anyone starting out in performance marketing. No experience needed.</p></section>' +
-      '<section><h2>What the colours mean</h2><p class="hues"><span class="hue healthy">Green: healthy</span> <span class="hue watch">Amber: watch</span> <span class="hue fix">Red: fix</span></p></section>' +
-      '<section><h2>How to play</h2><ul class="ticks">' +
-      '<li>One answer per question. Missed it? Find it in "To work on".</li>' +
-      '<li>Score ' + config.unlockPercent + '% to open the next level.</li>' +
-      '<li>Replay any level as often as you like.</li>' +
-      '<li>Earn XP for right answers. Finish a level a day to grow your streak.</li></ul></section>' +
-      '<p><a class="replay" href="#story">' + esc(LW.story.replay) + '</a></p>' + leafButtons() + '</div>' +
+      '<p class="lede">' + marked('A *tiny change* in pigment makes a new hue. Ad numbers work the same way.') + '</p>' +
+      '<p class="sum-note"><b>CTR 1% → 2% = twice the clicks!</b><small>for the same impressions</small></p>' +
+      '<p class="lede">' + marked(config.brand + ' helps you spot small changes and *know what they mean*.') + '</p>' +
+      '<p class="lede">For anyone starting out in performance marketing.</p>' +
+      '<div class="row"><button type="button" class="btn-outline" data-rules>How to play</button>' +
+      '<a class="btn-outline" href="#story">' + esc(LW.story.replay) + '</a></div></div>' +
       '<div class="side-mascot">' + LW.mascot('default') + '</div></div>');
-    LW.fit({ items: all('.split .lede, .split section'), changed: leafChanged });
   }
+
+  var rulesDialog = document.getElementById('rules-dialog');
+  rulesDialog.querySelector('[data-close-rules]').innerHTML = icon('close');
+  rulesDialog.querySelector('ul').innerHTML =
+    '<li>One answer per question. Missed it? Find it in "To work on".</li>' +
+    '<li>Score ' + config.unlockPercent + '% to open the next level.</li>' +
+    '<li>Replay any level as often as you like.</li>' +
+    '<li>Earn XP for right answers. Finish a level a day to grow your streak.</li>';
+  // A tap outside the note closes it too.
+  rulesDialog.addEventListener('click', function (event) { if (event.target === rulesDialog) rulesDialog.close(); });
 
   function renderLogin(mode) {
     var signup = mode === 'signup';
@@ -491,7 +540,7 @@
       ' <button type="button" class="link" data-mode="' + (signup ? 'login' : 'signup') + '">' + (signup ? 'Log in' : 'Sign up') + '</button></p>' +
       '</form><div class="side-mascot">' + LW.mascot('default') + '</div></div>');
 
-    $('[data-mode]').onclick = function () { renderLogin(this.dataset.mode); };
+    $('[data-mode]').onclick = function () { swapTo('#' + this.dataset.mode); };
     $('form').onsubmit = async function (event) {
       event.preventDefault();
       var form = this, error = $('.error'), button = $('[type=submit]');
@@ -503,7 +552,9 @@
       try {
         await (signup ? api.signup(name, password) : api.login(name, password));
         loadCachedPlayer();
-        location.hash = await storyDue(signup) ? '#story' : '#start';
+        var due = await storyDue(signup);
+        if (due) api.write(choiceKey(), 'skipped'); // until the story has been told
+        location.hash = due ? '#hello' : '#start';
       } catch (e) {
         error.textContent = e.message;
         button.disabled = false;
@@ -521,6 +572,25 @@
     if (signup) return true;
     await sync().catch(function () { /* go by what this device knows */ });
     return !Object.keys(progress().levels).length;
+  }
+
+  // The Learn / Pro choice greets a new learner once. "told" or "skipped" says how the story went, null that there is nothing new.
+  function choiceKey() { return 'learnwise_first_choice_' + api.session.id; }
+  function firstChoice() {
+    var how = api.read(choiceKey(), null);
+    api.write(choiceKey(), null);
+    return how;
+  }
+
+  // Leo says hello before the story starts by itself. "Replay story" goes straight to the story.
+  function renderHello() {
+    if (!api.session.id) { swapTo('#login'); return; }
+    var words = LW.story.hello;
+    show('hello',
+      '<div class="hello-leo">' + LW.mascot('happy') + '</div><h1>' + esc(words.title) + '</h1><p class="lede">' + esc(words.text) + '</p>' +
+      '<button type="button" class="btn-primary" data-story-time>' + esc(words.go) + ' ' + icon('arrow') + '</button>' +
+      '<button type="button" class="link" data-story-skip>' + esc(LW.story.skip) + '</button>');
+    [LW.story.pages[0].top, LW.story.pages[0].bottom].forEach(function (p) { new Image().src = p.image; });
   }
 
   function renderStoryTop() {
@@ -563,8 +633,9 @@
   }
 
   function openStory() {
-    story.from = screen === 'about' ? 'about' : 'start';
+    story.from = screen === 'about' || screen === 'hello' ? screen : 'start';
     story.page = 0;
+    story.back = false;
     renderStory();
   }
 
@@ -572,14 +643,19 @@
     if (performance.now() < story.readyAt) return;
     var to = story.page + step;
     if (to < 0) return;
-    if (to === LW.story.pages.length) { location.replace('#start'); return; } // the browser's back button will not reopen it
+    if (to === LW.story.pages.length) {
+      if (api.read(choiceKey(), null)) api.write(choiceKey(), 'told');
+      swapTo('#start');
+      return;
+    } // the browser's back button will not reopen it
     story.page = to;
     story.back = step < 0;
     renderStory();
   }
 
   function skipStory() {
-    if (story.from === 'about') history.back(); else location.replace('#start');
+    if (screen === 'hello') api.write('learnwise_story_' + api.session.id, 'seen');
+    if (screen === 'story' && story.from === 'about') history.back(); else swapTo('#start');
   }
 
   // Tap anywhere to go on, or swipe left and right. The last page waits for its button.
@@ -687,10 +763,10 @@
   }
 
   function renderLevels() {
-    if (!api.session.id) { location.replace('#login'); return; }
+    if (!api.session.id) { swapTo('#login'); return; }
     draw('');
     sync().then(function () { if (screen === 'levels' && !run) draw(''); }).catch(function (e) {
-      if (e.code === 'login_needed') { api.logout(); player = null; location.hash = '#login'; return; }
+      if (e.code === 'login_needed') { signOut(); location.hash = '#login'; return; }
       if (screen !== 'levels' || run) return;
       draw(e.code === 'setup_needed' ? 'XP and streaks are not switched on yet. You can still play, and results are kept on this device.' : e.message);
     });
@@ -748,7 +824,7 @@
   }
 
   function renderIntro(key) {
-    if (!api.session.id) { location.replace('#login'); return; }
+    if (!api.session.id) { swapTo('#login'); return; }
     introKey = key;
     var html = introPage(key);
     show('intro', html);
@@ -756,7 +832,7 @@
     sync().then(function () {
       if (screen === 'intro' && introKey === key && !run && introPage(key) !== html) show('intro', introPage(key));
     }).catch(function (e) {
-      if (e.code === 'login_needed' && screen === 'intro') { api.logout(); player = null; location.hash = '#login'; }
+      if (e.code === 'login_needed' && screen === 'intro') { signOut(); location.hash = '#login'; }
     });
   }
 
@@ -787,7 +863,7 @@
           }).join('') + '</ol>' + leafButtons()
           : '<div class="empty"><div class="leo-face">' + LW.mascot('default') + '</div><p>No XP here yet. Finish a level to be the first.</p></div>');
     } catch (e) {
-      if (e.code === 'login_needed') { api.logout(); player = null; renderNav(); if (screen === 'leaderboard') loadBoard(); return; }
+      if (e.code === 'login_needed') { signOut(); renderNav(); if (screen === 'leaderboard') loadBoard(); return; }
       html = '<div class="empty"><div class="leo-face">' + LW.mascot('nervous') + '</div><p>' +
         esc(e.code === 'setup_needed' ? 'The leaderboard is not switched on yet.' : e.message) + '</p></div>';
     }
@@ -1293,7 +1369,7 @@
   function resultXp() { return result.grade.points + result.bonus; }
 
   function renderResults() {
-    if (!result) { location.replace('#start'); return; }
+    if (!result) { swapTo('#start'); return; }
     var g = result.grade, p = progress(), pro = result.pro;
     var next = pro ? null : levelAfter(result.level.key);
     var first = !result.seen;
@@ -1323,7 +1399,7 @@
 
   // Opened from the results: what to work on, what is mastered and the other numbers.
   function renderReview() {
-    if (!result) { location.replace('#start'); return; }
+    if (!result) { swapTo('#start'); return; }
     var g = result.grade, hidden = !result.pro && g.passed && !result.chestOpen; // the XP waits in the chest
     show('review', '<h1>What to work on</h1>' +
       '<div class="topics" data-wrap>' + chips('To work on', 'work-on', g.to_work_on, 'Nothing. You got everything right!', true) +
@@ -1425,7 +1501,7 @@
   LW.nextPage = function () {
     if (turnLeaf(1)) return true;
     var button = null;
-    if (screen === 'home') button = $('.btn-primary');
+    if (screen === 'home' || screen === 'hello') button = $('.btn-primary');
     else if (screen === 'story') button = $('[data-story-next]');
     else if (screen === 'results') button = $('[data-forward]');
     else if (screen === 'intro') button = $('[data-play]');
@@ -1435,10 +1511,32 @@
     return Boolean(button);
   };
 
+  // The bottom-left corner: the page before this one. Returns false when there is none. During a quiz and practice it does nothing.
+  LW.previousPage = function () {
+    if (run || practice) return false;
+    if (turnLeaf(-1)) return true;
+    if (screen === 'story' && story.page) { turnStory(-1); return true; }
+    if (screen === 'story' && story.from === 'hello') { swapTo('#hello'); return true; }
+    if (!entry.back) return false;
+    history.go(-entry.back);
+    return true;
+  };
+
+  // "Tap the bottom corners", once on each device. It goes when the page turns, or after about 3 seconds.
+  function cornerHint() {
+    var hint = document.getElementById('corner-hint');
+    if (api.read('learnwise_corner_hint', null)) return;
+    api.write('learnwise_corner_hint', 'seen');
+    hint.hidden = false;
+    setTimeout(function () { hint.classList.add('gone'); }, 3000);
+    setTimeout(function () { hint.hidden = true; }, 3400);
+  }
+
   var SCREENS = {
-    home: renderHome, about: renderAbout, story: openStory, start: renderStart, levels: renderLevels,
+    home: renderHome, about: renderAbout, hello: renderHello, story: openStory, start: renderStart, levels: renderLevels,
     leaderboard: renderLeaderboard, results: renderResults, review: renderReview,
-    login: function () { if (api.session.id) location.replace('#start'); else renderLogin('login'); }
+    login: function () { if (api.session.id) swapTo('#start'); else renderLogin('login'); },
+    signup: function () { if (api.session.id) swapTo('#start'); else renderLogin('signup'); }
   };
 
   var leavingTo = '#levels';
@@ -1453,12 +1551,13 @@
     if (run) {
       if (name === 'play') { if (['start', 'intro', 'results'].indexOf(screen) >= 0) askQuestion(); return; }
       // Back button or a link pressed in the middle of a level: check first.
-      here += 1;
-      history.pushState({ page: here }, '', '#play');
+      entry = entryAfter('#play');
+      shownHash = '#play';
+      history.pushState(entry, '', '#play');
       askToLeave('#' + name);
       return;
     }
-    if (name === 'play') { location.replace('#start'); return; }
+    if (name === 'play') { swapTo('#start'); return; }
     var level = name.match(/^level-(.+)$/);
     if (level && content.byKey(level[1])) renderIntro(level[1]);
     else (SCREENS[name] || renderHome)();
@@ -1468,6 +1567,9 @@
     var el = event.target.closest('button');
     if (!el) return;
     if ('storyNext' in el.dataset) turnStory(1);
+    else if ('storyTime' in el.dataset) swapTo('#story');
+    else if ('rules' in el.dataset) rulesDialog.showModal();
+    else if ('closeRules' in el.dataset) rulesDialog.close();
     else if ('storySkip' in el.dataset) skipStory();
     else if (el.dataset.leaf) turnLeaf(Number(el.dataset.leaf));
     else if (el.dataset.play) startLevel(el.dataset.play);
@@ -1490,8 +1592,8 @@
       el.setAttribute('aria-label', 'Turn sound ' + (soundOn ? 'off' : 'on'));
       el.innerHTML = icon(soundOn ? 'sound' : 'mute');
     } else if ('logout' in el.dataset) {
-      api.logout();
-      player = result = null;
+      signOut();
+      result = null;
       if (screen === 'home') renderHome(); else location.hash = '#home';
     }
   });
@@ -1512,4 +1614,5 @@
   if (api.session.id) loadCachedPlayer();
   trackHistory();
   route();
+  cornerHint();
 })(window.LW);

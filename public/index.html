@@ -53,6 +53,12 @@
         <header id="top"></header>
         <main id="main" tabindex="-1"></main>
       </div>
+      <!-- Shown once, the first time the app is opened. Taps go straight through it. -->
+      <p class="corner-hint" id="corner-hint" aria-hidden="true" hidden>
+        <svg viewBox="0 0 40 30"><path d="M37 5C27 4 13 9 6 24M4 13L5 25L17 22"/></svg>
+        <span>Tap the bottom corners to turn the page.</span>
+        <svg viewBox="0 0 40 30"><path d="M3 5C13 4 27 9 34 24M36 13L35 25L23 22"/></svg>
+      </p>
       <!-- Tap or swipe to turn the page. Hidden from screen readers because every page has a button that does the same. -->
       <div class="corner" id="corner" aria-hidden="true"></div>
     </div>
@@ -64,6 +70,11 @@
       <button type="button" class="btn-primary" data-stay>Keep playing</button>
       <button type="button" class="btn-outline" data-leave>Leave</button>
     </div>
+  </dialog>
+  <dialog id="rules-dialog" class="note rules" aria-labelledby="rules-title">
+    <button type="button" class="icon-btn" data-close-rules aria-label="Close"></button>
+    <h2 id="rules-title">How to play</h2>
+    <ul class="ticks"></ul>
   </dialog>
   <noscript>Please turn on JavaScript to play.</noscript>
   <script src="config.js"></script>

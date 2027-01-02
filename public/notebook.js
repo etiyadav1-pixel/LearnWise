@@ -1,4 +1,4 @@
-/* Draws the torn paper edge and the page curl so they fit the notebook at any size. */
+/* Draws the torn paper edge and the page curl so they fit the notebook at any size, turns the pages and listens to the corners. */
 (function () {
   'use strict';
   var book = document.getElementById('notebook');
@@ -243,6 +243,19 @@
     from = null;
   });
   corner.addEventListener('pointercancel', function () { from = null; });
+
+  // ---------- The bottom-left corner: tap it to go back ----------
+  // There is nothing to see there. It is only a place on the page, so a button or link that reaches into it always gets its own tap.
+  // It runs on to the edge of the screen, which leaves room for a thumb where a button comes close.
+
+  var BACK_CORNER = 56;
+  book.parentNode.addEventListener('click', function (event) {
+    var box = book.getBoundingClientRect();
+    if (!event.detail || event.clientX > box.left + BACK_CORNER || event.clientY < box.bottom - BACK_CORNER) return; // detail is 0 for the keyboard
+    if (event.target.closest('a, button, input, label')) return;
+    // While a page turns, the tap is used up, so it cannot turn a story page forward either.
+    if (layer || window.LW.previousPage()) event.stopPropagation();
+  }, true);
 
   new ResizeObserver(draw).observe(book);
   draw();

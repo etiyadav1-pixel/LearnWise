@@ -42,12 +42,21 @@
     return data;
   }
 
+  // Has anyone logged in on this device before? The saved progress counts too: it is older than the note itself.
+  var KNOWN = 'learnwise_known_device';
+  if (session.id) write(KNOWN, 'yes');
+  function knownDevice() {
+    if (read(KNOWN, null)) return true;
+    try { return Object.keys(localStorage).some(function (key) { return /^learnwise_(player|story)_/.test(key); }); } catch (e) { return false; }
+  }
+
   async function enter(kind, username, password) {
     var data = await request('POST', '/api/auth/' + kind, { student_name: username, password: password });
     session.id = data.student_id;
     session.name = data.student_name;
     write('learnwise_student_id', session.id);
     write('learnwise_student_name', session.name);
+    write(KNOWN, 'yes');
   }
 
   function logout() {
@@ -91,6 +100,7 @@
 
   LW.api = {
     session: session,
+    knownDevice: knownDevice,
     login: function (u, p) { return enter('login', u, p); },
     signup: function (u, p) { return enter('signup', u, p); },
     logout: logout,

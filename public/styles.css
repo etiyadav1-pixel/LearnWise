@@ -19,7 +19,7 @@
   --watch: #FFEDB8;
   --watch-line: #8A5A00;
   /* The only four fonts. */
-  --title: 'Fraunces', Georgia, serif;                                      /* 500: logo, "Hi, name!", level names, explanation titles */
+  --title: 'Fraunces', Georgia, serif;                                      /* 500: logo, level names and the main heading of every page */
   --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;        /* 400, 500: everything else */
   --leo-font: 'Patrick Hand';  /* Leo's speech bubbles. Any Google font name works here: fit.js loads it. */
   --question-font: 'Kalam', var(--body); /* 400: questions and their options */
@@ -83,6 +83,13 @@ main:focus { outline: none; }
 .curl.nudge { animation: nudge .32s ease-out; }
 @keyframes nudge { 40% { transform: scale(1.22); } 75% { transform: scale(.96); } }
 
+/* Shown once: points at both bottom corners, then fades. */
+.corner-hint { position: absolute; z-index: 4; left: 26px; right: 50px; bottom: 5px; display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; margin: 0; pointer-events: none; transition: opacity .35s; animation: hint-in .35s; color: var(--blue-ink); font: 400 15px/1.2 var(--leo-font), var(--body); text-align: center; }
+.corner-hint span { max-width: 150px; text-wrap: balance; }
+.corner-hint svg { flex: none; width: 32px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.corner-hint.gone { opacity: 0; }
+@keyframes hint-in { from { opacity: 0; } }
+
 .spiral {
   position: absolute; top: 16px; bottom: 22px; left: -10px; width: 34px; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 36'%3E%3Ccircle cx='45' cy='18' r='4.5' fill='%230E1B3D' opacity='.55'/%3E%3Cpath d='M45 17 C38 7 12 6 8 14 C5 23 22 25 33 21' fill='none' stroke='%23424C60' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M43 14 C35 8 14 8 11 13' fill='none' stroke='%23E4E8EE' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 34px 21px repeat-y;
@@ -123,12 +130,12 @@ main { flex: 1; display: flex; flex-direction: column; padding-top: 18px; }
 /* ---------- Type ---------- */
 
 h1, h2, h3 { margin: 0; color: var(--ink); font-family: var(--body); font-weight: 500; line-height: 1.2; text-wrap: balance; }
-h1 { font-size: 29px; }
+h1 { font-family: var(--title); font-size: 29px; }
 h2 { font-size: 21px; }
 h3 { font-size: 18px; }
 p { margin: 0; }
 b, strong { font-weight: 500; }
-.level-name, .screen-explain h1 { font-family: var(--title); font-weight: 500; }
+.level-name { font-family: var(--title); font-weight: 500; }
 .says { font-family: var(--leo-font), var(--body); font-weight: 400; }
 .lede { font-size: 18px; color: var(--ink-soft); font-weight: 400; margin-top: 6px; }
 .muted, .hint { color: var(--ink-soft); }
@@ -180,6 +187,10 @@ b, strong { font-weight: 500; }
 .brand-mark .mascot { width: 50px; }
 .brand-name { color: var(--ink); font-family: var(--title); font-weight: 500; font-size: 25px; line-height: 1; padding-top: 4px; }
 
+.nav:has(.brand-block) { align-items: flex-start; }
+.brand-block { margin-right: auto; }
+.tagline { width: 0; margin: 1px 0 0 2px; color: var(--ink-soft); font-size: 14px; line-height: 1.2; white-space: nowrap; } /* no width of its own, so it never pushes the buttons to a second row */
+
 .hud { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .hud .icon-btn:first-child { margin-left: -10px; }
 .hud-progress { flex: 1; min-width: 0; font-weight: 500; font-size: 14px; }
@@ -207,7 +218,12 @@ b, strong { font-weight: 500; }
 .hero h1 { font-size: clamp(28px, 9.4vw, 44px); line-height: 1.15; }
 .hero .lede { margin: 14px 0 22px; max-width: 34ch; }
 .split { display: grid; gap: 10px; margin: auto 0; }
-.screen-about h2 { margin-top: 20px; }
+.screen-about .lede { margin-top: 12px; text-wrap: balance; }
+.screen-about .row { margin-top: 18px; }
+/* One line of sums, written by hand. */
+.sum-note { width: fit-content; margin: 14px 0 2px; color: var(--blue-ink); font-family: var(--question-font); font-size: clamp(16px, 5vw, 21px); line-height: 1.3; rotate: -1.5deg; }
+.sum-note b { display: block; font-weight: 400; white-space: nowrap; }
+.sum-note small { display: block; font: 400 15px/1.3 var(--body); color: var(--ink-soft); }
 .ticks { margin: 6px 0 0; padding-left: 22px; }
 .ticks li { margin: 5px 0; }
 .ticks li::marker { color: var(--aqua-deep); }
@@ -222,7 +238,13 @@ b, strong { font-weight: 500; }
 
 /* ---------- Chemi's story: two comic panels drawn on the notebook page ---------- */
 
-.replay { display: inline-block; padding: 6px 0; font-weight: 500; }
+/* The screen before it: a big Leo, two lines and one button. */
+.screen-hello { align-items: center; justify-content: center; text-align: center; }
+.hello-leo { width: min(86%, 300px, 100dvh - 380px); margin-bottom: 14px; }
+.screen-hello .lede { text-wrap: balance; }
+.screen-hello .btn-primary { min-width: 200px; margin-top: 20px; }
+.screen-hello .link { min-height: 44px; margin-top: 4px; padding: 6px 16px; }
+
 .story-top { display: flex; align-items: center; justify-content: space-between; }
 .story-dots { display: flex; gap: 7px; }
 .story-dots i { width: 12px; height: 12px; border: 2px solid var(--ink); border-radius: 50% 46% 52% 48%; }
@@ -315,10 +337,9 @@ legend { padding: 0; }
 
 /* Metric health: green, amber, red. The range the reading falls in is filled, the others are only outlined. */
 .hue { padding: 3px 10px; border: 2px solid transparent; border-radius: 10px; font-size: 15px; font-weight: 500; line-height: 1.3; }
-.hues { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.hues .healthy, .healthy.on { background: var(--good); border-color: var(--good-line); }
-.hues .watch, .watch.on { background: var(--watch); border-color: var(--watch-line); }
-.hues .fix, .fix.on { background: var(--bad); border-color: var(--bad-line); }
+.healthy.on { background: var(--good); border-color: var(--good-line); }
+.watch.on { background: var(--watch); border-color: var(--watch-line); }
+.fix.on { background: var(--bad); border-color: var(--bad-line); }
 .health { display: grid; gap: 8px; margin-bottom: 14px; }
 .reading > b { font-size: 17px; font-weight: 500; }
 .reading ul { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 0; padding: 0; }
@@ -364,7 +385,7 @@ legend { padding: 0; }
 /* ---------- Small rewards. Everything but the idle breathing is under 400ms. ---------- */
 
 .mascot { transform-origin: 50% 95%; }
-.leo-face .mascot, .side-mascot .mascot, .stander .mascot {
+.leo-face .mascot, .side-mascot .mascot, .hello-leo .mascot, .stander .mascot {
   animation: pop-in .35s var(--wait, 0ms) both cubic-bezier(.3, 1.5, .6, 1), breathe 3.6s calc(var(--wait, 0ms) + .35s) infinite ease-in-out;
 }
 .cheer .mascot { animation: bounce .38s ease-out, breathe 3.6s .4s infinite ease-in-out; }
@@ -439,6 +460,16 @@ button.chest:hover { background: var(--marker); }
 .note::backdrop { background: rgba(27, 42, 74, .45); }
 .note p { margin-top: 6px; }
 
+/* How to play: a small notebook page with its own rings. */
+.rules { width: min(440px, calc(100vw - 40px)); padding: 20px 20px 20px 44px; color: var(--text); border-width: 2px;
+  background: radial-gradient(circle at 20px 15px, rgba(14, 27, 61, .5) 4.5px, transparent 5px) 0 0 / 40px 30px repeat-y,
+    linear-gradient(90deg, transparent 37px, rgba(194, 65, 45, .28) 37px 38.5px, transparent 38.5px),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 22px 22px, var(--paper); }
+.rules h2 { padding-right: 40px; }
+.rules .ticks { margin-top: 12px; }
+.rules .ticks li { margin: 8px 0; }
+.rules .icon-btn { position: absolute; top: 8px; right: 8px; color: var(--ink); }
+
 /* ---------- Leo and his speech bubble. He is always drawn whole. Sizes are at the end of this file. ---------- */
 
 .leo { --leo: 118px; display: flex; align-items: center; gap: 14px; }
@@ -454,17 +485,27 @@ button.chest:hover { background: var(--marker); }
 .leo-stand .bubble { margin: 0 auto; }
 .leo-stand .bubble::before { left: 50%; top: auto; bottom: -8px; margin: 0 0 0 -7px; border-width: 0 2px 2px 0; }
 
-.hero-art .leo-face { width: min(100%, 320px, max(130px, 100dvh - 450px)); }
+.hero-art { --face: min(74vw, 320px, max(130px, 100dvh - 485px)); }
+.hero-art .leo-face { width: var(--face); }
+/* On Home his bubble is two short lines that nearly touch his head. The picture has some empty space at the top. */
+.hero-art { position: relative; gap: 0; margin-top: clamp(14px, 12dvh - 63px, 34px); } /* further from the button than from his head */
+.hero-art .bubble { padding: 5px 13px; font-size: 16.5px; line-height: 1.25; white-space: pre; text-align: center; margin-bottom: calc(var(--face) * -.055); }
+/* Two paper notes with the questions people really ask. Only where there is room beside him. */
+.jot { display: none; position: absolute; padding: 7px 12px 4px; background: #FFF6CC; border-radius: 2px 3px 9px 2px; box-shadow: 0 1px 2px rgba(27, 42, 74, .22), 0 4px 8px rgba(27, 42, 74, .1); color: var(--blue-ink); font-family: var(--question-font); font-size: 18px; line-height: 1.25; white-space: nowrap; }
+.jot-ctr { rotate: -5deg; }
+.jot-ad { rotate: 4deg; }
 .side-mascot { width: 140px; margin: 8px auto 0; }
 .empty .leo-face { width: 220px; margin: 0 auto 10px; }
 
 /* ---------- Learn or Pro challenge ---------- */
 
 .screen-start { justify-content: center; }
-.modes { display: grid; gap: 14px; margin: 18px 0 22px; }
-.mode { display: grid; gap: 3px; width: 100%; padding: 18px 20px; text-align: left; text-decoration: none; cursor: pointer; border-width: 2.5px; box-shadow: 0 4px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
+.modes { display: grid; grid-auto-rows: 1fr; gap: 14px; margin: 18px 0 22px; }
+.screen-start h1 { margin-top: 22px; }
+.mode { display: grid; align-content: center; gap: 1px; width: 100%; min-height: 80px; padding: 6px 18px; text-align: left; text-decoration: none; cursor: pointer; border-width: 2.5px; box-shadow: 0 4px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
 .mode:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
-.mode b { display: flex; align-items: center; justify-content: space-between; color: var(--ink); font-size: 21px; }
+.mode b { display: flex; align-items: center; justify-content: space-between; color: var(--ink); font-size: 20px; line-height: 1.25; }
+.mode > span { font-size: 15.5px; line-height: 1.25; }
 .learn { background: var(--aqua-soft); }
 .pro { background: #FFF6CC; }
 
@@ -623,15 +664,12 @@ button.topic:hover { background: var(--marker); }
   .slots { grid-template: repeat(4, auto) / 1fr 1fr; grid-auto-flow: column; }
   .slots li, .slots button { gap: 6px; min-height: 34px; padding: 3px 8px; font-size: 15px; line-height: 1.2; }
   .levels-head h1 { font-size: 24px; }
-  .screen-about { font-size: 16px; }
-  .screen-about h2 { margin-top: 10px; }
-  .ticks li { margin: 2px 0; }
+  .screen-about .lede { margin-top: 8px; }
   .levels-head { gap: 4px 10px; }
   .health { gap: 5px; margin-bottom: 10px; }
   .topics { gap: 10px; margin-top: 10px; }
   .topics .card { padding: 10px 14px; }
   .screen-review .leaves { margin-top: 6px; }
-  .screen-about .leaves { margin-top: 8px; }
   .board li { padding: 7px 12px; }
   .tabs button { font-size: min(16px, 3.7vw); }
 }
@@ -652,9 +690,13 @@ button.topic:hover { background: var(--marker); }
 
   .brand-mark .mascot { width: 62px; }
   .brand-name { font-size: 30px; }
+  .tagline { margin-left: 4px; font-size: 15px; }
+  .corner-hint { left: 50px; right: 74px; bottom: 9px; font-size: 19px; }
+  .corner-hint span { max-width: none; }
+  .corner-hint svg { width: 46px; height: 34px; }
 
-  .hero { grid-template-columns: 1.1fr 1fr; align-items: center; }
-  .hero h1 { font-size: clamp(38px, 4.6vw, 56px); }
+  .hero { grid-template-columns: minmax(0, 500px) minmax(0, 520px); justify-content: center; align-items: center; gap: clamp(24px, 4vw, 64px); }
+  .hero h1 { font-size: clamp(36px, 4vw, 54px); }
   .split { grid-template-columns: 1.3fr 1fr; align-items: center; gap: 40px; }
   .auth { padding: 26px 28px; }
 
@@ -794,6 +836,9 @@ button.topic:hover { background: var(--marker); }
   .hud-stats .chip-time { min-width: 44px; justify-content: center; }
 }
 
+/* Home keeps a strip free at the bottom for the corner hint. */
+@media (max-width: 759px) and (min-height: 481px) { .page:has(.screen-home) { padding-bottom: 46px; } }
+
 /* Short phones: tight gaps instead of small words. */
 @media (max-width: 759px) and (max-height: 620px) {
   .page { padding-top: 6px; padding-bottom: 14px; }
@@ -892,22 +937,27 @@ button.topic:hover { background: var(--marker); }
   .bag { max-width: 250px; }
 }
 @media (max-width: 759px) and (max-height: 620px) {
-  .split .side-mascot { display: none; }
+  .screen-login .side-mascot { display: none; }
+  .screen-about .side-mascot { width: 100px; margin-top: 0; }
   .leo-room { --least: 96px; margin: 5px 0; }
   .bubble { padding: 5px 12px; font-size: 17px; }
   .modes { gap: 10px; margin: 10px 0 14px; }
-  .mode { padding: 12px 16px; }
   .bag { max-width: 200px; }
-  .hero-art .leo-face { width: 150px; }
+  .hero-art { --face: 128px; }
 }
 @media (min-width: 760px) {
   .split .side-mascot { width: min(100%, 420px); }
   .modes { grid-template-columns: 1fr 1fr; gap: 24px; }
-  .mode { padding: 28px 26px; }
+  .mode { padding: 6px 24px; }
+  .mode > span { font-size: 17px; }
   .screen-start .leo { --leo: 260px; justify-content: center; }
   .screen-start .leo-say { flex: none; }
   .bubble { font-size: 22px; }
-  .hero-art .leo-face { width: min(100%, 460px, 100dvh - 260px); }
+  .hero-art { --face: min(38vw, 520px, 100dvh - 260px); margin-top: 0; }
+  .hero-art .bubble { font-size: 20px; translate: calc(var(--face) * .11) 0; margin-bottom: calc(var(--face) * -.05); } /* over his head, clear of the yellow rays */
+  .jot-ctr { right: calc(50% + var(--face) * .27); bottom: calc(var(--face) * .33); }
+  .jot-ad { left: calc(50% + var(--face) * .34); bottom: calc(var(--face) * .36); }
+  .hero-art .mascot[src$="1-default.png"] { content: url(assets/mascot/1-default-left.png); } /* facing the headline */
 
   .trail { max-width: 1060px; height: clamp(360px, 100dvh - 230px, 460px); margin-top: 40px; }
   .spot, .spot:nth-child(even) { --w: clamp(108px, 11vw, 148px); left: calc(var(--bx) * 100%); top: calc(var(--by) * 100%); }
@@ -930,13 +980,22 @@ button.topic:hover { background: var(--marker); }
   .results-head > * { grid-column: 1; }
   .results-head .leo { grid-area: 1 / 2 / 5 / 3; max-width: 460px; margin-right: 40px; }
 }
+/* A bigger Leo has room for the bubble beside his rays, so it comes down closer to his head. */
+@media (min-width: 1200px) and (min-height: 700px) {
+  .hero-art .bubble { margin-bottom: calc(var(--face) * -.11); }
+  .jot { display: block; }
+}
 @media (min-width: 560px) and (max-height: 480px) {
-  .split .side-mascot { display: none; }
+  .screen-login .side-mascot { display: none; }
+  .screen-about .split { grid-template-columns: 1fr 150px; align-items: center; }
+  .screen-about .side-mascot { width: 150px; }
   .bubble { padding: 4px 12px; font-size: 17px; }
   .screen-start .leo { --leo: 130px; }
   .modes { grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0 10px; }
-  .mode { padding: 10px 16px; }
-  .hero-art .leo-face { width: 190px; }
+  .screen-start h1 { margin-top: 0; }
+  .mode { min-height: 62px; padding: 5px 16px; }
+  .hero-art { --face: 190px; margin-top: 0; }
+  .hero-art .mascot[src$="1-default.png"] { content: url(assets/mascot/1-default-left.png); }
   .trail { max-width: 100%; height: max(250px, 100dvh - 110px); margin-top: 10px; }
   .spot, .spot:nth-child(even) { --w: 112px; left: calc(var(--bx) * 100%); top: calc(var(--by) * 100%); }
   .spot.current { --w: 118px; }

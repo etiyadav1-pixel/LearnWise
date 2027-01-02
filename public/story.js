@@ -21,6 +21,19 @@
     start: 'Start',
     replay: 'Replay story',
 
+    // The screen before the story, when it is about to start by itself.
+    hello: {
+      title: 'Hi, I’m ' + leo + '.',
+      text: 'Before we start, I\u00A0have a story for you.',
+      go: 'Story time'
+    },
+    // The first Learn / Pro choice after it. "told" is for the whole story, "skipped" for anyone who left early.
+    firstChoice: {
+      title: 'Where do you want to start?',
+      told: 'That’s my story. Now it’s your turn.',
+      skipped: 'Now it’s your turn.'
+    },
+
     pages: [
       {
         top: {
